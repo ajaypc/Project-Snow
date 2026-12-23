@@ -76,7 +76,7 @@ Run these SQL files **in strict numeric order** in the Supabase SQL Editor (or `
 
 Migrations 070 and up are not listed one by one: apply every file in `migrations/` in number order.
 
-**New migrations must use a number higher than every migration already on `main`.** Merging to `main` deploys them to production, and Supabase refuses a file numbered below the last one it applied. The highest number is 218, so the next one is 219, whatever range an agent was given.
+**New migrations must use a number higher than every migration already on `main`.** Merging to `main` deploys them to production, and Supabase refuses a file numbered below the last one it applied. The highest number is 220, so the next one is 221, whatever range an agent was given.
 
 **Do not apply a repo migration to production by hand or through a tool.** That records it under a timestamp instead of its file number, and every later deploy then stops with "Remote migration versions not found in local migrations directory".
 
