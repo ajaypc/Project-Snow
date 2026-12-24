@@ -105,7 +105,7 @@ export async function PATCH(request: Request) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();
-  const { caseId, orgId, sanctions, restorativeActions, status, notes, hearingDate } = body;
+  const { caseId, orgId, sanctions, restorativeActions, status, notes, hearingDate, appealNotes } = body;
 
   if (!caseId || !orgId) {
     return NextResponse.json({ error: "caseId and orgId required" }, { status: 400 });
@@ -132,8 +132,12 @@ export async function PATCH(request: Request) {
     if (status === "resolved" || status === "closed") {
       updates.resolved_at = new Date().toISOString();
     }
+    if (status === "appealed") updates.appealed_at = new Date().toISOString();
+    // A reopened case gets a new decision, which can be appealed again.
+    if (status === "open") updates.appealed_at = null;
   }
   if (notes !== undefined) updates.notes = notes;
+  if (appealNotes !== undefined) updates.appeal_notes = appealNotes;
   // The page has always sent this when scheduling a hearing; it was dropped.
   if (hearingDate !== undefined) updates.hearing_date = hearingDate || null;
 

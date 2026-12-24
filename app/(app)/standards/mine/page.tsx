@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Circle } from "lucide-react";
 import { Card, EmptyState, PageHeader, Skeleton } from "@/components/ui";
+import { MyDecisions } from "@/components/standards/my-decisions";
 import { createClient } from "@/lib/supabase/client";
 import { useOrg } from "@/hooks/use-org";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -17,7 +18,7 @@ interface Row {
   status: string;
 }
 
-/** A member's own standards obligations (RLS shows only theirs). */
+/** Decisions about the member, and their own standards obligations (RLS shows only theirs). */
 export default function MyObligationsPage() {
   const { orgId } = useOrg();
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -41,7 +42,8 @@ export default function MyObligationsPage() {
 
   return (
     <div className="ds-page-stack max-w-2xl mx-auto">
-      <PageHeader title="My obligations" description="What you need to complete. Fines are in your dues under Payments." />
+      <PageHeader title="My standards" description="Decisions about you, and what you need to complete. Fines are in your dues under Payments." />
+      {orgId && <MyDecisions orgId={orgId} />}
       {rows === null ? (
         <Skeleton className="h-32 w-full rounded-xl" />
       ) : rows.length === 0 ? (

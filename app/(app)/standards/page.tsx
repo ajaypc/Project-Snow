@@ -34,6 +34,8 @@ interface StandardsCase {
   hearing_date: string | null;
   resolved_at: string | null;
   notes: string | null;
+  appeal_notes: string | null;
+  appealed_at: string | null;
   created_at: string;
 }
 
@@ -297,11 +299,11 @@ export default function StandardsPage() {
 
   async function fileAppeal() {
     if (!selected || !appealNotes.trim() || !orgId) return;
-    const notes = `${selected.notes ?? ""}\n\n[Appeal ${formatDate(new Date())}] ${appealNotes.trim()}`.trim();
+    const text = [selected.appeal_notes, appealNotes.trim()].filter(Boolean).join("\n\n");
     const res = await fetch("/api/standards/cases", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ caseId: selected.id, orgId, status: "appealed", notes }),
+      body: JSON.stringify({ caseId: selected.id, orgId, status: "appealed", appealNotes: text }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -321,6 +323,7 @@ export default function StandardsPage() {
         description="Manage standards cases with permission controls and audit logs"
         action={
           <div className="flex gap-2 flex-wrap">
+            <Button size="sm" variant="secondary" className="officer-touch" onClick={() => router.push("/standards/mine")}>My standards</Button>
             <Button size="sm" variant="secondary" className="officer-touch" icon={<Calendar size={14} />} onClick={() => openMeetingModal()} disabled={cases.length === 0}>
               Schedule meeting
             </Button>
@@ -562,9 +565,18 @@ export default function StandardsPage() {
               </div>
             )}
 
+            {selected.appeal_notes && (
+              <div className="rounded-lg border border-border bg-surface-2 p-3">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Appeal{selected.appealed_at ? ` sent ${formatDate(selected.appealed_at)}` : ""}
+                </p>
+                <p className="text-sm text-foreground whitespace-pre-wrap">{selected.appeal_notes}</p>
+              </div>
+            )}
+
             {selected.status === "resolved" && (
               <div className="border-t border-border pt-4 space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">File appeal</p>
+                <p className="text-xs font-medium text-muted-foreground">Record an appeal for the member. They can see this text, and can also appeal themselves.</p>
                 <Textarea
                   placeholder="Appeal rationale and requested outcome..."
                   value={appealNotes}
@@ -572,7 +584,7 @@ export default function StandardsPage() {
                   className="min-h-[80px]"
                 />
                 <Button size="sm" variant="secondary" onClick={fileAppeal} disabled={!appealNotes.trim()}>
-                  Submit appeal
+                  Record appeal
                 </Button>
               </div>
             )}
