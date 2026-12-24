@@ -68,7 +68,7 @@ export function PnmLeadAutofillFields({ values, onChange, members, universityId 
         className="col-span-2"
       />
       <SearchableCombobox
-        label="Referral source"
+        label="How they heard about you"
         value={values.referralSource}
         options={referralOptions}
         onChange={(referralSource) => onChange({ referralSource })}
@@ -76,10 +76,10 @@ export function PnmLeadAutofillFields({ values, onChange, members, universityId 
         strict={false}
       />
       <div className="col-span-2 ds-field">
-        <label className="type-label">Active member connection</label>
+        <label className="type-label">Member they know</label>
         <input
           className="ds-input"
-          placeholder="Type 2+ characters to search members…"
+          placeholder="Type a name…"
           value={memberSearch}
           onChange={(e) => setMemberSearch(e.target.value)}
         />

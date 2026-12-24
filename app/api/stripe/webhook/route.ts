@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     // Nothing is lost: release the claim and let Stripe deliver it again.
     logError(`stripe:webhook processing failed ${event.id} ${event.type}`, err);
     await releaseStripeWebhookEvent(supabase, event.id);
-    return NextResponse.json({ error: "Processing failed" }, { status: 500 });
+    return NextResponse.json({ error: "That didn't work. Try again." }, { status: 500 });
   }
 
   return NextResponse.json({ received: true });

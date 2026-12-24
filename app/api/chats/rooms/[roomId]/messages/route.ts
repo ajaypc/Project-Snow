@@ -12,7 +12,7 @@ export async function GET(
   const { roomId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   const q = new URL(request.url).searchParams.get("q")?.trim().toLowerCase();
@@ -89,7 +89,7 @@ export async function POST(
   const { roomId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, body, parentId } = await request.json();
   if (!orgId || !body?.trim()) {
@@ -103,7 +103,7 @@ export async function POST(
     .eq("org_id", orgId)
     .single();
 
-  if (!room) return NextResponse.json({ error: "Chat not found" }, { status: 404 });
+  if (!room) return NextResponse.json({ error: "We couldn't find that chat." }, { status: 404 });
 
   if (!(await ensureRoomMember(supabase, roomId, user.id))) {
     return NextResponse.json({ error: "You are no longer in this chat.", code: "not_member" }, { status: 403 });
@@ -182,7 +182,7 @@ export async function DELETE(
   const { roomId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, clearAll } = await request.json();
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });

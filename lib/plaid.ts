@@ -45,7 +45,7 @@ export async function createPlaidLinkToken(opts: {
 }) {
   const plaid = getPlaidClient();
   if (!plaid) {
-    return { error: "Plaid is not configured. Set PLAID_CLIENT_ID and PLAID_SECRET." };
+    return { error: "Connecting a bank isn't available yet." };
   }
 
   const webhook = process.env.PLAID_WEBHOOK_URL
@@ -66,7 +66,7 @@ export async function createPlaidLinkToken(opts: {
 
 export async function exchangePlaidPublicToken(publicToken: string) {
   const plaid = getPlaidClient();
-  if (!plaid) return { error: "Plaid not configured" };
+  if (!plaid) return { error: "Connecting a bank isn't available yet." };
 
   const exchange = await plaid.itemPublicTokenExchange({ public_token: publicToken });
   const accessToken = exchange.data.access_token;
@@ -95,7 +95,7 @@ export async function syncPlaidTransactionsForOrg(opts: {
   cursor?: string | null;
 }) {
   const plaid = getPlaidClient();
-  if (!plaid) return { error: "Plaid not configured", added: [] as PlaidTx[], cursor: null };
+  if (!plaid) return { error: "Connecting a bank isn't available yet.", added: [] as PlaidTx[], cursor: null };
 
   const added: PlaidTx[] = [];
   let cursor = opts.cursor ?? undefined;
@@ -127,7 +127,7 @@ export async function syncPlaidTransactionsForOrg(opts: {
 
 export async function fetchPlaidBalances(accessToken: string) {
   const plaid = getPlaidClient();
-  if (!plaid) return { error: "Plaid not configured" };
+  if (!plaid) return { error: "Connecting a bank isn't available yet." };
 
   const res = await plaid.accountsBalanceGet({ access_token: accessToken });
   let current = 0;

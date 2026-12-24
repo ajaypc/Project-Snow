@@ -112,7 +112,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
       toast.success("Trip budget saved");
       setCalcOpen(false);
       load(orgId);
-    } else void toastResponseError(res, "Failed to save costs");
+    } else void toastResponseError(res, "Couldn't save the costs. Try again.");
   }
 
   async function saveItinerary() {
@@ -128,7 +128,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
     if (res.ok) {
       toast.success("Itinerary saved");
       load(orgId);
-    } else void toastResponseError(res, "Failed to save itinerary");
+    } else void toastResponseError(res, "Couldn't save the schedule. Try again.");
   }
 
   async function pushCharges() {
@@ -142,11 +142,11 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
     const data = await res.json();
     setPushing(false);
     if (res.ok) {
-      toast.success(data.message ?? "Charges pushed");
+      toast.success(data.message ?? "Players charged");
       setPushOpen(false);
       load(orgId);
     } else {
-      toast.error(data.error ?? "Failed to push charges");
+      toast.error(data.error ?? "Couldn't charge players. Check their dues, then try again.");
     }
   }
 
@@ -204,7 +204,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
               </Button>
               {canPushCharges && savedPerPlayer > 0 && (
                 <Button size="sm" className="officer-touch bg-sports-600 hover:bg-sports-700" icon={<CreditCard size={14} />} onClick={() => setPushOpen(true)}>
-                  Push dues
+                  Charge players
                 </Button>
               )}
               <Select
@@ -259,7 +259,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
       )}
 
       <Card>
-        <CardHeader title="Travel readiness" icon={<CheckCircle2 size={16} />} />
+        <CardHeader title="Ready to travel" icon={<CheckCircle2 size={16} />} />
         <ProgressBar value={readinessScore} label={`${readinessScore}% ready`} color={readinessScore >= 80 ? "green" : readinessScore >= 50 ? "yellow" : "red"} size="md" />
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
           {checks.map((c) => (
@@ -273,7 +273,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
 
       <div className="grid lg:grid-cols-2 gap-5">
         <Card>
-          <CardHeader title="Travel roster" icon={<Users size={16} />} />
+          <CardHeader title="Who's going" icon={<Users size={16} />} />
           {canManage && (
             <div className="flex gap-2 mb-3">
               <Select
@@ -290,7 +290,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
             </div>
           )}
           {roster.length === 0 ? (
-            <EmptyState title="No players on travel roster" />
+            <EmptyState title="Nobody added yet" />
           ) : (
             <div className="space-y-2">
               {roster.map((r) => {
@@ -350,10 +350,10 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
         </Card>
 
         <Card>
-          <CardHeader title={canManage ? "Eligibility alerts" : "Trip budget"} />
+          <CardHeader title={canManage ? "Not ready to travel" : "Trip budget"} />
           {canManage ? (
             ineligible.length === 0 ? (
-              <p className="text-sm text-muted-foreground">All active players meet travel requirements.</p>
+              <p className="text-sm text-muted-foreground">Every active player is ready to travel.</p>
             ) : (
               <ul className="space-y-2">
                 {ineligible.map((p) => (
@@ -366,7 +366,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
             )
           ) : (
             <p className="text-sm text-muted-foreground">
-              Trip budget is managed by your travel coordinator. Your share is shown above when charges are posted.
+              Your travel coordinator looks after the budget. Your share shows above once you&apos;re charged.
             </p>
           )}
           {trip.total_cost != null && (
@@ -432,13 +432,13 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
       <Modal
         open={pushOpen}
         onClose={() => setPushOpen(false)}
-        title="Push travel charges"
+        title="Charge players for this trip"
         description={`Create pending payment records for all ${roster.length} roster player(s) at ${formatCurrency(savedPerPlayer)} each.`}
         footer={
           <>
             <Button variant="secondary" onClick={() => setPushOpen(false)}>Cancel</Button>
             <Button className="bg-sports-600 hover:bg-sports-700" loading={pushing} onClick={pushCharges}>
-              Push to payments
+              Charge them
             </Button>
           </>
         }
@@ -451,7 +451,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
             onChange={(e) => setChargeDueDate(e.target.value)}
           />
           <p className="text-sm text-muted-foreground">
-            Players who were already charged for this trip will be skipped. Charges appear under Payments with category Travel.
+            Anyone already charged for this trip is skipped. Players see the charge in their dues.
           </p>
         </div>
       </Modal>

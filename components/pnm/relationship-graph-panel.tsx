@@ -102,7 +102,7 @@ export function RelationshipGraphPanel({ orgId, pnm, members }: RelationshipGrap
       load();
     } else {
       const err = await res.json();
-      toast.error(err.error ?? "Failed");
+      toast.error(err.error ?? "Couldn't save the connection. Try again.");
     }
   }
 
@@ -117,7 +117,7 @@ export function RelationshipGraphPanel({ orgId, pnm, members }: RelationshipGrap
   if (!pnm) {
     return (
       <Card>
-        <EmptyState icon={<GitBranch size={20} />} title="Select a PNM" description="See who in the chapter knows this recruit." />
+        <EmptyState icon={<GitBranch size={20} />} title="Choose a recruit" description="See who in the chapter knows this recruit." />
       </Card>
     );
   }
@@ -127,8 +127,8 @@ export function RelationshipGraphPanel({ orgId, pnm, members }: RelationshipGrap
   return (
     <Card>
       <CardHeader
-        title="Relationship graph"
-        description="Who knows this PNM — referral paths and follow-up owner"
+        title="Who knows them"
+        description="Members who know this recruit, and who keeps in touch"
         icon={<GitBranch size={16} />}
         action={
           <Button size="sm" variant="secondary" loading={loading} onClick={() => load()}>
@@ -139,7 +139,7 @@ export function RelationshipGraphPanel({ orgId, pnm, members }: RelationshipGrap
 
       {followUp?.member_profiles && (
         <div className="mb-4 p-3 rounded-lg bg-greek-50 dark:bg-greek-950/30 border border-greek-200 dark:border-greek-800">
-          <p className="text-xs text-muted-foreground mb-1">Follow-up owner</p>
+          <p className="text-xs text-muted-foreground mb-1">Who keeps in touch</p>
           <p className="text-sm font-medium text-greek-700 dark:text-greek-300">
             {followUp.member_profiles.full_name}
           </p>
@@ -147,7 +147,7 @@ export function RelationshipGraphPanel({ orgId, pnm, members }: RelationshipGrap
       )}
 
       {rows.length === 0 && !loading ? (
-        <EmptyState title="No connections logged" description="Add brothers who know this PNM or accept a suggestion below." />
+        <EmptyState title="No connections yet" description="Add members who know them, or accept a suggestion below." />
       ) : (
         <div className="space-y-2 mb-4">
           {rows.map((r) => {
@@ -201,10 +201,10 @@ export function RelationshipGraphPanel({ orgId, pnm, members }: RelationshipGrap
       )}
 
       <div className="border-t border-border pt-4 space-y-3">
-        <p className="text-xs font-medium text-muted-foreground">Add connection manually</p>
+        <p className="text-xs font-medium text-muted-foreground">Add a connection</p>
         <div className="grid sm:grid-cols-2 gap-2">
           <Select
-            label="Brother"
+            label="Member"
             value={addMemberId}
             onChange={(e) => setAddMemberId(e.target.value)}
             options={[{ value: "", label: "Select member" }, ...members.map((m) => ({ value: m.id, label: m.full_name }))]}
@@ -232,7 +232,7 @@ export function RelationshipGraphPanel({ orgId, pnm, members }: RelationshipGrap
             disabled={!addMemberId}
             onClick={() => addRelationship(addMemberId, addType, 5, true)}
           >
-            Set as follow-up owner
+            This member keeps in touch
           </Button>
         </div>
       </div>

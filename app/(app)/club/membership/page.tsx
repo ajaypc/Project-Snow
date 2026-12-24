@@ -58,7 +58,7 @@ export default function ClubMembershipPage() {
       setOpen(false);
       setForm({ fullName: "", email: "", classYear: "", interests: "", notes: "" });
       load(orgId);
-    } else void toastResponseError(res, "Failed to add");
+    } else void toastResponseError(res, "Couldn't add that. Try again.");
   }
 
   async function updateStatus(id: string, status: string) {
@@ -83,8 +83,8 @@ export default function ClubMembershipPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Membership pipeline"
-        description="Track applicants from info session through acceptance — built for clubs, not Greek recruitment"
+        title="Membership applications"
+        description="Follow each applicant from first interest to joining"
         action={
           canManage ? (
             <Button size="sm" className="bg-club-600 hover:bg-club-700 officer-touch" icon={<Plus size={14} />} onClick={() => setOpen(true)}>
@@ -100,7 +100,7 @@ export default function ClubMembershipPage() {
         <EmptyState
           icon={<UserPlus size={24} />}
           title="No membership applications"
-          description="Log interest form submissions or tabling sign-ups here."
+          description="Add people who signed up at a table or filled in your interest form."
           action={canManage ? <Button size="sm" onClick={() => setOpen(true)}>Add first applicant</Button> : undefined}
         />
       ) : (
@@ -135,7 +135,7 @@ export default function ClubMembershipPage() {
         </div>
       )}
 
-      <Modal open={open} onClose={() => setOpen(false)} title="New membership applicant" footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button className="bg-club-600 hover:bg-club-700" onClick={addApplication}>Save</Button></>}>
+      <Modal open={open} onClose={() => setOpen(false)} title="Add an applicant" footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button className="bg-club-600 hover:bg-club-700" onClick={addApplication}>Save</Button></>}>
         <div className="space-y-3">
           <Input label="Full name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
           <Input label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />

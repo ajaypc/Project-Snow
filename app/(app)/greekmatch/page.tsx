@@ -83,10 +83,10 @@ export default function GreekMatchPage() {
       body: JSON.stringify({ targetUserId: currentProfile.user_id, action, reportReason: reason }),
     });
     if (!res.ok) {
-      toast.error("Could not submit");
+      toast.error("Couldn't send your report. Try again.");
       return;
     }
-    toast.success(action === "block" ? "Profile blocked" : "Report submitted — thank you");
+    toast.success(action === "block" ? "Profile blocked" : "Report sent. Thank you.");
     setCurrent((c) => c + 1);
     setSeenCount((s) => s + 1);
     setDetailModal(false);

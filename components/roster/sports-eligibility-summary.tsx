@@ -81,13 +81,13 @@ export function SportsEligibilitySummary({ orgId }: { orgId: string }) {
     <Card padding="sm" className="border-sports-200 dark:border-sports-800 bg-sports-50/30 dark:bg-sports-950/20">
       <p className="type-label" style={{ marginBottom: 8 }}>Travel eligibility</p>
       <p className="text-sm">
-        <strong>{summary.eligible}</strong> players travel-ready · <strong>{summary.blocked}</strong> need attention
+        <strong>{summary.eligible}</strong> players can travel · <strong>{summary.blocked}</strong> are missing something
       </p>
       {summary.topIssues.length > 0 && (
-        <p className="text-xs text-muted-foreground mt-1">Top issues: {summary.topIssues.join(", ")}</p>
+        <p className="text-xs text-muted-foreground mt-1">Most common: {summary.topIssues.join(", ")}</p>
       )}
       <Link href="/travel" className="text-xs text-sports-600 hover:underline mt-2 inline-block">
-        Manage travel →
+        Travel
       </Link>
     </Card>
   );

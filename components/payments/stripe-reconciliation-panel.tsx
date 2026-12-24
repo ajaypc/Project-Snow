@@ -22,13 +22,13 @@ export function StripeReconciliationPanel({ orgId }: { orgId: string }) {
       const res = await fetch(`/api/payments/stripe-reconciliation?org_id=${encodeURIComponent(orgId)}`);
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Failed to load reconciliation");
+        setError(json.error ?? "Couldn't load this. Try again.");
         setData(null);
-      } else {
+      } else if (json.enabled !== false) {
         setData(json as ReconciliationSummary);
       }
     } catch {
-      setError("Network error");
+      setError("Check your connection and try again.");
       setData(null);
     } finally {
       setLoading(false);
@@ -41,14 +41,10 @@ export function StripeReconciliationPanel({ orgId }: { orgId: string }) {
 
   if (loading && !data) return null;
 
-  // Nothing to reconcile until Stripe is connected; the banner above the
-  // table already says so.
-  if (error && /not configured/i.test(error)) return null;
-
   if (error) {
     return (
       <Card>
-        <CardHeader title="Stripe reconciliation" description={error} />
+        <CardHeader title="Check against Stripe" description={error} />
         <Button variant="secondary" size="sm" className="mt-3 officer-touch" onClick={load}>
           Retry
         </Button>
@@ -56,6 +52,8 @@ export function StripeReconciliationPanel({ orgId }: { orgId: string }) {
     );
   }
 
+  // Nothing to compare until card payments are on; the banner above the
+  // table already says so.
   if (!data) return null;
 
   const issues = data.mismatch + data.stripeErrors + data.missingIntent;
@@ -64,7 +62,7 @@ export function StripeReconciliationPanel({ orgId }: { orgId: string }) {
     <Card>
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <CardHeader
-          title="Stripe reconciliation"
+          title="Check against Stripe"
           description={
             data.connectedAccountId
               ? `Destination account ${data.connectedAccountId.slice(0, 12)}…`
@@ -89,7 +87,7 @@ export function StripeReconciliationPanel({ orgId }: { orgId: string }) {
           <p className="text-xl font-semibold text-emerald-600">{data.matched}</p>
         </div>
         <div className="rounded-lg bg-surface-1 p-3">
-          <p className="text-xs text-muted-foreground">Issues</p>
+          <p className="text-xs text-muted-foreground">Don&apos;t match</p>
           <p className={`text-xl font-semibold ${issues > 0 ? "text-amber-600" : "text-foreground"}`}>
             {issues}
           </p>
@@ -99,14 +97,14 @@ export function StripeReconciliationPanel({ orgId }: { orgId: string }) {
           <p className="text-lg font-semibold">{centsToDollars(data.totalRecordedCents)}</p>
         </div>
         <div className="rounded-lg bg-surface-1 p-3">
-          <p className="text-xs text-muted-foreground">Stripe received</p>
+          <p className="text-xs text-muted-foreground">Received by Stripe</p>
           <p className="text-lg font-semibold">{centsToDollars(data.totalStripeCents)}</p>
         </div>
       </div>
 
       {data.totalApplicationFeeCents > 0 && (
         <p className="text-sm text-muted-foreground mt-3">
-          Platform application fees (sample): {centsToDollars(data.totalApplicationFeeCents)}
+          TouseOS fees on these payments: {centsToDollars(data.totalApplicationFeeCents)}
         </p>
       )}
 
@@ -116,7 +114,7 @@ export function StripeReconciliationPanel({ orgId }: { orgId: string }) {
             <thead>
               <tr className="text-left text-muted-foreground border-b border-border">
                 <th className="py-2 pr-3 font-medium">Member</th>
-                <th className="py-2 pr-3 font-medium">Recorded</th>
+                <th className="py-2 pr-3 font-medium">In TouseOS</th>
                 <th className="py-2 pr-3 font-medium">Stripe</th>
                 <th className="py-2 font-medium">Status</th>
               </tr>

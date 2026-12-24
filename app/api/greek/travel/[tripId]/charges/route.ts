@@ -15,7 +15,7 @@ export async function POST(
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   // Asked of the database, so seats count and the answer matches its rules.
   // has_permission() also skips removed, invited and suspended members.
@@ -29,7 +29,7 @@ export async function POST(
     .eq("org_id", orgId)
     .single();
 
-  if (!trip) return NextResponse.json({ error: "Trip not found" }, { status: 404 });
+  if (!trip) return NextResponse.json({ error: "We couldn't find that trip." }, { status: 404 });
 
   const { data: attendingRsvps } = await supabase
     .from("greek_trip_rsvps")
@@ -52,12 +52,12 @@ export async function POST(
 
   if (!amountPerMember || Number.isNaN(amountPerMember) || amountPerMember <= 0) {
     return NextResponse.json({
-      error: "Set a per-member cost on the trip or add budget items first",
+      error: "Add the trip's costs first.",
     }, { status: 400 });
   }
 
   if (memberIds.length === 0) {
-    return NextResponse.json({ error: "No members marked as attending — collect RSVPs first" }, { status: 400 });
+    return NextResponse.json({ error: "Nobody has said they're coming yet." }, { status: 400 });
   }
 
   const dueDate = (body.dueDate as string | undefined)

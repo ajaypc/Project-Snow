@@ -100,7 +100,7 @@ export function EventMediaGallery({
   async function saveOriginal(photo: GalleryPhoto) {
     const res = await fetch(`/api/photos/${photo.id}/download`);
     if (!res.ok) {
-      toast.error("Could not prepare download — try again");
+      toast.error("Couldn't get the download ready. Try again.");
       return;
     }
     const { download_url } = await res.json();
@@ -145,7 +145,7 @@ export function EventMediaGallery({
       toast.success(ok === 1 ? "Uploaded!" : `${ok} files uploaded`);
       loadGallery();
     } else {
-      toast.error("Upload failed — check file type and size");
+      toast.error("Couldn't upload that. Check the file type and size, then try again.");
     }
   }
 

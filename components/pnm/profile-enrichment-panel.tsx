@@ -22,7 +22,7 @@ export function ProfileEnrichmentPanel({ orgId, pnm, onEnriched }: ProfileEnrich
   if (!pnm) {
     return (
       <Card>
-        <p className="text-sm text-muted-foreground">Select a PNM from the list to enrich their profile.</p>
+        <p className="text-sm text-muted-foreground">Choose a recruit from the list to add their interests.</p>
       </Card>
     );
   }
@@ -33,11 +33,11 @@ export function ProfileEnrichmentPanel({ orgId, pnm, onEnriched }: ProfileEnrich
 
   async function enrich() {
     if (!pnm || !orgId || !bioText.trim()) {
-      toast.error("Paste the public bio text first");
+      toast.error("Paste their bio first");
       return;
     }
     if (!consent) {
-      toast.error("Confirm consent before enriching");
+      toast.error("Tick the box to confirm they agreed");
       return;
     }
 
@@ -56,10 +56,10 @@ export function ProfileEnrichmentPanel({ orgId, pnm, onEnriched }: ProfileEnrich
       });
       const data = await res.json();
       if (res.ok) {
-        toast.success(`Extracted ${data.extracted?.interests?.length ?? 0} interests`);
+        toast.success(`Found ${data.extracted?.interests?.length ?? 0} interests`);
         onEnriched?.();
       } else {
-        toast.error(data.error ?? "Enrichment failed");
+        toast.error(data.error ?? "Couldn't read that bio. Try again.");
       }
     } finally {
       setLoading(false);
@@ -69,15 +69,15 @@ export function ProfileEnrichmentPanel({ orgId, pnm, onEnriched }: ProfileEnrich
   return (
     <Card className="space-y-4">
       <CardHeader
-        title="Profile enrichment"
-        description="Consent-based interest import — not automated Instagram scraping"
+        title="Interests from their bio"
+        description="Only with their permission"
         icon={<Sparkles size={16} />}
       />
 
       <Alert
         type="info"
         title="How this works"
-        description="Open the PNM's public Instagram in your browser, copy their bio, and paste it below. AI extracts hobbies and interests to match with brothers. Meta's terms prohibit unauthorized scraping; TouseOS never logs into Instagram or scrapes profiles automatically."
+        description="Open their public Instagram, copy the bio and paste it below. We pick out their interests to find members they'd get on with. TouseOS never opens Instagram for you."
       />
 
       <div className="flex flex-wrap gap-2 items-end">
@@ -104,7 +104,7 @@ export function ProfileEnrichmentPanel({ orgId, pnm, onEnriched }: ProfileEnrich
         label="Paste public bio"
         value={bioText}
         onChange={(e) => setBioText(e.target.value)}
-        placeholder="Copy text from their Instagram bio, highlights, or public About section…"
+        placeholder="Paste the text here"
         rows={6}
       />
 
@@ -116,14 +116,13 @@ export function ProfileEnrichmentPanel({ orgId, pnm, onEnriched }: ProfileEnrich
           onChange={(e) => setConsent(e.target.checked)}
         />
         <span className="text-sm text-muted-foreground">
-          I confirm this PNM was informed that their <strong>public</strong> profile information may be used
-          only for chapter rush matching, and the bio text above was provided voluntarily or with their permission.
+          They know that their <strong>public</strong> profile is used only to match them with members, and they agreed to it.
         </span>
       </label>
 
       {pnm.profile_enriched_at && (
         <p className="text-xs text-muted-foreground">
-          Last enriched {new Date(pnm.profile_enriched_at).toLocaleString()}
+          Last updated {new Date(pnm.profile_enriched_at).toLocaleString()}
           {pnm.ai_interest_summary && ` — ${pnm.ai_interest_summary}`}
         </p>
       )}
@@ -139,7 +138,7 @@ export function ProfileEnrichmentPanel({ orgId, pnm, onEnriched }: ProfileEnrich
       )}
 
       <Button onClick={enrich} loading={loading} icon={<Sparkles size={14} />} disabled={!consent || !bioText.trim()}>
-        Extract interests with AI
+        Find interests
       </Button>
 
       <p className="text-xs text-muted-foreground">

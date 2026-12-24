@@ -7,11 +7,11 @@ import { loadYearbookExportData } from "@/lib/yearbook-data";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgIdParam = new URL(request.url).searchParams.get("org_id");
   const membership = await loadActiveMembershipServer(user.id);
-  if (!membership) return NextResponse.json({ error: "No organization" }, { status: 403 });
+  if (!membership) return NextResponse.json({ error: "You aren't in a chapter, team or club yet." }, { status: 403 });
 
   const orgId = orgIdParam && orgIdParam === membership.orgId ? orgIdParam : membership.orgId;
   const orgName = membership.orgName || "Chapter";

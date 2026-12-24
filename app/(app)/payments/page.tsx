@@ -149,7 +149,7 @@ export default function PaymentsPage() {
       setCreateOpen(false);
       setCharge({ title: "", amount: "", category: "dues", dueDate: "", lateFee: "", recurring: false, recurringInterval: "semesterly" });
       loadPayments(orgId);
-    } else void toastResponseError(res, "Failed to create charge");
+    } else void toastResponseError(res, "Couldn't create the charge. Try again.");
   }
 
 
@@ -167,7 +167,7 @@ export default function PaymentsPage() {
       loadPayments(orgId);
     } else {
       const err = await res.json();
-      toast.error(err.error ?? "Failed");
+      toast.error(err.error ?? "Couldn't log the payment. Try again.");
     }
   }
 
@@ -175,7 +175,7 @@ export default function PaymentsPage() {
     const token = (p as PaymentWithMember & { parent_pay_token?: string }).parent_pay_token;
     const url = `${window.location.origin}/pay/${token ?? p.id}`;
     navigator.clipboard.writeText(url);
-    toast.success("Parent payment link copied");
+    toast.success("Link for a parent copied");
   }
 
   function exportPayments() {
@@ -214,7 +214,7 @@ export default function PaymentsPage() {
               items={[
                 ...(canManage ? [{ label: "Log cash or check", onClick: () => setManualOpen(true) }] : []),
                 { label: "Payment plans", onClick: () => router.push("/payments/plan") },
-                { label: "Request hardship help", onClick: () => router.push("/payments/hardship") },
+                { label: "Ask for help with dues", onClick: () => router.push("/payments/hardship") },
                 { label: "Reimbursements", onClick: () => router.push("/reimbursements") },
                 ...(can("manage_budget") || can("view_payments")
                   ? [{ label: "Budget", onClick: () => router.push("/finance") }]
@@ -321,7 +321,7 @@ export default function PaymentsPage() {
             {loading ? (
               <PaymentList payments={[]} loading />
             ) : visiblePayments.length === 0 ? (
-              <EmptyState title="You have no charges" description="When your chapter bills you, it shows up here." />
+              <EmptyState title="You have no charges" description="New charges show up here." />
             ) : (
               <PaymentList
                 ownView
@@ -385,13 +385,13 @@ export default function PaymentsPage() {
           </label>
           {charge.recurring && (
             <Select
-              label="Interval"
+              label="How often"
               value={charge.recurringInterval}
               onChange={(e) => setCharge({ ...charge, recurringInterval: e.target.value })}
               options={[
-                { value: "monthly", label: "Monthly" },
-                { value: "semesterly", label: "Each semester" },
-                { value: "annually", label: "Annually" },
+                { value: "monthly", label: "Every month" },
+                { value: "semesterly", label: "Every semester" },
+                { value: "annually", label: "Every year" },
               ]}
             />
           )}
@@ -407,7 +407,7 @@ export default function PaymentsPage() {
             value={charge.category}
             onChange={(e) => setCharge({ ...charge, category: e.target.value })}
             options={[
-              { value: "dues", label: "Chapter dues" },
+              { value: "dues", label: "Dues" },
               { value: "national_dues", label: "National dues" },
               { value: "social_fees", label: "Social fees" },
               { value: "formal_fees", label: "Formal fees" },

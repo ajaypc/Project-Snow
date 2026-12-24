@@ -109,7 +109,7 @@ export function OfficerOverview({ showDues = true, collected, expected, outstand
         {!showDues ? (
           <div className="col-span-2 min-w-0 pr-5">
             <p className="text-xs font-medium text-muted">Dues</p>
-            <p className="mt-1 text-sm text-muted">Chapter dues totals show for the treasurer and other finance officers.</p>
+            <p className="mt-1 text-sm text-muted">Only the treasurer and other finance officers see the totals.</p>
           </div>
         ) : (
         <>
@@ -155,7 +155,7 @@ export function OfficerOverview({ showDues = true, collected, expected, outstand
           )}
         </div>
         <div className="min-w-0 lg:pl-5">
-          <p className="text-xs font-medium text-muted">Chapter health</p>
+          <p className="text-xs font-medium text-muted">Health score</p>
           <p className="mt-1 text-[26px] font-semibold leading-8 tracking-tight tabular-nums text-foreground">{health ?? "—"}</p>
           <Link href="/health" className={`${quietLink} mt-1 inline-block underline underline-offset-4`}>
             {health === null ? "Needs dues or events to score" : "See what drives it"}

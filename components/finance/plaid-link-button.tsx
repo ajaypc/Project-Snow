@@ -37,7 +37,7 @@ export function PlaidLinkButton({
     const data = await res.json().catch(() => ({}));
     setLoading(false);
     if (!res.ok) {
-      toast.error(data.error ?? "Could not start Plaid Link");
+      toast.error(data.error ?? "Couldn't open the bank window. Try again.");
       return null;
     }
     setLinkToken(data.linkToken);
@@ -54,14 +54,14 @@ export function PlaidLinkButton({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(data.error ?? data.syncError ?? "Bank connection failed");
+        toast.error(data.error ?? data.syncError ?? "Couldn't connect the bank. Try again.");
         return;
       }
       toast.success(`Connected${data.institutionName ? ` to ${data.institutionName}` : ""}. ${data.transactionCount ?? 0} transactions synced.`);
       onSuccess(data);
     },
     onExit: (err) => {
-      if (err) toast.error(err.display_message ?? "Plaid Link closed");
+      if (err) toast.error(err.display_message ?? "Bank connection cancelled");
     },
   });
 

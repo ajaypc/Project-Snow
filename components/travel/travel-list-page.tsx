@@ -28,7 +28,7 @@ const SPORTS_COST_CATEGORIES = [
   { key: "hotels", label: "Hotels", icon: <Hotel size={14} /> },
   { key: "rental_vans", label: "Rental vans", icon: <Car size={14} /> },
   { key: "buses", label: "Buses", icon: <Car size={14} /> },
-  { key: "tournament_registration", label: "Tournament reg.", icon: <Calendar size={14} /> },
+  { key: "tournament_registration", label: "Tournament entry", icon: <Calendar size={14} /> },
   { key: "referee_fees", label: "Referee fees", icon: <Users size={14} /> },
   { key: "food", label: "Food", icon: <Utensils size={14} /> },
   { key: "equipment_transport", label: "Equipment transport", icon: <Package size={14} /> },
@@ -136,11 +136,11 @@ export function TravelListPage() {
         }),
       });
       if (!res.ok) {
-        toast.error((await res.json().catch(() => ({}))).error ?? "Failed to create trip");
+        toast.error((await res.json().catch(() => ({}))).error ?? "Couldn't create the trip. Try again.");
         return;
       }
       const trip = await res.json();
-      toast.success("Trip created!");
+      toast.success("Trip created");
       setCreateOpen(false);
       window.location.href = `/travel/${trip.id}`;
       return;
@@ -164,10 +164,10 @@ export function TravelListPage() {
       }),
     });
     if (!res.ok) {
-      toast.error((await res.json().catch(() => ({}))).error ?? "Failed to create trip");
+      toast.error((await res.json().catch(() => ({}))).error ?? "Couldn't create the trip. Try again.");
       return;
     }
-    toast.success("Trip created!");
+    toast.success("Trip created");
     setCreateOpen(false);
     load(orgId);
   }
@@ -225,7 +225,7 @@ export function TravelListPage() {
     <PageShell
       title="Travel"
       breadcrumb={isGreek ? "Chapter trips & retreats" : "Team travel & tournaments"}
-      description={`${upcoming.length} upcoming · plan logistics, budgets, and rosters in one place`}
+      description={`${upcoming.length} coming up`}
       action={
         <div className="flex gap-2 flex-wrap">
           <Button variant="secondary" size="sm" icon={<Calculator size={14} />} onClick={() => setCalcOpen(true)}>
@@ -261,7 +261,7 @@ export function TravelListPage() {
           <EmptyState
             icon={<Plane size={20} />}
             title="No templates yet"
-            description="Complete a trip and save it as a template from the trip detail page."
+            description="Open a finished trip and save it as a template."
           />
         ) : (
           <div className="ds-page-stack" style={{ gap: 12 }}>
@@ -372,7 +372,7 @@ export function TravelListPage() {
               onChange={(e) => setGreekForm({ ...greekForm, visibility: e.target.value })}
               options={[
                 { value: "all_members", label: "All members" },
-                { value: "exec_only", label: "Exec only" },
+                { value: "exec_only", label: "Officers only" },
               ]}
             />
             {greekForm.type && (

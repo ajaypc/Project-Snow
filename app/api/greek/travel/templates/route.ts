@@ -6,7 +6,7 @@ import { TRIP_MANAGERS } from "@/lib/travel-access";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, tripId, name } = await request.json();
   if (!orgId || !tripId || !name) {
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     .eq("org_id", orgId)
     .maybeSingle();
 
-  if (!trip) return NextResponse.json({ error: "Trip not found" }, { status: 404 });
+  if (!trip) return NextResponse.json({ error: "We couldn't find that trip." }, { status: 404 });
 
   const [{ data: checklist }, { data: legs }, { data: budget }] = await Promise.all([
     supabase.from("greek_trip_checklist_items").select("label").eq("trip_id", tripId).order("sort_order"),

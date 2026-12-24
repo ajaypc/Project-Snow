@@ -81,7 +81,7 @@ export function PhotoPermissionsPanel({ orgId }: PhotoPermissionsPanelProps) {
       />
 
       {!canEdit && (
-        <Alert type="info" title="Officers only" description="Contact your PR chair or president to change posting rules." />
+        <Alert type="info" title="Officers only" description="Ask your social chair or president to change these." />
       )}
 
       <div className="space-y-4">
@@ -100,18 +100,18 @@ export function PhotoPermissionsPanel({ orgId }: PhotoPermissionsPanelProps) {
         {[
           {
             key: "require_approval" as const,
-            label: "Require officer approval before posting",
-            description: "Uploaded photos stay pending until approved.",
+            label: "An officer approves photos first",
+            description: "Members don't see a photo until an officer approves it.",
           },
           {
             key: "auto_instagram_ready" as const,
-            label: "Mark approved photos Instagram-ready automatically",
-            description: "Approved photos appear in content packs without a second step.",
+            label: "Mark approved photos ready for Instagram",
+            description: "Approved photos go straight into content packs.",
           },
           {
             key: "officer_only_albums" as const,
-            label: "Default new albums to officers-only",
-            description: "Members can still view approved public albums.",
+            label: "New albums start as officers only",
+            description: "Members still see the other albums.",
           },
         ].map((opt) => (
           <label key={opt.key} className="flex items-start gap-3 cursor-pointer">

@@ -7,7 +7,7 @@ import { riskApprovalBlockers } from "@/lib/risk-config";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, eventId, items, riskScore, notes, metadata } = body;
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, orgId, approved, eventId } = await request.json();
   if (!id || !orgId) return NextResponse.json({ error: "id and orgId required" }, { status: 400 });
@@ -65,7 +65,7 @@ export async function PATCH(request: Request) {
   // Attach a checklist that has no event to one (it's then approved from the event page).
   if (eventId !== undefined && approved === undefined) {
     const { data: ev } = await supabase.from("events").select("id").eq("id", eventId).eq("org_id", orgId).maybeSingle();
-    if (!ev) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+    if (!ev) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
     const { data: taken } = await supabase
       .from("risk_checklists")
       .select("id")
@@ -94,7 +94,7 @@ export async function PATCH(request: Request) {
       .eq("id", id)
       .eq("org_id", orgId)
       .maybeSingle();
-    if (!current) return NextResponse.json({ error: "Checklist not found" }, { status: 404 });
+    if (!current) return NextResponse.json({ error: "We couldn't find that checklist." }, { status: 404 });
     let event: { alcohol: boolean | null } | null = null;
     if (current.event_id) {
       const { data } = await supabase.from("events").select("alcohol").eq("id", current.event_id).maybeSingle();

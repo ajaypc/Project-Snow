@@ -52,7 +52,7 @@ export function HealthPageClient({ orgId, initial }: HealthPageClientProps) {
       const res = await fetch(`/api/health?org_id=${encodeURIComponent(orgId)}`);
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        setLoadError((err as { error?: string }).error ?? "Failed to load health score");
+        setLoadError((err as { error?: string }).error ?? "Couldn't load the health score. Try again.");
         return;
       }
       const data = await res.json();
@@ -71,7 +71,7 @@ export function HealthPageClient({ orgId, initial }: HealthPageClientProps) {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Health Score"
+        title="Health score"
         action={
           <Button size="sm" variant="secondary" icon={<RefreshCw size={14} />} onClick={refresh} loading={refreshing}>
             Refresh
@@ -80,41 +80,41 @@ export function HealthPageClient({ orgId, initial }: HealthPageClientProps) {
       />
 
       {loadError && (
-        <Alert type="error" title="Could not load health score" description={loadError} />
+        <Alert type="error" title="Couldn't load the health score" description={loadError} />
       )}
 
       {composite === null && !loadError && (
         <Alert
           type="info"
           title="Not enough data yet"
-          description="Add members, dues charges, events, or a budget to generate a meaningful health score."
+          description="Add members, dues, events or a budget and a score shows here."
         />
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         <StatCard
-          title="Composite score"
+          title="Overall score"
           value={composite ?? "—"}
           delta={healthMeta.label}
           deltaType={healthMeta.color === "green" ? "up" : healthMeta.color === "yellow" ? "neutral" : healthMeta.color === "gray" ? "neutral" : "down"}
           icon={<Heart size={18} />}
         />
         <StatCard
-          title="Metrics with data"
+          title="Areas scored"
           value={`${metricsUsed}/${metricsTotal}`}
           icon={<TrendingUp size={18} />}
         />
         <StatCard
           title="Needs work"
           value={metricsUsed ? needsWork.length : "—"}
-          delta={needsWork.length ? needsWork.map((k) => labels[k]).join(", ") : metricsUsed ? "All scored areas at 60 or above" : undefined}
+          delta={needsWork.length ? needsWork.map((k) => labels[k]).join(", ") : metricsUsed ? "Nothing below 60" : undefined}
           deltaType={needsWork.length ? "down" : "neutral"}
           icon={<TrendingUp size={18} />}
         />
       </div>
 
       <Card>
-        <CardHeader title="Score breakdown" icon={<Heart size={16} />} />
+        <CardHeader title="What makes up the score" icon={<Heart size={16} />} />
         {meta ? (
           <div className="space-y-4">
             {(Object.keys(labels) as HealthMetricKey[]).map((key) => {
@@ -133,7 +133,7 @@ export function HealthPageClient({ orgId, initial }: HealthPageClientProps) {
                   {m.hasData ? (
                     <ProgressBar value={m.score} color={m.score >= 80 ? "green" : m.score >= 60 ? "yellow" : "red"} size="md" />
                   ) : (
-                    <p className="text-xs text-muted-foreground">{m.detail ?? "Add chapter activity to measure this"}</p>
+                    <p className="text-xs text-muted-foreground">{m.detail ?? "Not enough activity to score this yet"}</p>
                   )}
                   {m.hasData && m.detail && (
                     <p className="text-xs text-muted-foreground mt-1">{m.detail}</p>

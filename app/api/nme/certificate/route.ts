@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (!member) return NextResponse.json({ error: "Member profile not found" }, { status: 404 });
+  if (!member) return NextResponse.json({ error: "We couldn't find that member." }, { status: 404 });
 
   const [{ data: org }, { data: modules }, { data: progress }] = await Promise.all([
     supabase.from("organizations").select("name").eq("id", orgId).single(),
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
   const allDone = required.every((m) => completedIds.has(String(m.id)));
 
   if (!allDone) {
-    return NextResponse.json({ error: "Complete all required modules first" }, { status: 400 });
+    return NextResponse.json({ error: "Finish the required lessons first." }, { status: 400 });
   }
 
   const esc = (v: unknown) =>

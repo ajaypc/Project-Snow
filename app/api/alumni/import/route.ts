@@ -5,7 +5,7 @@ import { requireAnyPermission } from "@/lib/api-org-role";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, rows } = await request.json();
   if (!orgId || !Array.isArray(rows) || rows.length === 0) {
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
   }
 
   if (!inserts.length) {
-    return NextResponse.json({ error: "No valid rows found — need at least a name column" }, { status: 400 });
+    return NextResponse.json({ error: "We found no names. The file needs a column called name." }, { status: 400 });
   }
 
   const { data, error } = await supabase.from("alumni_profiles").insert(inserts).select("id");

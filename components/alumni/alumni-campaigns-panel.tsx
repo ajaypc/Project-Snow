@@ -52,7 +52,7 @@ export function AlumniCampaignsPanel({ orgId }: { orgId: string }) {
     setSending(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Failed");
+      toast.error(data.error ?? "Couldn't save the email. Try again.");
       return;
     }
     toast.success(data.message);
@@ -74,8 +74,8 @@ export function AlumniCampaignsPanel({ orgId }: { orgId: string }) {
       ) : campaigns.length === 0 ? (
         <EmptyState
           icon={<Mail size={24} />}
-          title="No alumni campaigns"
-          description="Send newsletters, reunion invites, or mentorship calls to alumni with email on file."
+          title="No emails to alumni yet"
+          description="Send news, reunion invites or a call for mentors to alumni whose email you have."
           action={<Button size="sm" onClick={() => setOpen(true)}>Create campaign</Button>}
         />
       ) : (
@@ -102,7 +102,7 @@ export function AlumniCampaignsPanel({ orgId }: { orgId: string }) {
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title="Alumni email campaign"
+        title="Email alumni"
         size="lg"
         footer={
           <>
@@ -118,7 +118,7 @@ export function AlumniCampaignsPanel({ orgId }: { orgId: string }) {
           <Input label="Campaign name" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <Input label="Email subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
           <Select
-            label="Audience"
+            label="Who gets it"
             value={form.audience}
             onChange={(e) => setForm({ ...form, audience: e.target.value })}
             options={[
@@ -126,7 +126,7 @@ export function AlumniCampaignsPanel({ orgId }: { orgId: string }) {
               { value: "mentors", label: "Mentors only" },
             ]}
           />
-          <Textarea label="Body" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="min-h-[160px]" />
+          <Textarea label="Message" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="min-h-[160px]" />
         </div>
       </Modal>
     </div>

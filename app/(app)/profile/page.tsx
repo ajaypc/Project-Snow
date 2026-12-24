@@ -218,7 +218,7 @@ export default function ProfilePage() {
     if (!accountRes.ok) {
       setSaving(false);
       const err = await accountRes.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Your chapter profile saved, but your name could not be updated. Try again.");
+      toast.error((err as { error?: string }).error ?? "Your details are saved, but your name didn't change. Try again.");
       return;
     }
 
@@ -251,7 +251,7 @@ export default function ProfilePage() {
     if (!userId) return;
     setSaving(true);
     const currentOrg = orgRoles.find((r) => r.org_type === "fraternity" || r.org_type === "sorority");
-    if (!currentOrg) { toast.error("GreekMatch is for Greek organizations only."); setSaving(false); return; }
+    if (!currentOrg) { toast.error("GreekMatch is only for fraternity and sorority members."); setSaving(false); return; }
 
     const payload = {
       user_id: userId,
@@ -273,13 +273,13 @@ export default function ProfilePage() {
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     setGmSection((prev) => ({ ...prev, optedIn: true }));
-    toast.success("GreekMatch profile saved! You can now discover matches.");
+    toast.success("GreekMatch profile saved. You can start looking for matches.");
   }
 
   async function pauseGreekMatch() {
     if (!userId) return;
     await supabase.from("greekmatch_profiles").update({ paused: true }).eq("user_id", userId);
-    toast.success("GreekMatch paused. You won't appear in discovery.");
+    toast.success("GreekMatch paused. Nobody new will see your profile.");
   }
 
   async function optOutGreekMatch() {
@@ -319,7 +319,7 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-5 max-w-2xl mx-auto">
-      <PageHeader title="My Profile" description="Your details, sign-in, notifications and chapters in one place" />
+      <PageHeader title="Profile & account" description="Your details, sign-in and alerts" />
 
       {orgId && <NmeProgressBanner orgId={orgId} />}
 

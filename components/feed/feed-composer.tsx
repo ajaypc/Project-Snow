@@ -29,7 +29,7 @@ export function FeedComposer({ orgId, onPosted }: { orgId: string; onPosted?: ()
       toast.error(data.error ?? "Could not post");
       return;
     }
-    toast.success("Posted to chapter feed");
+    toast.success("Posted");
     resetAndClose();
     onPosted?.();
   }
@@ -45,7 +45,7 @@ export function FeedComposer({ orgId, onPosted }: { orgId: string; onPosted?: ()
     const upData = await upRes.json().catch(() => ({}));
     if (!upRes.ok) {
       setLoading(false);
-      toast.error((upData as { error?: string }).error ?? "Upload failed");
+      toast.error((upData as { error?: string }).error ?? "Couldn't upload that photo. Try again.");
       return;
     }
     const res = await fetch("/api/feed/photo", {

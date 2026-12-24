@@ -91,7 +91,7 @@ export function FinanceDashboard({
     setLoading(true);
     const res = await fetch(`/api/finance/dashboard?org_id=${encodeURIComponent(orgId)}`);
     if (res.ok) setData(await res.json());
-    else void toastResponseError(res, "Failed to load finance dashboard");
+    else void toastResponseError(res, "Couldn't load your finances. Reload the page to try again.");
     setLoading(false);
   }, [orgId, isFinanceOfficer]);
 
@@ -126,7 +126,7 @@ export function FinanceDashboard({
     setReminding(false);
     const json = await res.json().catch(() => ({}));
     if (res.ok) toast.success(`Reminders sent to ${json.sent ?? 0} members`);
-    else toast.error(json.error ?? "Reminder failed");
+    else toast.error(json.error ?? "Couldn't send reminders. Try again.");
   }
 
   async function recategorize(txId: string, categoryKey: string) {
@@ -146,8 +146,8 @@ export function FinanceDashboard({
     return (
       <Alert
         type="info"
-        title="Bank & Stripe tools"
-        description="Connecting Plaid and Stripe is limited to finance officers. You can still view budgets, forecasts, and line items on the tabs above."
+        title="Bank and card payments"
+        description="Only finance officers can connect these. You can still see budgets and forecasts in the tabs above."
       />
     );
   }
@@ -170,7 +170,7 @@ export function FinanceDashboard({
           <Alert
             type="info"
             title="Finish finance setup"
-            description="Connect Stripe and your chapter bank to bring in dues and transactions automatically. Budgets work without it."
+            description="Connect card payments and your bank, and dues and transactions show here on their own. Budgets work without them."
             action={<Button size="sm" variant="secondary" onClick={onOpenSetup}>Finish setup</Button>}
           />
           <BankConnectCard orgId={orgId} variant="compact" onConnected={loadDashboard} />
@@ -196,8 +196,8 @@ export function FinanceDashboard({
         <div className="space-y-2">
           <Alert
             type="info"
-            title="Complete Stripe Connect onboarding"
-            description="Dues collection is disabled until Stripe onboarding is finished."
+            title="Finish setting up card payments"
+            description="Members can't pay by card until Stripe has what it needs."
           />
           <Button size="sm" onClick={onOpenSetup}>Continue setup</Button>
         </div>
@@ -206,8 +206,8 @@ export function FinanceDashboard({
       {data?.stats.balanceAlert && (
         <Alert
           type="warning"
-          title="Balance below threshold"
-          description={`Current balance ${formatCurrency(data.stats.bankBalance)} is below your alert threshold.`}
+          title="Bank balance is low"
+          description={`Current balance ${formatCurrency(data.stats.bankBalance)} is below the amount you asked to be warned about.`}
         />
       )}
 
@@ -253,7 +253,7 @@ export function FinanceDashboard({
           <Download className="h-4 w-4" />
           Export CSV
         </a>
-        <Link href="/payments" className="ds-btn ds-btn-secondary text-sm">Member dues view</Link>
+        <Link href="/payments" className="ds-btn ds-btn-secondary text-sm">Dues by member</Link>
       </div>
       )}
 
@@ -272,7 +272,7 @@ export function FinanceDashboard({
         </div>
         {data?.projectedEndBalance != null && (
           <p className="text-sm text-muted-foreground">
-            Projected end-of-semester balance (burn rate estimate): {formatCurrency(data.projectedEndBalance)}
+            At this rate, the semester ends with about {formatCurrency(data.projectedEndBalance)}
           </p>
         )}
       </Card>
@@ -302,16 +302,16 @@ export function FinanceDashboard({
 
       {showTransactions && (
       <Card>
-        <h3 className="font-semibold mb-4">Transaction feed</h3>
+        <h3 className="font-semibold mb-4">Transactions</h3>
         <div className="flex flex-wrap gap-3 mb-4">
           <Select
             value={filterSource}
             onChange={(e) => setFilterSource(e.target.value)}
             options={[
               { value: "all", label: "All sources" },
-              { value: "plaid", label: "Bank (Plaid)" },
-              { value: "stripe", label: "Dues (Stripe)" },
-              { value: "manual", label: "Manual" },
+              { value: "plaid", label: "Bank" },
+              { value: "stripe", label: "Card payments" },
+              { value: "manual", label: "Added by hand" },
             ]}
           />
           <Select
@@ -330,7 +330,7 @@ export function FinanceDashboard({
           />
         </div>
         {transactions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No transactions yet. Connect Plaid or collect dues via Stripe.</p>
+          <p className="text-sm text-muted-foreground">No transactions yet. They show here once you connect a bank or take card payments.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="ds-table w-full text-sm">

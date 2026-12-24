@@ -30,6 +30,8 @@ export function GreekChapterPicker({
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState(kindFilter);
   const [options, setOptions] = useState<GreekChapterOption[]>([]);
+  /** The directory belongs to the Interchapter module, which many chapters have turned off. */
+  const [turnedOff, setTurnedOff] = useState(false);
 
   useEffect(() => {
     setKind(kindFilter);
@@ -43,12 +45,17 @@ export function GreekChapterPicker({
       if (q) params.set("q", q);
       if (kind !== "all") params.set("kind", kind);
       fetch(`/api/interchapter/orgs?${params}`)
-        .then((r) => (r.ok ? r.json() : []))
+        .then((r) => {
+          setTurnedOff(r.status === 403);
+          return r.ok ? r.json() : [];
+        })
         .then((list) => setOptions(list as GreekChapterOption[]))
         .catch(() => setOptions([]));
     }, search.trim() ? 250 : 0);
     return () => clearTimeout(timer);
   }, [orgId, search, kind]);
+
+  if (turnedOff) return null;
 
   return (
     <div className="space-y-3">

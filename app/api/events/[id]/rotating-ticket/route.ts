@@ -10,7 +10,7 @@ export async function GET(
   const { id: eventId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { data: event } = await supabase
     .from("events")
@@ -18,7 +18,7 @@ export async function GET(
     .eq("id", eventId)
     .single();
 
-  if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!event) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
 
   const { data: member } = await supabase
     .from("member_profiles")
@@ -27,7 +27,7 @@ export async function GET(
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (!member) return NextResponse.json({ error: "Not a chapter member" }, { status: 403 });
+  if (!member) return NextResponse.json({ error: "You aren't a member here." }, { status: 403 });
 
   const gate = await checkEventPointGate({
     supabase,

@@ -29,7 +29,7 @@ export const POST = orgRoute(
     const denied = await requirePermission(supabase, orgId, "edit_roster", "Officer access required");
     if (denied) return denied;
     const { data: member } = await supabase.from("member_profiles").select("id").eq("id", body.memberId).eq("org_id", orgId).maybeSingle();
-    if (!member) return jsonError("Member not found", 404);
+    if (!member) return jsonError("We couldn't find that member.", 404);
     const { data, error } = await supabase
       .from("study_hours_goal_overrides")
       .upsert(

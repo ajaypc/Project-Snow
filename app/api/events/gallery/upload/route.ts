@@ -12,7 +12,7 @@ const VIDEO_TYPES = new Set(["video/mp4", "video/quicktime", "video/webm"]);
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const formData = await request.formData();
   const file = formData.get("file");
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   const role = await getMemberRole(supabase, user.id, orgId);
   const perms = await getOrgPhotoPermissions(supabase, orgId);
   if (!role || !canUploadPhotos(await loadCan(supabase, orgId), perms)) {
-    return NextResponse.json({ error: "Your chapter restricts uploads to officers or the PR team" }, { status: 403 });
+    return NextResponse.json({ error: "Only officers can add photos here." }, { status: 403 });
   }
 
   const mime = file.type || "image/jpeg";

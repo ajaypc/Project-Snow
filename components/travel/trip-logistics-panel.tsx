@@ -62,14 +62,14 @@ export function TripLogisticsPanel({
     });
     setSaving(false);
     if (res.ok) {
-      toast.success("Logistics saved");
+      toast.success("Saved");
       onSaved();
-    } else toast.error("Save failed");
+    } else toast.error("Couldn't save. Try again.");
   }
 
   return (
     <Card>
-      <CardHeader title="Trip logistics" />
+      <CardHeader title="Packing, meals and contacts" />
       <div className="space-y-3">
         <Textarea label="Packing list" value={packingList} onChange={(e) => setPackingList(e.target.value)} rows={4} disabled={!canManage} />
         <Textarea label="Meal plan" value={mealPlan} onChange={(e) => setMealPlan(e.target.value)} rows={3} disabled={!canManage} />
@@ -123,7 +123,7 @@ export function TripLogisticsPanel({
           )}
         </div>
         {canManage && (
-          <Button size="sm" onClick={save} loading={saving}>Save logistics</Button>
+          <Button size="sm" onClick={save} loading={saving}>Save</Button>
         )}
       </div>
     </Card>

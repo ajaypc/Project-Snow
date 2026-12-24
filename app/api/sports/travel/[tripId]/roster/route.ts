@@ -16,7 +16,7 @@ export async function POST(
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { data: m } = await supabase
     .from("org_members")
@@ -27,7 +27,7 @@ export async function POST(
 
   const orgType = String(((m?.organizations as unknown) as Record<string, unknown>)?.type ?? "");
   if (getProductId(orgType) !== "sports") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
   const denied = await requirePermission(supabase, orgId, "manage_travel");
   if (denied) return denied;

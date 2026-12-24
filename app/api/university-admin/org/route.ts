@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !isUniversityAdminUser(user)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const orgId = new URL(request.url).searchParams.get("org_id");
@@ -18,10 +18,10 @@ export async function GET(request: Request) {
 
   const { data: org, error } = await fetchOrganizationById(service, orgId);
 
-  if (error || !org) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (error || !org) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
 
   if (!isCampusInScope(org.campus != null ? String(org.campus) : null, campuses)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const [membersRes, eventsRes, incidentsRes] = await Promise.all([

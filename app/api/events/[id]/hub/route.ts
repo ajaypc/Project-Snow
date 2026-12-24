@@ -40,14 +40,14 @@ const STORAGE_PREFIX = "storage:documents/";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!z.guid().safeParse(id).success) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!z.guid().safeParse(id).success) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
   const event = await loadEvent(supabase, id);
-  if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!event) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
   const role = await roleIn(supabase, user.id, event.org_id);
-  if (!role) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!role) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   const can = await loadCan(supabase, event.org_id);
 
   const { data: checklist } = await supabase
@@ -118,12 +118,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 /** Create (or top up) the event's blueprint: checklist, tasks, forms, budget. */
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!z.guid().safeParse(id).success) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!z.guid().safeParse(id).success) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
   const event = await loadEvent(supabase, id);
-  if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!event) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
   const denied = await requireAnyPermission(supabase, event.org_id, HUB_MANAGERS);
   if (denied) return denied;
   const timeZone = await loadOrgTimeZone(supabase, event.org_id);

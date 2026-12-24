@@ -55,7 +55,7 @@ export function BankConnectCard({ orgId, variant = "hero", onConnected }: BankCo
   if (!status?.plaidConfigured) {
     // Bank sync is switched on by whoever hosts the app; nothing an officer can do here.
     if (variant !== "hero") return null;
-    return <p className="m-0 text-[13px] text-muted">Bank sync is not turned on for this workspace yet. Budgets and dues work without it.</p>;
+    return <p className="m-0 text-[13px] text-muted">Connecting a bank isn&apos;t available yet. Budgets and dues work without it.</p>;
   }
 
   if (status.connected && !status.needsReconnect) {
@@ -98,17 +98,17 @@ export function BankConnectCard({ orgId, variant = "hero", onConnected }: BankCo
   }
 
   const steps = [
-    { n: "1", text: "Click connect — Plaid opens securely in-app" },
-    { n: "2", text: "Search your bank (Chase, BofA, credit unions, etc.)" },
-    { n: "3", text: "Sign in once — we import ~90 days of transactions" },
+    { n: "1", text: "Choose Connect. A secure window from Plaid opens." },
+    { n: "2", text: "Find your bank or credit union" },
+    { n: "3", text: "Sign in once. We bring in about 90 days of transactions." },
   ];
 
   if (variant === "compact") {
     return (
       <Card padding="sm">
-        <p className="font-medium text-sm mb-2">Chapter checking account</p>
+        <p className="font-medium text-sm mb-2">Your checking account</p>
         <p className="text-xs text-muted-foreground mb-3">
-          Read-only sync for balances and budget tracking. Takes about 2 minutes.
+          TouseOS can see the balance and transactions, and can&apos;t move money.
         </p>
         <PlaidLinkButton orgId={orgId} size="lg" label="Connect bank account" onSuccess={handleSuccess} />
       </Card>
@@ -126,13 +126,13 @@ export function BankConnectCard({ orgId, variant = "hero", onConnected }: BankCo
       <div className="relative space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="type-label mb-2">Chapter finances</p>
+            <p className="type-label mb-2">Bank account</p>
             <h2 className="type-h1" style={{ margin: 0 }}>
-              {status.needsReconnect ? "Reconnect your bank" : "Connect your chapter bank"}
+              {status.needsReconnect ? "Reconnect your bank" : "Connect your bank"}
             </h2>
             <p className="type-body text-muted-foreground mt-2 max-w-xl">
               Link your organization&apos;s checking account in a few clicks. We only <strong>read</strong> balances
-              and transactions — we never move money. Perfect for treasurers tracking semester budgets.
+              and transactions — we never move money.
             </p>
           </div>
           {status.needsReconnect && <Badge label="Connection expired" color="yellow" />}
@@ -176,7 +176,7 @@ export function BankConnectCard({ orgId, variant = "hero", onConnected }: BankCo
           <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5" />
-              Bank-grade encryption
+              Encrypted
             </span>
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5" />

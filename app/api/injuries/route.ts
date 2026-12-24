@@ -22,7 +22,7 @@ async function markInjured(orgId: string, memberId: string, injured: boolean) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, isCleared, returnToPlayDate, actionTaken } = await request.json();
 
@@ -69,7 +69,7 @@ export async function PATCH(request: Request) {
     .eq("id", id)
     .single();
 
-  if (!injury) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!injury) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
 
   const denied = await requireAnyPermission(supabase, injury.org_id, INJURY_EDITORS);
   if (denied) return denied;

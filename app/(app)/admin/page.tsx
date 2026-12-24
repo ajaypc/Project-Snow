@@ -18,7 +18,7 @@ import { AuditLogList } from "@/components/admin/audit-log-list";
 import { AccountRequestsOwner } from "@/components/account/account-requests-owner";
 import Link from "next/link";
 
-export const metadata = { title: "Admin Dashboard" };
+export const metadata = { title: "Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
@@ -42,8 +42,8 @@ export default async function AdminPage() {
   if (!isOrgAdmin) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Admin Dashboard" />
-        <Alert type="warning" title="Access restricted" description="The admin dashboard is for chapter leaders who manage chapter settings." />
+        <PageHeader title="Admin" />
+        <Alert type="warning" title="For leaders only" description="This page is for the people who manage settings. Ask your president if you need access." />
       </div>
     );
   }
@@ -113,14 +113,14 @@ export default async function AdminPage() {
       {role === "owner" && <AccountRequestsOwner orgId={orgId} />}
 
       <div className="grid lg:grid-cols-3 gap-5">
-        {/* Organization profile */}
+        {/* Profile */}
         <Card>
-          <CardHeader title="Organization profile" icon={<Building size={16} />} />
+          <CardHeader title="Profile" icon={<Building size={16} />} />
           <div className="space-y-2">
             {[
               { label: "Type", value: orgTypeLabel(String(org.type)) },
               { label: "Campus", value: org.campus ?? "—" },
-              { label: "Council/League", value: org.council_or_league ?? "—" },
+              { label: "Council or league", value: org.council_or_league ?? "—" },
               { label: "Contact email", value: org.contact_email ?? "—" },
               { label: "Invite code", value: org.invite_code },
               { label: "Privacy", value: org.privacy },
@@ -177,11 +177,11 @@ export default async function AdminPage() {
           <CardHeader title="Integrations" icon={<Zap size={16} />} />
           <div className="space-y-3">
             {[
-              { name: "Supabase DB", status: "connected", desc: "Database, auth, storage, realtime" },
+              { name: "Database", status: "connected", desc: "Members, dues, events and sign-in" },
               { name: "Stripe", status: org.stripe_account_id ? "connected" : "not_connected", desc: "Payment processing" },
-              { name: "Twilio SMS", status: twilioReady ? "configured" : "not_configured", desc: "Consent-based PNM texting" },
-              { name: "Anthropic (Claude)", status: aiReady ? "configured" : "not_configured", desc: "AI assistant, travel, forms, PNM" },
-              { name: "Supabase Storage", status: "connected", desc: "Photo & document storage" },
+              { name: "Texting", status: twilioReady ? "configured" : "not_configured", desc: "Texts to members and recruits" },
+              { name: "AI assistant", status: aiReady ? "configured" : "not_configured", desc: "Drafts, trip plans and scanned forms" },
+              { name: "File storage", status: "connected", desc: "Photo & document storage" },
             ].map((integration) => (
               <div key={integration.name} className="flex items-start gap-3 p-2 rounded-lg border border-border">
                 <div className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${integration.status === "connected" || integration.status === "configured" ? "bg-green-500" : "bg-yellow-500"}`} />

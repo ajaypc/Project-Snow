@@ -63,7 +63,7 @@ export function CreateRoomModal({
   return (
     <Modal open={open} onClose={onClose} title="New group chat" size="md">
       <div className="space-y-4">
-        <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Chapter chat, committee, etc." />
+        <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="For example, Officers" />
         <Textarea
           label="Description (optional)"
           value={description}

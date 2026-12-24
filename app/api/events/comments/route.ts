@@ -4,13 +4,13 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const eventId = new URL(request.url).searchParams.get("event_id");
   if (!eventId) return NextResponse.json({ error: "event_id required" }, { status: 400 });
 
   const { data: event } = await supabase.from("events").select("org_id").eq("id", eventId).single();
-  if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!event) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
 
   const { data: member } = await supabase
     .from("org_members")
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     .neq("status", "removed")
     .maybeSingle();
 
-  if (!member) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!member) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
 
   const { data, error } = await supabase
     .from("event_comments")
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { eventId, body, parentId } = await request.json();
   if (!eventId || !body?.trim()) {
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   }
 
   const { data: event } = await supabase.from("events").select("org_id").eq("id", eventId).single();
-  if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!event) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
 
   const [{ data: member }, { data: profile }] = await Promise.all([
     supabase
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
   ]);
 
-  if (!member) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!member) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
 
   if (parentId) {
     const { data: parent } = await supabase
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
       .eq("id", parentId)
       .eq("event_id", eventId)
       .maybeSingle();
-    if (!parent) return NextResponse.json({ error: "Parent comment not found" }, { status: 400 });
+    if (!parent) return NextResponse.json({ error: "We couldn't find that comment." }, { status: 400 });
   }
 
   const { data, error } = await supabase

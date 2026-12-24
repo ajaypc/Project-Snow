@@ -106,7 +106,7 @@ export function PhotoRequestsPanel({ orgId }: { orgId: string }) {
       body: JSON.stringify({ id, orgId, fulfillments: current + 1 }),
     });
     if (!res.ok) {
-      toast.error("Update failed");
+      toast.error("Couldn't update the request. Try again.");
       return;
     }
     load();
@@ -192,7 +192,7 @@ export function PhotoRequestsPanel({ orgId }: { orgId: string }) {
             <p className="text-sm font-medium mb-2">Request from *</p>
             <div className="max-h-48 overflow-y-auto rounded-lg border border-border divide-y divide-border">
               {members.length === 0 ? (
-                <p className="text-xs text-muted-foreground p-3">No roster members loaded</p>
+                <p className="text-xs text-muted-foreground p-3">No members on the roster yet</p>
               ) : members.map((m) => (
                 <label key={m.id} className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-surface-1">
                   <input

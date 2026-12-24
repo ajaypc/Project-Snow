@@ -40,7 +40,7 @@ export default function UniversityAdminPage() {
     const res = await fetch(`/api/university-admin/org?org_id=${encodeURIComponent(orgId)}`);
     const data = await res.json();
     if (res.ok) setOrgDetail(data);
-    else toast.error(data.error ?? "Could not load org");
+    else toast.error(data.error ?? "Couldn't load this organization. Try again.");
   }
 
   useEffect(() => {
@@ -77,8 +77,8 @@ export default function UniversityAdminPage() {
         <PageHeader title="University admin" />
         <Alert
           type="warning"
-          title="Campus access restricted"
-          description="Set UNIVERSITY_ADMIN_EMAILS (and optionally UNIVERSITY_ADMIN_CAMPUSES) in the server environment."
+          title="For campus staff only"
+          description="This page is for university staff who oversee student organizations. If that's you, ask TouseOS support for access."
         />
       </div>
     );
@@ -114,7 +114,7 @@ export default function UniversityAdminPage() {
     <div className="space-y-6">
       <PageHeader
         title="University admin"
-        description="Read-only oversight of Greek and student orgs on your campus"
+        description="The chapters, teams and clubs on your campus. You can look, not change."
         action={
           orgs.length > 0 ? (
             <button

@@ -99,8 +99,8 @@ export default function PhilanthropyPage() {
       }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) { toast.error(data.error ?? "Failed to create campaign"); return; }
-    toast.success("Campaign created!");
+    if (!res.ok) { toast.error(data.error ?? "Couldn't create the campaign. Try again."); return; }
+    toast.success("Campaign created");
     setCreateOpen(false);
     setForm({ title: "", description: "", goalAmount: "", beneficiary: "", startDate: "", endDate: "" });
     load(orgId);
@@ -115,7 +115,7 @@ export default function PhilanthropyPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Philanthropy & Fundraising"
+        title="Fundraising"
         description={`${campaigns.length} campaigns · ${formatCurrency(totalRaised)} raised total`}
         action={<Button size="sm" className="officer-touch" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New campaign</Button>}
       />
@@ -124,12 +124,12 @@ export default function PhilanthropyPage() {
         <StatCard title="Active campaigns" value={activeCampaigns.length} icon={<Heart size={18} />} />
         <StatCard title="Total raised" value={formatCurrency(totalRaised)} deltaType="up" icon={<DollarSign size={18} />} />
         <StatCard title="Goal amount" value={totalGoal > 0 ? formatCurrency(totalGoal) : "—"} icon={<Target size={18} />} />
-        <StatCard title="Success rate" value={totalGoal > 0 ? `${Math.round((totalRaised / totalGoal) * 100)}%` : "—"} icon={<Trophy size={18} />} />
+        <StatCard title="Reached their goal" value={totalGoal > 0 ? `${Math.round((totalRaised / totalGoal) * 100)}%` : "—"} icon={<Trophy size={18} />} />
       </div>
 
       {totalGoal > 0 && (
         <Card>
-          <CardHeader title="Overall fundraising progress" />
+          <CardHeader title="Progress so far" />
           <ProgressBar value={Math.round((totalRaised / totalGoal) * 100)} label={`${formatCurrency(totalRaised)} raised of ${formatCurrency(totalGoal)} goal`} color={totalRaised >= totalGoal ? "green" : "blue"} size="md" />
         </Card>
       )}
@@ -138,7 +138,7 @@ export default function PhilanthropyPage() {
         <EmptyState
           icon={<Heart size={24} />}
           title="No campaigns yet"
-          description="Create a donation page or fundraising campaign for your next philanthropy event."
+          description="Create a donation page or fundraising campaign for your next event."
           action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Start a campaign</Button>}
         />
       ) : (
@@ -198,9 +198,9 @@ export default function PhilanthropyPage() {
         </div>
       )}
 
-      {/* Fundraising toolkit */}
+      {/* Templates */}
       <Card>
-        <CardHeader title="Fundraising toolkit" description="Templates and resources for campaigns" />
+        <CardHeader title="Templates" description="Ready-made posts, emails and sponsor packages" />
         <div className="grid sm:grid-cols-2 gap-3">
           {TOOLKIT.map((item) => (
             <button

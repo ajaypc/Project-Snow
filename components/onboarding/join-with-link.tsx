@@ -39,7 +39,7 @@ export function JoinWithLink({ kind, token, returnPath, signedInEmail, open }: J
           <Link className="underline" href={`/signup?next=${next}`}>create an account</Link>
         </p>
         {kind === "join_night" && (
-          <p className="text-center text-xs text-muted">Use the email your chapter has on file so you are matched right away.</p>
+          <p className="text-center text-xs text-muted">Use the email your officers have for you, so you get in right away.</p>
         )}
       </div>
     );
@@ -82,7 +82,7 @@ export function JoinWithLink({ kind, token, returnPath, signedInEmail, open }: J
       <p className="text-sm text-muted">Signed in as {signedInEmail}</p>
       {error && <Alert type="error" title="Could not finish" description={error} />}
       <Button className="w-full" loading={busy} onClick={go}>
-        {kind === "join_night" ? "Join the chapter" : "Accept the seat"}
+        {kind === "join_night" ? "Join" : "Accept the seat"}
       </Button>
     </div>
   );

@@ -8,7 +8,7 @@ import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, title, amount, category, dueDate, lateFee, recurring, recurringInterval } = await request.json();
   if (!orgId || !title || amount == null) {
@@ -73,14 +73,14 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
   const role = await getMemberRole(supabase, user.id, orgId);
-  if (!role) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!role) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
 
   const { data, error } = await fetchAllRows(() => supabase
     .from("payments")

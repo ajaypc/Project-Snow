@@ -6,7 +6,7 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !isPlatformAdminUser(user)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const { userId, reportId, suspend } = await request.json();
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (profileError) return NextResponse.json({ error: profileError.message }, { status: 500 });
-  if (!profile) return NextResponse.json({ error: "GreekMatch profile not found" }, { status: 404 });
+  if (!profile) return NextResponse.json({ error: "We couldn't find that GreekMatch profile." }, { status: 404 });
 
   if (reportId) {
     const { data: row } = await service

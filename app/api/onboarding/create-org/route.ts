@@ -83,14 +83,14 @@ async function createOrgDirect(
 export async function POST(request: Request) {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return NextResponse.json(
-      { error: "Server misconfigured: SUPABASE_SERVICE_ROLE_KEY is required to create organizations." },
+      { error: "TouseOS isn't set up correctly. Contact TouseOS support." },
       { status: 503 },
     );
   }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized — sign in first" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   let body: Record<string, unknown>;
   try {
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
   const secondaryColor = stored.secondary_color;
 
   if (!name || !type) {
-    return NextResponse.json({ error: "Organization name and type are required" }, { status: 400 });
+    return NextResponse.json({ error: "Enter a name and choose the kind of group." }, { status: 400 });
   }
 
   if (!VALID_ORG_TYPES.has(type)) {
@@ -129,7 +129,7 @@ export async function POST(request: Request) {
   }
 
   if (type === "club_sports" && !sportType) {
-    return NextResponse.json({ error: "Sport type is required for club sports teams" }, { status: 400 });
+    return NextResponse.json({ error: "Choose your sport." }, { status: 400 });
   }
 
   const service = await createServiceClient();

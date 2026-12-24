@@ -97,7 +97,7 @@ export default function ClubServiceHoursPage() {
 
   async function logHours() {
     if (!orgId || !form.hours || !form.organizationServed.trim()) {
-      toast.error("Member, hours, and organization served are required");
+      toast.error("Enter the hours and who you helped");
       return;
     }
     const member = members.find((m) => m.id === form.memberId);
@@ -129,7 +129,7 @@ export default function ClubServiceHoursPage() {
       load(orgId);
     } else {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to log hours");
+      toast.error((err as { error?: string }).error ?? "Couldn't log the hours. Try again.");
     }
   }
 
@@ -155,7 +155,7 @@ export default function ClubServiceHoursPage() {
     <div className="ds-page-stack">
       <PageHeader
         title="Service hours"
-        description="Log community service for awards, dean's list recognition, and national org reporting"
+        description="Log your volunteer work. An officer verifies it."
         action={
           <ActionMenu
             label="Service hours"
@@ -239,7 +239,7 @@ export default function ClubServiceHoursPage() {
                   <Badge label={e.verified ? "Verified" : "Pending"} color={e.verified ? "green" : "yellow"} />
                   {canVerify && (
                     <Button variant="secondary" size="sm" onClick={() => toggleVerified(e.id, e.verified)}>
-                      {e.verified ? "Unverify" : "Verify"}
+                      {e.verified ? "Undo verify" : "Verify"}
                     </Button>
                   )}
                 </div>
@@ -295,7 +295,7 @@ export default function ClubServiceHoursPage() {
             options={SERVICE_TYPES}
           />
           <Input
-            label="Organization served"
+            label="Who you helped"
             placeholder="e.g. Habitat for Humanity, Local food bank"
             value={form.organizationServed}
             onChange={(e) => setForm({ ...form, organizationServed: e.target.value })}

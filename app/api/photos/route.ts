@@ -21,7 +21,7 @@ async function withDisplayUrls<T extends { url?: string | null; storage_path?: s
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const albumId = searchParams.get("album_id");
@@ -56,7 +56,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, albumId, url, storagePath, caption } = await request.json();
 
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
   const role = await getMemberRole(supabase, user.id, String(orgId));
   const perms = await getOrgPhotoPermissions(supabase, String(orgId));
   if (!role || !canUploadPhotos(await loadCan(supabase, String(orgId)), perms)) {
-    return NextResponse.json({ error: "Your chapter restricts photo uploads to officers or the PR team" }, { status: 403 });
+    return NextResponse.json({ error: "Only officers can add photos here." }, { status: 403 });
   }
 
   const { data: album } = albumId
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { photoId, status, isInstagramReady, isOfficerOnly, doNotPost, alcoholFlagged } = await request.json();
   if (!photoId) return NextResponse.json({ error: "photoId required" }, { status: 400 });

@@ -212,14 +212,14 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
       {/* Emergency contact — officer-only */}
       {canSeeSensitive && member.notes && (
         <Card>
-          <CardHeader title="Officer notes" description="Permission restricted — visible to officers only" />
+          <CardHeader title="Officer notes" description="Only officers can see these" />
           <p className="text-sm whitespace-pre-wrap">{member.notes}</p>
         </Card>
       )}
 
       {canSeeSensitive && (member.emergency_contact_name || member.emergency_contact_phone) && (
         <Card>
-          <CardHeader title="Emergency contact" description="Restricted — officer and admin access only" icon={<Phone size={16} />} />
+          <CardHeader title="Emergency contact" description="Only officers can see this" icon={<Phone size={16} />} />
           <div className="p-3 rounded-lg bg-surface-1 border border-border">
             <p className="text-sm font-medium">{member.emergency_contact_name ?? "—"}</p>
             {member.emergency_contact_phone && (

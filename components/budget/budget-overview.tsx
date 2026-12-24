@@ -38,7 +38,7 @@ export function BudgetOverview({
           icon={<TrendingDown size={18} />}
         />
         <StatCard
-          title="Net balance"
+          title="Left over"
           value={formatCurrency(netActual)}
           deltaType={netActual >= 0 ? "up" : "down"}
           icon={<DollarSign size={18} />}
@@ -53,7 +53,7 @@ export function BudgetOverview({
       </div>
 
       <Card>
-        <CardHeader title="Expense budget utilization" />
+        <CardHeader title="Share of the budget spent" />
         <ProgressBar
           value={budgetUsedPct}
           color={budgetUsedPct > 100 ? "red" : budgetUsedPct > 80 ? "yellow" : "green"}

@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const eventId = new URL(request.url).searchParams.get("event_id");
   if (!eventId) return NextResponse.json({ error: "event_id required" }, { status: 400 });
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { eventId, orgId, question, options } = await request.json();
   if (!eventId || !orgId || !question?.trim()) {
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     .eq("id", eventId)
     .eq("org_id", orgId)
     .maybeSingle();
-  if (!ownedEvent) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!ownedEvent) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
 
   const opts = Array.isArray(options)
     ? options.map((o: string) => String(o).trim()).filter(Boolean)

@@ -27,7 +27,7 @@ export function AttendanceTrendChart({ points }: AttendanceTrendChartProps) {
 
   return (
     <Card>
-      <CardHeader title="Attendance trend" description="Check-in rate across recent events" />
+      <CardHeader title="Attendance" description="Share of people who checked in at recent events" />
       <div className="h-52 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>

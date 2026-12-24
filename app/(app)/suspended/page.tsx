@@ -43,8 +43,7 @@ export default async function SuspendedPage() {
       />
       <Card>
         <p className="text-sm text-muted-foreground">
-          Your platform administrator has suspended access for this chapter. Members cannot use
-          officer tools until the suspension is lifted.
+          TouseOS has paused this account. Nobody can use it until the pause is lifted.
         </p>
         {typeof reason === "string" && reason.trim() && (
           <p className="text-sm mt-3 p-3 rounded-lg bg-surface-1 border border-border">
@@ -53,7 +52,7 @@ export default async function SuspendedPage() {
           </p>
         )}
         <p className="text-xs text-muted-foreground mt-4">
-          Contact your platform administrator or TouseOS support if you believe this is a mistake.
+          If you think this is a mistake, contact TouseOS support.
         </p>
       </Card>
     </div>

@@ -71,7 +71,7 @@ export async function requireRecordPermission(
 ): Promise<NextResponse | null> {
   const { data, error } = await supabase.from(table).select("org_id").eq("id", id).maybeSingle();
   if (error) return checkFailed();
-  if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!data) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
   return requireAnyPermission(supabase, String(data.org_id), permissions);
 }
 

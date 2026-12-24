@@ -11,7 +11,7 @@ export default function MyStandardsPage() {
   const { orgId } = useOrg();
   return (
     <div className="ds-page-stack max-w-2xl mx-auto">
-      <PageHeader title="My standards" description="Decisions about you, and what you need to complete. Fines are in your dues under Payments." />
+      <PageHeader title="My standards" description="Decisions about you, and what you need to complete. Fines are added to your dues." />
       {orgId && <MyDecisions orgId={orgId} />}
       {orgId && <MyObligations orgId={orgId} />}
       <MySuspendedChapters />

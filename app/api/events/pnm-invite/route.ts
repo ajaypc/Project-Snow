@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     .single();
 
   if (error || !invite) {
-    return NextResponse.json({ error: "Invite not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that invite." }, { status: 404 });
   }
 
   function unwrap<T>(value: T | T[] | null | undefined): T | null {
@@ -46,7 +46,7 @@ export async function GET(request: Request) {
   }
 
   const event = unwrap(invite.events as Record<string, unknown> | Record<string, unknown>[] | null);
-  if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!event) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
 
   const pnm = unwrap(invite.pnm_leads as { full_name?: string } | { full_name?: string }[] | null);
   const org = unwrap(event.organizations as Record<string, unknown> | Record<string, unknown>[] | null);

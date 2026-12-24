@@ -150,10 +150,10 @@ export function SidebarEditorPanel({
     });
     setSaving(false);
     if (!res.ok) {
-      toast.error((await res.json().catch(() => ({}))).error ?? "Could not save sidebar");
+      toast.error((await res.json().catch(() => ({}))).error ?? "Couldn't save your menu. Try again.");
       return;
     }
-    toast.success("Sidebar updated");
+    toast.success("Menu saved");
     window.dispatchEvent(new CustomEvent(SIDEBAR_PREFS_UPDATED_EVENT, { detail: { product } }));
   }
 
@@ -164,11 +164,11 @@ export function SidebarEditorPanel({
     });
     setSaving(false);
     if (!res.ok) {
-      toast.error("Could not reset sidebar");
+      toast.error("Couldn't reset your menu. Try again.");
       return;
     }
     setPrefs({ ...EMPTY_SIDEBAR_PRODUCT_PREFS });
-    toast.success("Sidebar reset to default");
+    toast.success("Menu reset");
     window.dispatchEvent(new CustomEvent(SIDEBAR_PREFS_UPDATED_EVENT, { detail: { product } }));
   }
 
@@ -189,9 +189,9 @@ export function SidebarEditorPanel({
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" loading={saving} onClick={save}>Save sidebar</Button>
+        <Button size="sm" loading={saving} onClick={save}>Save</Button>
         <Button size="sm" variant="secondary" icon={<RotateCcw size={14} />} loading={saving} onClick={reset}>
-          Reset to default
+          Reset
         </Button>
         {hiddenCount > 0 && (
           <span className="text-xs text-muted-foreground self-center">{hiddenCount} hidden</span>
@@ -234,7 +234,7 @@ export function SidebarEditorPanel({
                         type="button"
                         className="p-1 rounded hover:bg-surface-2 text-muted-foreground disabled:opacity-40"
                         disabled={protectedItem}
-                        aria-label={hidden ? "Show in sidebar" : "Hide from sidebar"}
+                        aria-label={hidden ? "Show in menu" : "Hide from menu"}
                         onClick={() => toggleHidden(item.href)}
                       >
                         {hidden ? <EyeOff size={14} /> : <Eye size={14} />}

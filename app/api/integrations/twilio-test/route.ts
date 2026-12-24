@@ -9,11 +9,11 @@ import { getOrgSmsDisplayName } from "@/lib/sms-branding";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   if (!isTwilioConfigured()) {
     return NextResponse.json(
-      { error: "Twilio is not configured. Add TWILIO_* env vars on the server." },
+      { error: "Texting isn't set up yet." },
       { status: 503 },
     );
   }

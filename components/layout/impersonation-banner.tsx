@@ -19,7 +19,7 @@ export function ImpersonationBanner({
       toast.error(data.error ?? "Could not end session");
       return;
     }
-    toast.success("Returned to platform view");
+    toast.success("You're back in your own view");
     router.push("/platform-admin");
     router.refresh();
   }
@@ -31,7 +31,7 @@ export function ImpersonationBanner({
         Viewing as <strong>{orgName}</strong> (platform support mode)
       </p>
       <Button size="sm" variant="secondary" icon={<X size={14} />} onClick={stop}>
-        Exit view-as
+        Stop viewing
       </Button>
     </div>
   );

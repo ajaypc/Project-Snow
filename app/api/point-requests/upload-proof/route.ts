@@ -8,7 +8,7 @@ const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const formData = await request.formData();
   const file = formData.get("file");
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
   const profile = await getMemberProfileForUser(supabase, orgId, user.id);
-  if (!profile) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!profile) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
 
   const mime = file.type || "image/jpeg";
   if (!ALLOWED.has(mime)) {

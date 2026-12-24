@@ -161,7 +161,7 @@ export function PointRequestsPanel({
       <CardHeader
         title={canManage ? "Point requests" : "My requests"}
         icon={<Clock size={16} />}
-        description={canManage ? "Review proof submissions from members" : "Submit proof to earn points"}
+        description={canManage ? "Members asking for points" : "Ask for points for something you did"}
         action={
           !canManage ? (
             <Button size="sm" onClick={() => setSubmitOpen(true)}>Request points</Button>
@@ -182,7 +182,7 @@ export function PointRequestsPanel({
         <EmptyState
           icon={<Clock size={20} />}
           title={canManage ? "No reviewed requests yet" : "No requests yet"}
-          description={canManage ? "Pending submissions appear above." : "Tap Request points when you've done something that counts."}
+          description={canManage ? "Requests waiting for you show above." : "Tap Request points when you've done something that counts."}
           action={!canManage ? <Button size="sm" onClick={() => setSubmitOpen(true)}>Request points</Button> : undefined}
         />
       ) : (

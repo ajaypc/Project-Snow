@@ -19,7 +19,7 @@ export function YearbookExportButton({ data, orgId }: YearbookExportButtonProps)
       return;
     }
     downloadYearbookHtml(data);
-    toast.success("Yearbook exported — open in browser and print to PDF");
+    toast.success("Yearbook downloaded. Open it and print it to save a PDF.");
   }
 
   function handleServerExport() {
@@ -28,7 +28,7 @@ export function YearbookExportButton({ data, orgId }: YearbookExportButtonProps)
       return;
     }
     window.open(`/api/yearbook/export?org_id=${encodeURIComponent(orgId)}`, "_blank");
-    toast.success("Downloading yearbook file from server");
+    toast.success("Downloading your yearbook");
   }
 
   function handleServerPrintExport() {
@@ -58,13 +58,13 @@ export function YearbookExportButton({ data, orgId }: YearbookExportButtonProps)
   return (
     <div className="flex flex-wrap gap-2">
       <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={handleExport} disabled={empty} className="officer-touch">
-        Export HTML
+        Download
       </Button>
       <Button variant="secondary" size="sm" icon={<Server size={14} />} onClick={handleServerExport} disabled={empty} className="officer-touch">
-        Server export
+        Download a copy
       </Button>
       <Button variant="secondary" size="sm" onClick={handleServerPrintExport} disabled={empty} className="officer-touch">
-        Export & print
+        Print
       </Button>
       <Button variant="secondary" size="sm" icon={<FileText size={14} />} onClick={handlePdfExport} disabled={empty} className="officer-touch">
         Download PDF

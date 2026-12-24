@@ -30,11 +30,6 @@ interface CollabPost {
   partner_pr_approved?: boolean;
 }
 
-interface PartnerOrg {
-  id: string;
-  name: string;
-}
-
 interface ChapterPhoto {
   id: string;
   url: string;
@@ -47,7 +42,6 @@ export default function SocialCollabPage() {
   const [photos, setPhotos] = useState<ChapterPhoto[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
-  const [partnerOrgs, setPartnerOrgs] = useState<PartnerOrg[]>([]);
   const [form, setForm] = useState({
     partnerOrgId: "", partnerOrgName: "", title: "", captionDraft: "", scheduledDate: "", photoIds: [] as string[],
   });
@@ -65,9 +59,6 @@ export default function SocialCollabPage() {
   useEffect(() => {
     if (orgId) {
       load(orgId);
-      fetch(`/api/interchapter/orgs?exclude_org_id=${encodeURIComponent(orgId)}`)
-        .then((r) => (r.ok ? r.json() : []))
-        .then((data) => setPartnerOrgs((data as PartnerOrg[]).map((o) => ({ id: o.id, name: o.name }))));
       fetch(`/api/photos?org_id=${encodeURIComponent(orgId)}&limit=48`)
         .then((r) => (r.ok ? r.json() : []))
         .then((data) => setPhotos((data as ChapterPhoto[]).filter((p) => p.url)));
@@ -81,7 +72,7 @@ export default function SocialCollabPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         orgId,
-        partnerOrgName: form.partnerOrgName || partnerOrgs.find((o) => o.id === form.partnerOrgId)?.name,
+        partnerOrgName: form.partnerOrgName,
         partnerOrgId: form.partnerOrgId || null,
         title: form.title,
         captionDraft: form.captionDraft,
@@ -91,10 +82,10 @@ export default function SocialCollabPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Could not create collab");
+      toast.error(data.error ?? "Couldn't save the post. Try again.");
       return;
     }
-    toast.success("Collab post created");
+    toast.success("Collab post added");
     setOpen(false);
     setForm({ partnerOrgId: "", partnerOrgName: "", title: "", captionDraft: "", scheduledDate: "", photoIds: [] });
     load(orgId);
@@ -184,10 +175,10 @@ export default function SocialCollabPage() {
       }),
     });
     if (!res.ok) {
-      toast.error("Export failed");
+      toast.error("Couldn't make the content pack. Try again.");
       return;
     }
-    toast.success("Content pack ready — check Photos & posts");
+    toast.success("Content pack ready. It's in Photos & posts.");
     router.push("/social");
   }
 
@@ -216,8 +207,8 @@ export default function SocialCollabPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Collab post planner"
-        description="Plan dual-chapter Instagram posts with photos, checklist, and caption draft"
+        title="Collab planner"
+        description="Plan Instagram posts with another chapter"
         action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>New collab</Button>}
       />
 
@@ -266,14 +257,14 @@ export default function SocialCollabPage() {
                   onClick={() => toggleApproval(post, "our_pr_approved")}
                   className={`text-xs px-2 py-1 rounded-full border ${post.our_pr_approved ? "bg-green-50 border-green-300 text-green-700" : "border-border text-muted-foreground"}`}
                 >
-                  Our PR {post.our_pr_approved ? "✓" : "pending"}
+                  We approved it {post.our_pr_approved ? "✓" : "pending"}
                 </button>
                 <button
                   type="button"
                   onClick={() => toggleApproval(post, "partner_pr_approved")}
                   className={`text-xs px-2 py-1 rounded-full border ${post.partner_pr_approved ? "bg-green-50 border-green-300 text-green-700" : "border-border text-muted-foreground"}`}
                 >
-                  Partner PR {post.partner_pr_approved ? "✓" : "pending"}
+                  They approved it {post.partner_pr_approved ? "✓" : "pending"}
                 </button>
               </div>
               <div className="flex gap-2 flex-wrap">
@@ -310,19 +301,18 @@ export default function SocialCollabPage() {
         }
       >
         <div className="space-y-4">
-          {orgId ? (
+          <Input label="Partner chapter" value={form.partnerOrgName} onChange={(e) => setForm({ ...form, partnerOrgId: "", partnerOrgName: e.target.value })} placeholder="Alpha Phi" />
+          {orgId && (
             <GreekChapterPicker
               orgId={orgId}
               value={form.partnerOrgId}
-              label="Partner chapter"
+              label="Or find them on TouseOS"
               onChange={(id, org) => setForm({
                 ...form,
                 partnerOrgId: id,
-                partnerOrgName: org?.name ?? partnerOrgs.find((o) => o.id === id)?.name ?? form.partnerOrgName,
+                partnerOrgName: org?.name ?? form.partnerOrgName,
               })}
             />
-          ) : (
-            <Input label="Partner chapter" value={form.partnerOrgName} onChange={(e) => setForm({ ...form, partnerOrgName: e.target.value })} placeholder="Alpha Phi" />
           )}
           <Input label="Post title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Spring mixer recap collab" />
           <Input label="Target date" type="date" value={form.scheduledDate} onChange={(e) => setForm({ ...form, scheduledDate: e.target.value })} />

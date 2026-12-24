@@ -73,7 +73,7 @@ export function FormScanPanel({ orgId, onApplyToBuilder, onSaved }: FormScanPane
       type: scanned.type,
       description: scanned.description ?? "",
     });
-    toast.success(`Detected ${scanned.fields.length} fields`);
+    toast.success(`Found ${scanned.fields.length} questions`);
   }
 
   async function saveDirectly() {
@@ -94,7 +94,7 @@ export function FormScanPanel({ orgId, onApplyToBuilder, onSaved }: FormScanPane
     setSaving(false);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error(data.error ?? "Failed to save form");
+      toast.error(data.error ?? "Couldn't save the form. Try again.");
       return;
     }
     toast.success("Form created from scan");
@@ -113,7 +113,7 @@ export function FormScanPanel({ orgId, onApplyToBuilder, onSaved }: FormScanPane
       type: editMeta.type || draft.type,
       description: editMeta.description || draft.description,
     });
-    toast.success("Loaded into form builder — review fields before saving");
+    toast.success("Ready to edit. Check the questions before you save.");
   }
 
   return (
@@ -122,7 +122,7 @@ export function FormScanPanel({ orgId, onApplyToBuilder, onSaved }: FormScanPane
         <div className="flex flex-col sm:flex-row gap-4 items-start">
           <div className="flex-1 space-y-3 w-full">
             <p className="text-sm text-muted-foreground">
-              Upload a photo or screenshot of a paper form. AI will detect fields, checkboxes, and signature lines and build a digital form you can edit.
+              Add a photo of a paper form. We turn it into an online form you can edit.
             </p>
             <input
               ref={inputRef}
@@ -147,14 +147,14 @@ export function FormScanPanel({ orgId, onApplyToBuilder, onSaved }: FormScanPane
                 disabled={!file}
                 onClick={runScan}
               >
-                Scan with AI
+                Read the form
               </Button>
             </div>
             <Input
               label="Hints (optional)"
               value={hints}
               onChange={(e) => setHints(e.target.value)}
-              placeholder="e.g. This is our 2025 anti-hazing form"
+              placeholder="For example, this is our anti-hazing form"
             />
           </div>
           {previewUrl && (
@@ -170,7 +170,7 @@ export function FormScanPanel({ orgId, onApplyToBuilder, onSaved }: FormScanPane
         <Card className="space-y-4">
           <div className="flex items-center gap-2">
             <ScanLine size={18} className="text-greek-600" />
-            <p className="font-semibold text-sm">Extracted form</p>
+            <p className="font-semibold text-sm">What we found</p>
           </div>
           {disclaimer && (
             <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
@@ -208,7 +208,7 @@ export function FormScanPanel({ orgId, onApplyToBuilder, onSaved }: FormScanPane
           </ul>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" onClick={applyToBuilder}>
-              Edit in builder
+              Edit first
             </Button>
             <Button size="sm" loading={saving} disabled={!orgId} onClick={saveDirectly}>
               Save form now

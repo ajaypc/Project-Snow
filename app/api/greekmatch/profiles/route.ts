@@ -5,7 +5,7 @@ import { loadActiveMembershipServer } from "@/lib/active-org-membership-server";
 export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { data, error } = await supabase
     .from("greekmatch_profiles")
@@ -20,12 +20,12 @@ export async function GET() {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
 
   const membership = await loadActiveMembershipServer(user.id);
-  if (!membership) return NextResponse.json({ error: "Not in an organization" }, { status: 403 });
+  if (!membership) return NextResponse.json({ error: "You aren't in a chapter, team or club yet." }, { status: 403 });
   if (!["fraternity", "sorority"].includes(membership.orgType)) {
     return NextResponse.json({ error: "GreekMatch is only available for Greek organizations" }, { status: 403 });
   }
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const updates: Record<string, unknown> = {};

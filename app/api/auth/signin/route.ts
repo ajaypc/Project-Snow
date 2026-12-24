@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   if (!config.ok) {
     return NextResponse.json(
       {
-        error: "Supabase is not configured on the server.",
+        error: "TouseOS isn't set up correctly. Contact TouseOS support.",
         issues: config.issues,
       },
       { status: 503 },

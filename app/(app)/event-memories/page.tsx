@@ -6,7 +6,7 @@ import { SemesterRewindButton } from "@/components/event-memories/semester-rewin
 import { EventMemoriesTimeline } from "@/components/event-memories/event-memories-timeline";
 import { Camera } from "lucide-react";
 
-export const metadata = { title: "Event Memories" };
+export const metadata = { title: "Memories" };
 export const dynamic = "force-dynamic";
 
 export default async function EventMemoriesPage() {
@@ -43,8 +43,8 @@ export default async function EventMemoriesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Event Memories"
-        description="A semester timeline of your chapter's best moments"
+        title="Memories"
+        description="This semester's events and photos"
       />
 
       {events.length === 0 ? (
@@ -62,9 +62,9 @@ export default async function EventMemoriesPage() {
         <Card className="bg-gradient-to-br from-greek-600 to-greek-800 border-transparent">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="font-bold text-white text-lg">Generate semester rewind</p>
+              <p className="font-bold text-white text-lg">Make a semester recap</p>
               <p className="text-white/80 text-sm mt-0.5">
-                Auto-generate a PDF recap with top photos, stats, and highlights from {events.length} events.
+                Make a PDF of the best photos and numbers from {events.length} events.
               </p>
             </div>
             <SemesterRewindButton orgId={membership.orgId} orgName={orgName} eventCount={events.length} />

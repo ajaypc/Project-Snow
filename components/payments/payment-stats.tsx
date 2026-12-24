@@ -18,9 +18,9 @@ export function PaymentStats({
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <StatCard title="Total expected" value={formatCurrency(totalExpected)} icon={<DollarSign size={18} />} />
-      <StatCard title="Total collected" value={formatCurrency(totalCollected)} deltaType="up" delta={`${collectionRate}%`} icon={<DollarSign size={18} />} />
-      <StatCard title="Pending" value={pendingCount} icon={<AlertTriangle size={18} />} />
+      <StatCard title="Expected" value={formatCurrency(totalExpected)} icon={<DollarSign size={18} />} />
+      <StatCard title="Collected" value={formatCurrency(totalCollected)} deltaType="up" delta={`${collectionRate}%`} icon={<DollarSign size={18} />} />
+      <StatCard title="Not paid yet" value={pendingCount} icon={<AlertTriangle size={18} />} />
       <StatCard title="Overdue" value={overdueCount} deltaType={overdueCount > 0 ? "down" : "neutral"} icon={<AlertTriangle size={18} />} />
     </div>
   );

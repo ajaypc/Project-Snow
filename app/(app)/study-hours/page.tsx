@@ -196,8 +196,8 @@ export default function StudyHoursPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Study Hours"
-        description="Track and verify member study sessions"
+        title="Study hours"
+        description="Log study time and see who has met their goal"
         action={
           <Button size="sm" icon={<Plus size={14} />} onClick={openLog} disabled={!isOfficer && !myMemberId}>Log hours</Button>
         }

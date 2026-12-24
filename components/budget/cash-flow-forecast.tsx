@@ -25,21 +25,21 @@ export function CashFlowForecastPanel({ forecast }: CashFlowForecastPanelProps) 
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card padding="sm">
-          <p className="text-xs text-muted-foreground">Current net</p>
+          <p className="text-xs text-muted-foreground">Now</p>
           <p className={`text-lg font-bold ${forecast.currentNet >= 0 ? "text-green-600" : "text-red-500"}`}>
             {formatCurrency(forecast.currentNet)}
           </p>
         </Card>
         <Card padding="sm">
-          <p className="text-xs text-muted-foreground">Projected income</p>
+          <p className="text-xs text-muted-foreground">Expected income</p>
           <p className="text-lg font-bold text-green-600">{formatCurrency(forecast.totalProjectedIncome)}</p>
         </Card>
         <Card padding="sm">
-          <p className="text-xs text-muted-foreground">Projected expenses</p>
+          <p className="text-xs text-muted-foreground">Expected spending</p>
           <p className="text-lg font-bold text-red-500">{formatCurrency(forecast.totalProjectedExpense)}</p>
         </Card>
         <Card padding="sm">
-          <p className="text-xs text-muted-foreground">Ending balance</p>
+          <p className="text-xs text-muted-foreground">After 6 months</p>
           <p className={`text-lg font-bold ${forecast.endingBalance >= 0 ? "text-green-600" : "text-red-500"}`}>
             {formatCurrency(forecast.endingBalance)}
           </p>
@@ -47,7 +47,7 @@ export function CashFlowForecastPanel({ forecast }: CashFlowForecastPanelProps) 
       </div>
 
       <Card>
-        <CardHeader title="Monthly cash flow" description="Spreads remaining budget across the next 6 months based on current actuals" />
+        <CardHeader title="Monthly cash flow" description="What's left in the budget, spread over the next 6 months" />
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
@@ -64,7 +64,7 @@ export function CashFlowForecastPanel({ forecast }: CashFlowForecastPanelProps) 
       </Card>
 
       <Card>
-        <CardHeader title="Cumulative balance trend" />
+        <CardHeader title="Balance over time" />
         <div className="h-48 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>

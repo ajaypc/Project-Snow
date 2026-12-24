@@ -6,7 +6,7 @@ import { awardCheckInPoints } from "@/lib/attendance-points";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, memberId, eventId, eventType } = await request.json();
   if (!orgId || !memberId || !eventId || !eventType) {

@@ -20,7 +20,7 @@ import {
 import type { Event, MemberProfile, Task } from "@/types";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Team Dashboard" };
+export const metadata = { title: "Team home" };
 
 export default async function SportsPage() {
   const { orgId, role, userId } = await requireOrgProduct(["sports"]);
@@ -62,7 +62,7 @@ export default async function SportsPage() {
     return (
       <DashboardPageShell
         product="sports"
-        title="Team Dashboard"
+        title="Team home"
         orgName={orgName}
         isOfficer={false}
         description="Your schedule, waivers, and tasks"
@@ -126,7 +126,7 @@ export default async function SportsPage() {
         </div>
 
         <ProductHomeShortcuts
-          title="Team modules"
+          title="Go to"
           product="sports"
           links={[
             { href: "/roster", label: "Roster" },
@@ -175,7 +175,7 @@ export default async function SportsPage() {
   return (
     <DashboardPageShell
       product="sports"
-      title="Team Dashboard"
+      title="Team home"
       orgName={orgName}
       isOfficer
       description={campusNote}
@@ -331,7 +331,7 @@ export default async function SportsPage() {
       </div>
 
       <ProductHomeShortcuts
-        title="Team modules"
+        title="Go to"
         product="sports"
         links={[
           { href: "/roster", label: "Roster" },

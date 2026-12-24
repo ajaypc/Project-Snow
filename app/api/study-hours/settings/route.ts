@@ -18,7 +18,7 @@ export const PATCH = orgRoute(
     if (denied) return denied;
     const service = await createServiceClient();
     const { data: org } = await service.from("organizations").select("settings").eq("id", orgId).maybeSingle();
-    if (!org) return jsonError("Organization not found", 404);
+    if (!org) return jsonError("We couldn't find that chapter, team or club.", 404);
     const settings = { ...((org.settings ?? {}) as Record<string, unknown>) };
     const goal = normalizeGoal(body.weeklyGoal);
     if (goal > 0) settings.study_hours_weekly_goal = goal;

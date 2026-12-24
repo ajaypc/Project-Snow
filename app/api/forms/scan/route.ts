@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   if (!(await isAnthropicReady())) return aiErrorResponse("ai_not_configured");
 
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     const draft: ScannedFormDraft | null = parseFormScanJson(content);
     if (!draft) {
       return NextResponse.json(
-        { error: "Could not parse form structure from the scan. Try a clearer photo." },
+        { error: "We couldn't read that form. Try a clearer photo." },
         { status: 422 },
       );
     }

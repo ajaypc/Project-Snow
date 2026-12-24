@@ -7,7 +7,7 @@ import { isDashboardOfficer } from "@/lib/dashboard-roles";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     .maybeSingle();
 
   if (!membership) {
-    return NextResponse.json({ error: "Not a member of this organization" }, { status: 403 });
+    return NextResponse.json({ error: "You aren't a member here." }, { status: 403 });
   }
 
   const role = String(membership.role ?? "general_member");

@@ -83,7 +83,7 @@ export default function ReportDetailPage() {
   if (!meta) {
     return (
       <div className="p-8 text-center">
-        <p className="text-muted-foreground">Unknown report type.</p>
+        <p className="text-muted-foreground">We don&apos;t have that report.</p>
         <Link href="/reports" className="text-greek-600 text-sm hover:underline">← Back to reports</Link>
       </div>
     );

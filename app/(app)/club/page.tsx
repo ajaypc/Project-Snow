@@ -16,7 +16,7 @@ import { Calendar, DollarSign, HandHeart, Users, Zap } from "lucide-react";
 import type { Event, MemberProfile, Task } from "@/types";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Organization Dashboard" };
+export const metadata = { title: "Club home" };
 
 function campusDescription(university: ReturnType<typeof getUniversityById>): string | undefined {
   if (university) {
@@ -62,7 +62,7 @@ export default async function ClubDashboardPage() {
     return (
       <DashboardPageShell
         product="club"
-        title="Organization Dashboard"
+        title="Club home"
         orgName={orgName}
         isOfficer={false}
         description="Your service hours, events, and tasks"
@@ -92,7 +92,7 @@ export default async function ClubDashboardPage() {
         </Card>
 
         <ProductHomeShortcuts
-          title="Organization modules"
+          title="Go to"
           product="club"
           links={[
             { href: "/club/service-hours", label: "Service hours" },
@@ -133,7 +133,7 @@ export default async function ClubDashboardPage() {
   return (
     <DashboardPageShell
       product="club"
-      title="Organization Dashboard"
+      title="Club home"
       orgName={orgName}
       isOfficer
       description={campusDescription(university)}
@@ -153,7 +153,7 @@ export default async function ClubDashboardPage() {
         <Alert
           type="info"
           title={`${pendingApps} membership application${pendingApps > 1 ? "s" : ""} pending`}
-          description="Review applicants and move them through your membership pipeline."
+          description="Review them and decide who joins."
         />
       )}
 
@@ -168,7 +168,7 @@ export default async function ClubDashboardPage() {
         <Card>
           <CardHeader title="Membership pipeline" icon={<Zap size={16} />} action={<Link href="/club/membership" className="text-xs text-club-600 hover:underline">Manage</Link>} />
           {applications.length === 0 ? (
-            <EmptyState icon={<Users size={20} />} title="No applications yet" description="Track interest forms and onboarding for new members." />
+            <EmptyState icon={<Users size={20} />} title="No applications yet" description="Applicants you add show here." />
           ) : (
             <div className="space-y-2">
               {applications.map((a) => (
@@ -190,7 +190,7 @@ export default async function ClubDashboardPage() {
             size="md"
           />
           <p className="text-xs text-muted-foreground mt-3">
-            Track volunteer work for awards, university recognition, and national org requirements.
+            Log volunteer hours for awards and your university.
           </p>
         </Card>
 
@@ -228,7 +228,7 @@ export default async function ClubDashboardPage() {
       </div>
 
       <ProductHomeShortcuts
-        title="Organization modules"
+        title="Go to"
         product="club"
         links={[
           { href: "/club/membership", label: "Membership" },

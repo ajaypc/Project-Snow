@@ -4,7 +4,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     .not("status", "in", "(removed,pending_invite,suspended)")
     .maybeSingle();
 
-  if (!membership) return NextResponse.json({ error: "Not a member" }, { status: 403 });
+  if (!membership) return NextResponse.json({ error: "You aren't a member here." }, { status: 403 });
 
   const allowedSeverity = ["low", "medium", "high", "critical"];
   if (!allowedSeverity.includes(String(severity))) {
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, status, resolution, advisorEscalated } = await request.json();
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
@@ -108,6 +108,6 @@ export async function PATCH(request: Request) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   // Row-level security limits updates to the roles that manage incidents.
-  if (!data) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!data) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   return NextResponse.json(data);
 }

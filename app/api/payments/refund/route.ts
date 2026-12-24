@@ -7,7 +7,7 @@ import { stripe } from "@/lib/stripe";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { paymentId, orgId, amount, reason, stripeRefund } = await request.json();
   if (!paymentId || !orgId) {
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     .eq("org_id", orgId)
     .single();
 
-  if (error || !payment) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
+  if (error || !payment) return NextResponse.json({ error: "We couldn't find that charge." }, { status: 404 });
 
   const refundAmount = amount != null
     ? Math.min(Number(amount), Number(payment.paid_amount))

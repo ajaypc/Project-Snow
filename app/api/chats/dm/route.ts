@@ -6,14 +6,14 @@ import { getMemberProfileForUser } from "@/lib/point-access";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, targetUserId } = await request.json();
   if (!orgId || !targetUserId) {
     return NextResponse.json({ error: "orgId and targetUserId required" }, { status: 400 });
   }
   if (targetUserId === user.id) {
-    return NextResponse.json({ error: "You cannot message yourself" }, { status: 400 });
+    return NextResponse.json({ error: "You can't message yourself." }, { status: 400 });
   }
 
   const pair = dmUserPair(user.id, targetUserId);

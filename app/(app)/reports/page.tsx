@@ -213,26 +213,26 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
   const PREVIEW_REPORTS = [
     { id: "roster", label: "Roster preview", description: "Browse active members before exporting" },
     { id: "unpaid-balances", label: "Unpaid balances", description: "Pending and overdue payment records" },
-    { id: "dues", label: "Dues", description: "Full payment ledger" },
+    { id: "dues", label: "Dues", description: "Every charge and payment" },
     { id: "tasks", label: "Tasks", description: "Task status and assignees" },
-    { id: "budget", label: "Budget", description: "Budget vs actual variance" },
-    { id: "semester-rewind", label: "Semester rewind", description: "Term summary metrics" },
-    { id: "nme-progress", label: "NME progress", description: "Required module completion by member" },
-    ...(isGreek ? [{ id: "pnm", label: "PNM pipeline", description: "Recruitment leads and status" }] : []),
+    { id: "budget", label: "Budget", description: "Planned and actual spending" },
+    { id: "semester-rewind", label: "Semester recap", description: "The semester in numbers" },
+    { id: "nme-progress", label: "New member progress", description: "Which required lessons each new member has finished" },
+    ...(isGreek ? [{ id: "pnm", label: "Recruits", description: "Recruitment leads and status" }] : []),
   ];
 
   const REPORTS = {
     core: [
-      { id: "roster", label: "Roster report", description: "Full member directory with all profile fields, status, and payment info" },
+      { id: "roster", label: "Roster report", description: "Every member with their details, status and dues" },
       { id: "dues", label: "Dues report", description: "All payment records with member info, amounts, and statuses" },
-      { id: "attendance", label: "Attendance report", description: "Event RSVPs and check-in history for all members" },
+      { id: "attendance", label: "Attendance report", description: "Who said they'd come and who checked in" },
       { id: "reimbursements", label: "Reimbursement report", description: "All reimbursement requests with status and amounts" },
-      { id: "budget", label: "Budget report", description: "Budget lines with budgeted vs actual amounts and variance" },
+      { id: "budget", label: "Budget report", description: "Each budget line with planned and actual spending" },
       { id: "tasks", label: "Task report", description: "All tasks with status, priority, assignee, and due dates" },
     ],
     greek: [
-      { id: "pnm", label: "PNM pipeline report", description: "All PNM leads with status, contact info, and SMS consent" },
-      { id: "alumni", label: "Alumni CRM export", description: "Full alumni database with giving history and career info" },
+      { id: "pnm", label: "Recruitment report", description: "Every recruit with their stage, contact details and whether they agreed to texts" },
+      { id: "alumni", label: "Alumni report", description: "Every alum with giving history and career details" },
     ],
     sports: [
       { id: "waivers", label: "Waiver completion report", description: "All waiver statuses by member and waiver type" },
@@ -251,11 +251,11 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
     <div className="ds-page-stack">
       <PageHeader
         title="Reports"
-        description={`Export ${orgTypeLabel(orgType)} data as CSV`}
+        description={`Export ${orgTypeLabel(orgType)} data as a spreadsheet (CSV)`}
       />
 
       {!canViewReports && !permLoading && (
-        <Alert type="warning" title="Limited access" description="Officer or advisor roles can export chapter reports. You can still view your own profile data in Account." />
+        <Alert type="warning" title="For officers and advisors" description="Officers and advisors can download reports. Your own details are in Profile & account." />
       )}
 
       {canViewReports && (

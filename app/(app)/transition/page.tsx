@@ -72,10 +72,10 @@ export default function TransitionPage() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to save");
+      toast.error((err as { error?: string }).error ?? "Couldn't save the binder. Try again.");
       return;
     }
-    toast.success("Transition binder saved");
+    toast.success("Binder saved");
     load(orgId);
   }
 
@@ -91,7 +91,7 @@ export default function TransitionPage() {
   if (!permLoading && !isOfficer) {
     return (
       <div className="ds-page-stack">
-        <PageHeader title="Officer Transition Binder" description="Institutional knowledge for seamless officer handoffs" />
+        <PageHeader title="Officer binder" description="Notes for whoever does the job next" />
         <EmptyState icon={<BookOpen size={24} />} title="For officers only" description="Handover binders hold budget notes and contacts for the next officer." />
       </div>
     );
@@ -100,8 +100,8 @@ export default function TransitionPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Officer Transition Binder"
-        description="Institutional knowledge for seamless officer handoffs"
+        title="Officer binder"
+        description="Notes for whoever does the job next"
         action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setTab("mine")}>Create binder</Button>}
       />
 
@@ -120,7 +120,7 @@ export default function TransitionPage() {
         ) : binders.length === 0 ? (
           <EmptyState
             icon={<BookOpen size={24} />}
-            title="No transition binders yet"
+            title="No binders yet"
             description="Create your binder before your term ends so the next officer has everything they need."
             action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setTab("mine")}>Create your binder</Button>}
           />
@@ -155,7 +155,7 @@ export default function TransitionPage() {
       {tab === "mine" && (
         <div className="space-y-4">
           <Card>
-            <CardHeader title="Your binder" description="Fill in as much as you can — this becomes institutional memory." />
+            <CardHeader title="Your binder" description="Fill in as much as you can. The next officer will rely on it." />
             <div className="grid sm:grid-cols-3 gap-4 mb-4">
               <Select
                 label="Role"
@@ -215,10 +215,10 @@ export default function TransitionPage() {
                   const html = buildTransitionBinderHtml(selectedBinder, orgName);
                   const role = ROLE_LABELS[selectedBinder.role as keyof typeof ROLE_LABELS] ?? selectedBinder.role;
                   downloadTransitionBinderHtml(`transition-${role}-${selectedBinder.year}.html`, html);
-                  toast.success("Binder exported — open in browser and Print to PDF");
+                  toast.success("Binder downloaded. Open it and print it to save a PDF.");
                 }}
               >
-                Export HTML
+                Download
               </Button>
             )}
             <Button onClick={() => setSelectedBinder(null)}>Close</Button>

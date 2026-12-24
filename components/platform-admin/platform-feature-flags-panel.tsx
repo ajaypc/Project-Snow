@@ -37,7 +37,7 @@ export function PlatformFeatureFlagsPanel() {
     setSaving(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Save failed");
+      toast.error(data.error ?? "Couldn't save that. Try again.");
       return;
     }
     setFlags(data.flags ?? flags);

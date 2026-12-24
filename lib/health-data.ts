@@ -10,7 +10,7 @@ export async function loadHealthScoreForOrg(
   userId?: string,
 ) {
   const { data: org } = await supabase.from("organizations").select("type").eq("id", orgId).single();
-  if (!org) return { error: "Org not found" as const };
+  if (!org) return { error: "We couldn't find that chapter, team or club." as const };
 
   // Officers get the same score whether or not they may open the recruits'
   // records, so the server counts those for them (statuses only).

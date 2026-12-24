@@ -12,7 +12,7 @@ import { rankRushMatches, type RushProfile, type MemberRushProfile } from "@/lib
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -72,7 +72,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const {
     pnmId,
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
     .eq("id", pnmId)
     .single();
 
-  if (!pnm) return NextResponse.json({ error: "PNM not found" }, { status: 404 });
+  if (!pnm) return NextResponse.json({ error: "We couldn't find that recruit." }, { status: 404 });
 
   const denied = await requirePermission(supabase, pnm.org_id, "manage_recruitment");
   if (denied) return denied;
@@ -137,7 +137,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");

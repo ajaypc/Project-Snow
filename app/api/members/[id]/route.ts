@@ -12,7 +12,7 @@ export async function PATCH(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id } = await params;
   const body = await request.json();
@@ -31,7 +31,7 @@ export async function PATCH(
     .eq("org_id", orgId)
     .maybeSingle();
 
-  if (!existing) return NextResponse.json({ error: "Member not found" }, { status: 404 });
+  if (!existing) return NextResponse.json({ error: "We couldn't find that member." }, { status: 404 });
 
   const updates: Record<string, unknown> = {};
   if (committees !== undefined) {

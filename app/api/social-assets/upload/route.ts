@@ -10,7 +10,7 @@ const ALLOWED = new Set([
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const formData = await request.formData();
   const file = formData.get("file");
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     .neq("status", "removed")
     .maybeSingle();
 
-  if (!member) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!member) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
 
   const mime = file.type || "application/octet-stream";
   if (!ALLOWED.has(mime)) {

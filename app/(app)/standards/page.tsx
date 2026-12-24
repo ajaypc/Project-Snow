@@ -46,7 +46,7 @@ interface Member {
 }
 
 const PANEL_LEVELS = [
-  { value: "", label: "Choose board level…" },
+  { value: "", label: "Choose who hears it…" },
   { value: "exec", label: "Exec board" },
   { value: "standards", label: "Standards board" },
   { value: "advisor", label: "Advisors" },
@@ -179,7 +179,7 @@ export default function StandardsPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Update failed");
+      toast.error(data.error ?? "Couldn't update the case. Try again.");
       return;
     }
     setCases((prev) => prev.map((c) => (c.id === selected.id ? { ...c, ...data } : c)));
@@ -196,12 +196,12 @@ export default function StandardsPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Update failed");
+      toast.error(data.error ?? "Couldn't update the case. Try again.");
       return;
     }
     setCases((prev) => prev.map((c) => (c.id === id ? { ...c, ...data } : c)));
     if (selected?.id === id) setSelected({ ...selected, ...data });
-    toast.success(`Case ${status.replace("_", " ")}`);
+    toast.success("Case updated");
     if (status === "closed" || status === "resolved") setSelected(null);
   }
 
@@ -308,7 +308,7 @@ export default function StandardsPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Appeal failed");
+      toast.error(data.error ?? "Couldn't record the appeal. Try again.");
       return;
     }
     setCases((prev) => prev.map((c) => (c.id === selected.id ? { ...c, ...data } : c)));
@@ -320,8 +320,8 @@ export default function StandardsPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Standards & Accountability"
-        description="Manage standards cases with permission controls and audit logs"
+        title="Standards"
+        description="Cases, hearings, outcomes and appeals"
         action={
           <div className="flex gap-2 flex-wrap">
             <Button size="sm" variant="secondary" className="officer-touch" onClick={() => router.push("/standards/mine")}>My standards</Button>
@@ -397,7 +397,7 @@ export default function StandardsPage() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Create standards case"
-        description="All case data is restricted to officers with standards permissions."
+        description="Only officers who handle standards can see cases. The member sees only the decision."
         footer={
           <>
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
@@ -407,7 +407,7 @@ export default function StandardsPage() {
       >
         <div className="space-y-4">
           <Select
-            label="Respondent (member)"
+            label="Member the case is about"
             value={form.respondentId}
             onChange={(e) => setForm({ ...form, respondentId: e.target.value, respondentName: "" })}
             options={[
@@ -417,7 +417,7 @@ export default function StandardsPage() {
           />
           {!form.respondentId && (
             <Input
-              label="Respondent name (if not on roster)"
+              label="Name (if they're not on the roster)"
               value={form.respondentName}
               onChange={(e) => setForm({ ...form, respondentName: e.target.value })}
             />
@@ -429,14 +429,14 @@ export default function StandardsPage() {
             { value: "other", label: "Other" },
           ]} />
           <Select
-            label="Board level"
+            label="Who hears the case"
             value={form.panelLevel}
             onChange={(e) => setForm({ ...form, panelLevel: e.target.value, panelMemberId: "" })}
             options={PANEL_LEVELS}
           />
           {form.panelLevel && (
             <Select
-              label="Member to meet with respondent"
+              label="Officer who will meet with them"
               value={form.panelMemberId}
               onChange={(e) => setForm({ ...form, panelMemberId: e.target.value })}
               options={[
@@ -508,10 +508,10 @@ export default function StandardsPage() {
             </div>
 
             <div>
-              <p className="text-xs text-muted-foreground font-medium mb-2">Sanctions</p>
+              <p className="text-xs text-muted-foreground font-medium mb-2">Consequences</p>
               <div className="flex flex-wrap gap-2 mb-2">
                 {(selected.sanctions ?? []).map((s) => (
-                  <button aria-label="Remove sanction" key={s} type="button" disabled={!canManage} onClick={() => removeSanction(s)} className="inline-flex">
+                  <button aria-label="Remove consequence" key={s} type="button" disabled={!canManage} onClick={() => removeSanction(s)} className="inline-flex">
                     <Badge label={canManage ? `${s} ×` : s} color="red" />
                   </button>
                 ))}
@@ -520,7 +520,7 @@ export default function StandardsPage() {
                 <Select
                   value={sanctionInput}
                   onChange={(e) => setSanctionInput(e.target.value)}
-                  options={[{ value: "", label: "Add sanction..." }, ...SANCTION_OPTIONS.map((s) => ({ value: s, label: s }))]}
+                  options={[{ value: "", label: "Add a consequence" }, ...SANCTION_OPTIONS.map((s) => ({ value: s, label: s }))]}
                 />
                 <Button size="sm" variant="secondary" onClick={() => addSanction(sanctionInput)} disabled={!sanctionInput}>
                   Add
@@ -531,7 +531,7 @@ export default function StandardsPage() {
             {orgId && <CaseObligations orgId={orgId} caseId={selected.id} hasRespondent={Boolean(selected.respondent_id)} canManage={canManage} />}
 
             <div>
-              <p className="text-xs text-muted-foreground font-medium mb-2">Restorative actions</p>
+              <p className="text-xs text-muted-foreground font-medium mb-2">Making it right</p>
               <div className="space-y-2 mb-2">
                 {(selected.restorative_actions ?? []).map((r, i) => (
                   <label key={`${r.action}-${i}`} className="flex items-start gap-2 text-sm">
@@ -544,7 +544,7 @@ export default function StandardsPage() {
                 ))}
               </div>
               {canManage && <div className="flex flex-col sm:flex-row gap-2">
-                <Input placeholder="Action (e.g. apology letter)" value={restorativeForm.action} onChange={(e) => setRestorativeForm({ ...restorativeForm, action: e.target.value })} />
+                <Input placeholder="For example, an apology letter" value={restorativeForm.action} onChange={(e) => setRestorativeForm({ ...restorativeForm, action: e.target.value })} />
                 <Input type="date" value={restorativeForm.dueDate} onChange={(e) => setRestorativeForm({ ...restorativeForm, dueDate: e.target.value })} />
                 <Button size="sm" onClick={addRestorative} disabled={!restorativeForm.action.trim()}>Add</Button>
               </div>}
@@ -580,7 +580,7 @@ export default function StandardsPage() {
               <div className="border-t border-border pt-4 space-y-2">
                 <p className="text-xs font-medium text-muted-foreground">Record an appeal for the member. They can see this text, and can also appeal themselves.</p>
                 <Textarea
-                  placeholder="Appeal rationale and requested outcome..."
+                  placeholder="Why they're appealing and what they're asking for"
                   value={appealNotes}
                   onChange={(e) => setAppealNotes(e.target.value)}
                   className="min-h-[80px]"

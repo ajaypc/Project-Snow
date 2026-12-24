@@ -76,10 +76,10 @@ export function NmeLearningClient({ orgId }: { orgId: string }) {
     });
     setCompleting(false);
     if (!res.ok) {
-      toast.error((await res.json()).error ?? "Failed");
+      toast.error((await res.json()).error ?? "Couldn't save your progress. Try again.");
       return;
     }
-    toast.success("Module completed!");
+    toast.success("Lesson finished");
     setCompletedIds((prev) => new Set([...prev, moduleId]));
     setActiveModule(null);
     load();
@@ -124,7 +124,7 @@ export function NmeLearningClient({ orgId }: { orgId: string }) {
       ) : modules.length === 0 ? (
         <Card>
           <p className="type-small" style={{ color: "var(--color-text-secondary)" }}>
-            No modules yet. Officers can seed default modules from this page.
+            No lessons yet.
           </p>
         </Card>
       ) : (
@@ -134,7 +134,7 @@ export function NmeLearningClient({ orgId }: { orgId: string }) {
             const locked = !done && isLocked(mod);
             const kind = inferNmeContentKind(mod.quiz_questions, mod.content, mod.content_kind);
             const badge = typeBadge(kind);
-            const status = done ? "Complete" : locked ? "Not Started" : "In Progress";
+            const status = done ? "Complete" : locked ? "Not started" : "In progress";
 
             return (
               <Card key={mod.id}>
@@ -154,7 +154,7 @@ export function NmeLearningClient({ orgId }: { orgId: string }) {
                 )}
                 {!done && !locked && (
                   <Button size="sm" onClick={() => setActiveModule(mod)}>
-                    {status === "In Progress" ? "Continue" : "Start"}
+                    {status === "In progress" ? "Continue" : "Start"}
                   </Button>
                 )}
                 {done && (

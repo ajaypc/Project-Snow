@@ -74,7 +74,7 @@ export function DocumentVersionHistory({
     <Modal
       open={open}
       onClose={onClose}
-      title={`Version history — ${doc.title}`}
+      title={`Earlier versions of ${doc.title}`}
       footer={<Button variant="secondary" onClick={onClose}>Close</Button>}
     >
       <div className="space-y-4">

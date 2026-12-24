@@ -9,7 +9,7 @@ export async function PATCH(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { matchId } = await params;
   const { data: m } = await supabase
@@ -18,9 +18,9 @@ export async function PATCH(
     .eq("id", matchId)
     .single();
 
-  if (!m) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!m) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
   if (m.user_a_id !== user.id && m.user_b_id !== user.id) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const isA = m.user_a_id === user.id;

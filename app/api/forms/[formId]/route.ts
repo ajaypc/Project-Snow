@@ -7,11 +7,11 @@ export async function GET(
 ) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { formId } = await params;
   const { data: form, error } = await supabase.from("forms").select("*").eq("id", formId).single();
-  if (error || !form) return NextResponse.json({ error: "Form not found" }, { status: 404 });
+  if (error || !form) return NextResponse.json({ error: "We couldn't find that form." }, { status: 404 });
 
   let alreadySubmitted = false;
   const { data: mp } = await supabase

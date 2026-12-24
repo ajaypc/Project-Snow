@@ -14,7 +14,7 @@ import {
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -51,7 +51,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, label, period, fiscalYear, semester, totalBudget, notes, lines } = body;
@@ -138,7 +138,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
@@ -183,7 +183,7 @@ export async function PATCH(request: Request) {
   // belong to that same organization before the service client touches it.
   if (budgetId) {
     const { data: owned } = await db.from("budgets").select("id").eq("id", budgetId).eq("org_id", resolvedOrgId).maybeSingle();
-    if (!owned) return NextResponse.json({ error: "Budget not found" }, { status: 404 });
+    if (!owned) return NextResponse.json({ error: "We couldn't find that budget." }, { status: 404 });
   }
   if (lineId) {
     const { data: ownedLine } = await db
@@ -192,7 +192,7 @@ export async function PATCH(request: Request) {
       .eq("id", lineId)
       .eq("budgets.org_id", resolvedOrgId)
       .maybeSingle();
-    if (!ownedLine) return NextResponse.json({ error: "Budget line not found" }, { status: 404 });
+    if (!ownedLine) return NextResponse.json({ error: "We couldn't find that budget line." }, { status: 404 });
   }
 
   if (action === "archive" && budgetId) {
@@ -264,7 +264,7 @@ export async function PATCH(request: Request) {
     if (description !== undefined) lineUpdates.description = description;
     if (updates.notes !== undefined) lineUpdates.notes = updates.notes;
     if (Object.keys(lineUpdates).length === 0) {
-      return NextResponse.json({ error: "No changes supplied" }, { status: 400 });
+      return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
     }
     const { data, error } = await db.from("budget_lines").update(lineUpdates).eq("id", lineId).select().single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -278,7 +278,7 @@ export async function PATCH(request: Request) {
     }
     if (label !== undefined) budgetUpdates.label = label;
     if (Object.keys(budgetUpdates).length === 0) {
-      return NextResponse.json({ error: "No changes supplied" }, { status: 400 });
+      return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
     }
     const { data, error } = await db.from("budgets").update(budgetUpdates).eq("id", budgetId).eq("org_id", resolvedOrgId).select().single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -291,7 +291,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const budgetId = searchParams.get("budget_id");

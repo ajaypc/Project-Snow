@@ -26,7 +26,7 @@ export function PrComplianceChecklist({
 
   async function save(approve: boolean) {
     if (approve && !cleared) {
-      toast.error("Clear all required safety items before approving");
+      toast.error("Tick every required item first");
       return;
     }
     setSaving(true);
@@ -46,7 +46,7 @@ export function PrComplianceChecklist({
       toast.error(data.error ?? "Could not save review");
       return;
     }
-    toast.success(data.all_cleared ? "PR review approved" : "Review saved");
+    toast.success(data.all_cleared ? "Approved to post" : "Review saved");
     if (data.all_cleared) onApproved?.();
   }
 
@@ -56,7 +56,7 @@ export function PrComplianceChecklist({
     <Card padding="sm" className="bg-surface-1">
       <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1">
         <Shield size={12} />
-        PR compliance checklist
+        Is it safe to post?
       </p>
       <div className="space-y-1">
         {PR_COMPLIANCE_ITEMS.map((item) => (
@@ -76,7 +76,7 @@ export function PrComplianceChecklist({
       </div>
       <textarea
         className="w-full mt-2 min-h-[48px] rounded-lg border border-border bg-background px-2 py-1.5 text-xs"
-        placeholder="Notes for audit log (optional)"
+        placeholder="Notes (optional)"
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
       />
@@ -90,7 +90,7 @@ export function PrComplianceChecklist({
       </div>
       {!cleared && (
         <p className="text-xs text-amber-600 mt-2">
-          Required: confirm no issues for {mustClearItems.map((i) => i.label.split("?")[0]).join(", ")}.
+          Still to check: {mustClearItems.map((i) => i.label.split("?")[0]).join(", ")}.
         </p>
       )}
     </Card>

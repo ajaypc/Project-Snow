@@ -32,7 +32,7 @@ export function AnnouncementFeed({
     setDeleting(false);
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to delete");
+      toast.error((err as { error?: string }).error ?? "Couldn't delete the announcement. Try again.");
       return;
     }
     toast.success("Announcement deleted");
@@ -124,5 +124,5 @@ export const COMMS_AUDIENCES = [
   { value: "officers", label: "Officers only" },
   { value: "new_members", label: "New members" },
   { value: "unpaid", label: "Unpaid members" },
-  { value: "alumni", label: "Alumni/Alumnae" },
+  { value: "alumni", label: "Alumni" },
 ];

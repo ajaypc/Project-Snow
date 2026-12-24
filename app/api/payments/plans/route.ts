@@ -6,7 +6,7 @@ import { buildInstallmentSchedule, clampInstallments } from "@/lib/payment-plan"
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { paymentId, installments } = await request.json();
   if (!paymentId || !installments) {
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     .eq("id", paymentId)
     .single();
 
-  if (payErr || !payment) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
+  if (payErr || !payment) return NextResponse.json({ error: "We couldn't find that charge." }, { status: 404 });
   if (payment.status === "paid") return NextResponse.json({ error: "Payment already paid" }, { status: 400 });
 
   const remaining = Number(payment.amount) - Number(payment.paid_amount);

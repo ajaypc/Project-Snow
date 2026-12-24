@@ -59,17 +59,17 @@ async function membershipRole(
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
   const role = await membershipRole(supabase, user.id, orgId);
-  if (!role) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!role) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
 
   const { data: org, error } = await fetchOrganizationById(supabase, orgId);
 
-  if (error || !org) return NextResponse.json({ error: "Org not found" }, { status: 404 });
+  if (error || !org) return NextResponse.json({ error: "We couldn't find that chapter, team or club." }, { status: 404 });
 
   // org_members has no foreign key to profiles or member_profiles (both point
   // at auth.users), so PostgREST cannot embed them: the embedded query failed
@@ -105,7 +105,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
@@ -135,7 +135,7 @@ export async function PATCH(request: Request) {
     .eq("id", orgId)
     .single();
 
-  if (!existing) return NextResponse.json({ error: "Org not found" }, { status: 404 });
+  if (!existing) return NextResponse.json({ error: "We couldn't find that chapter, team or club." }, { status: 404 });
 
   const updates: Record<string, unknown> = {};
   const prevSettings = (existing.settings ?? {}) as Record<string, unknown>;
@@ -193,7 +193,7 @@ export async function PATCH(request: Request) {
   }
 
   if (Object.keys(updates).length === 0) {
-    return NextResponse.json({ error: "No updates" }, { status: 400 });
+    return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
   }
 
   let { data, error } = await supabase

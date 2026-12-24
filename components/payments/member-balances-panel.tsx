@@ -61,8 +61,8 @@ export function MemberBalancesPanel({ rows }: MemberBalancesPanelProps) {
   return (
     <Card>
       <CardHeader
-        title="Member balances"
-        description={`${rows.length} member${rows.length > 1 ? "s" : ""} with outstanding dues · ${formatCurrency(total)} total`}
+        title="Who owes money"
+        description={`${rows.length} member${rows.length > 1 ? "s" : ""} who owe · ${formatCurrency(total)} total`}
       />
       <div className="space-y-2 max-h-72 overflow-y-auto">
         {rows.slice(0, 15).map((row) => (
@@ -89,7 +89,7 @@ export function MemberBalancesPanel({ rows }: MemberBalancesPanelProps) {
         ))}
       </div>
       {rows.length > 15 && (
-        <p className="text-xs text-muted-foreground mt-2">Showing top 15 by balance</p>
+        <p className="text-xs text-muted-foreground mt-2">Showing the 15 who owe most</p>
       )}
     </Card>
   );

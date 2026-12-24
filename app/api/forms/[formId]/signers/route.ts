@@ -17,10 +17,10 @@ export async function GET(request: Request, { params }: Ctx) {
   return orgRoute({ query: z.object({ org_id: uuid }) }, async ({ supabase, orgId }) => {
     const denied = await requireAnyPermission(supabase, orgId, FORM_MANAGERS, "Officer access required");
     if (denied) return denied;
-    if (!uuid.safeParse(formId).success) return jsonError("Form not found", 404);
+    if (!uuid.safeParse(formId).success) return jsonError("We couldn't find that form.", 404);
     const timeZone = await loadOrgTimeZone(supabase, orgId);
     const report = await loadFormSigners(supabase, orgId, formId, timeZone);
-    if (!report) return jsonError("Form not found", 404);
+    if (!report) return jsonError("We couldn't find that form.", 404);
     return NextResponse.json(report);
   })(request);
 }
@@ -31,10 +31,10 @@ export async function POST(request: Request, { params }: Ctx) {
   return orgRoute({ body: z.object({ orgId: uuid }) }, async ({ supabase, user, orgId }) => {
     const denied = await requireAnyPermission(supabase, orgId, FORM_MANAGERS, "Officer access required");
     if (denied) return denied;
-    if (!uuid.safeParse(formId).success) return jsonError("Form not found", 404);
+    if (!uuid.safeParse(formId).success) return jsonError("We couldn't find that form.", 404);
     const timeZone = await loadOrgTimeZone(supabase, orgId);
     const report = await loadFormSigners(supabase, orgId, formId, timeZone);
-    if (!report) return jsonError("Form not found", 404);
+    if (!report) return jsonError("We couldn't find that form.", 404);
     if (report.audience === "none") {
       return jsonError("This form isn't required, so nobody needs a reminder.", 400);
     }

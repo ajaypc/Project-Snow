@@ -79,7 +79,7 @@ export function BidVotesPanel({ orgId, timeZone, leads, onChanged }: Props) {
     setBusy(null);
     if (r.ok) {
       if (action === "close") {
-        toast.success(r.data.outcome === "passed" ? "Vote passed — moved to Bid voted" : "Vote closed — did not pass");
+        toast.success(r.data.outcome === "passed" ? "Vote passed" : "Vote closed. It didn't pass.");
       }
       void load();
       onChanged?.();
@@ -113,10 +113,10 @@ export function BidVotesPanel({ orgId, timeZone, leads, onChanged }: Props) {
           <p className="text-sm font-semibold mb-3">Open a bid vote</p>
           <div className="grid gap-3 sm:grid-cols-3">
             <Select
-              label="PNM"
+              label="Recruit"
               value={pnmId}
               onChange={(e) => setPnmId(e.target.value)}
-              placeholder={candidates.length ? "Choose a PNM" : "No PNMs ready for a vote"}
+              placeholder={candidates.length ? "Choose a recruit" : "Nobody is ready for a vote"}
               options={candidates.map((l) => ({ value: l.id, label: l.full_name }))}
             />
             <Select
@@ -129,7 +129,7 @@ export function BidVotesPanel({ orgId, timeZone, leads, onChanged }: Props) {
               ]}
             />
             <Select
-              label="Pass threshold"
+              label="Yes votes needed to pass"
               value={threshold}
               onChange={(e) => setThreshold(e.target.value)}
               options={THRESHOLD_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
@@ -144,7 +144,7 @@ export function BidVotesPanel({ orgId, timeZone, leads, onChanged }: Props) {
       )}
 
       {open.length === 0 ? (
-        <EmptyState icon={<Gavel size={20} />} title="No open bid votes" description={isLead ? "Open a vote for a PNM above." : "When a vote opens, it shows up here."} />
+        <EmptyState icon={<Gavel size={20} />} title="No open bid votes" description={isLead ? "Open one above." : "When a vote opens, it shows up here."} />
       ) : (
         <div className="space-y-2">
           <p className="text-sm font-semibold">Open votes</p>

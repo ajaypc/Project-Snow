@@ -9,7 +9,7 @@ import { Calendar, Plus, Trophy } from "lucide-react";
 import { TournamentTools } from "@/components/tournaments/tournament-tools";
 import { formatDate } from "@/lib/utils";
 
-export const metadata = { title: "Tournament Management" };
+export const metadata = { title: "Games & tournaments" };
 export const dynamic = "force-dynamic";
 
 export default async function TournamentsPage() {
@@ -35,18 +35,18 @@ export default async function TournamentsPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Tournament & League Management"
-        description="Schedules, results, brackets, and roster submissions"
+        title="Games & tournaments"
+        description="Schedule, results and brackets"
         action={
           <Link href="/events/new">
-            <Button size="sm" icon={<Plus size={14} />}>Add game/tournament</Button>
+            <Button size="sm" icon={<Plus size={14} />}>Add a game</Button>
           </Link>
         }
       />
 
       <div className="grid grid-cols-3 gap-3">
         <StatCard title="Upcoming" value={upcoming.length} icon={<Trophy size={18} />} />
-        <StatCard title="Games/tournaments" value={eventList.length} icon={<Calendar size={18} />} />
+        <StatCard title="Games and tournaments" value={eventList.length} icon={<Calendar size={18} />} />
         <StatCard title="Past results" value={past.length} icon={<Trophy size={18} />} />
       </div>
 
@@ -54,7 +54,7 @@ export default async function TournamentsPage() {
         <EmptyState
           icon={<Trophy size={24} />}
           title="No games or tournaments scheduled"
-          description="Add your upcoming games, tournaments, and tryouts from the Events page."
+          description="Add your next game or tournament and it shows here."
           action={
             <Link href="/events/new">
               <Button size="sm" icon={<Plus size={14} />}>Add event</Button>
@@ -110,7 +110,7 @@ export default async function TournamentsPage() {
       )}
 
       <Card>
-        <CardHeader title="League & roster tools" icon={<Trophy size={16} />} />
+        <CardHeader title="Go to" icon={<Trophy size={16} />} />
         <div className="flex flex-wrap gap-2">
           <Link href="/standings">
             <Button size="sm" variant="secondary">Standings &amp; scores</Button>

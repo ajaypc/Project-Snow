@@ -66,7 +66,7 @@ export function PointsSystemOverview({
           <h2 className="type-h2">Top members</h2>
           <Card padding="none">
             {leaderboard.length === 0 ? (
-              <EmptyState icon={<Trophy size={20} />} title="No standings yet" />
+              <EmptyState icon={<Trophy size={20} />} title="No points yet" />
             ) : (
               <div className="ds-table-wrap">
                 <table className="ds-table">
@@ -98,7 +98,7 @@ export function PointsSystemOverview({
                           <td className="ds-td-num" style={{ fontFamily: "var(--font-mono)" }}>{m.pts}</td>
                           <td>
                             <Badge
-                              label={m.pts >= eligibilityMin ? "Eligible" : "Below min"}
+                              label={m.pts >= eligibilityMin ? "Eligible" : "Below minimum"}
                               color={m.pts >= eligibilityMin ? "green" : "yellow"}
                             />
                           </td>
@@ -137,7 +137,7 @@ export function PointsSystemOverview({
               </div>
             )}
             {myEvents.length === 0 ? (
-              <p className="type-small" style={{ color: "var(--color-text-secondary)" }}>No point events yet.</p>
+              <p className="type-small" style={{ color: "var(--color-text-secondary)" }}>Nothing here yet.</p>
             ) : (
               <div className="ds-table-wrap">
                 <table className="ds-table">

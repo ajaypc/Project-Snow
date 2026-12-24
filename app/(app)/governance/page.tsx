@@ -110,7 +110,7 @@ export default function GovernancePage() {
       }),
     });
     if (!res.ok) {
-      toast.error((await res.json()).error ?? "Failed to schedule meeting");
+      toast.error((await res.json()).error ?? "Couldn't schedule the meeting. Try again.");
       return;
     }
     toast.success("Meeting scheduled");
@@ -151,7 +151,7 @@ export default function GovernancePage() {
       }),
     });
     if (!res.ok) {
-      toast.error((await res.json()).error ?? "Failed to create vote");
+      toast.error((await res.json()).error ?? "Couldn't open the vote. Try again.");
       return;
     }
     toast.success("Vote created");
@@ -183,10 +183,10 @@ export default function GovernancePage() {
       body: JSON.stringify({ voteId, option }),
     });
     if (!res.ok) {
-      toast.error((await res.json()).error ?? "Vote failed");
+      toast.error((await res.json()).error ?? "Your vote wasn't saved. Try again.");
       return;
     }
-    toast.success("Vote recorded");
+    toast.success("Your vote is in");
     if (orgId) load(orgId);
   }
 
@@ -205,14 +205,14 @@ export default function GovernancePage() {
   ).slice(0, 8);
 
   function expectedAttendeesLabel(group?: string | null) {
-    return EXPECTED_ATTENDEE_GROUPS.find((g) => g.value === group)?.label ?? "All Members";
+    return EXPECTED_ATTENDEE_GROUPS.find((g) => g.value === group)?.label ?? "All members";
   }
 
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Governance & Meetings"
-        description="Agendas, minutes, expected attendance, and chapter votes"
+        title="Meetings & votes"
+        description="Agendas, minutes, who should come, and chapter votes"
         action={
           <div className="flex gap-2">
             <Button size="sm" variant="secondary" icon={<Gavel size={14} />} onClick={() => setVoteOpen(true)} disabled={permLoading || !can("manage_org_settings")}>New vote</Button>
@@ -246,7 +246,7 @@ export default function GovernancePage() {
                       </p>
                     )}
                     <p className="text-xs text-muted-foreground mt-2">
-                      Expected attendees: {expectedAttendeesLabel(m.expected_attendee_group)}
+                      Who should come: {expectedAttendeesLabel(m.expected_attendee_group)}
                       {m.expected_attendee_group === "specific" && Array.isArray(m.attendee_ids) && m.attendee_ids.length > 0
                         ? ` (${m.attendee_ids.length} selected)`
                         : ""}
@@ -348,7 +348,7 @@ export default function GovernancePage() {
             placeholder="Search venues, buildings, or addresses…"
           />
           <Select
-            label="Expected attendees"
+            label="Who should come"
             value={form.expectedAttendeeGroup}
             onChange={(e) => setForm({ ...form, expectedAttendeeGroup: e.target.value, attendeeIds: [] })}
             options={EXPECTED_ATTENDEE_GROUPS.map((g) => ({ value: g.value, label: g.label }))}
@@ -409,13 +409,13 @@ export default function GovernancePage() {
       <Modal open={voteOpen} onClose={() => setVoteOpen(false)} title="Create vote" footer={<><Button variant="secondary" onClick={() => setVoteOpen(false)}>Cancel</Button><Button onClick={createVote}>Create vote</Button></>}>
         <div className="space-y-3">
           <Textarea
-            label="Motion / question"
+            label="What are people voting on?"
             value={voteForm.title}
             onChange={(e) => setVoteForm({ ...voteForm, title: e.target.value })}
             rows={3}
           />
           <Select
-            label="Voter group"
+            label="Who can vote"
             value={voteForm.voterGroup}
             onChange={(e) => setVoteForm({ ...voteForm, voterGroup: e.target.value })}
             options={EXPECTED_ATTENDEE_GROUPS.map((g) => ({ value: g.value, label: g.label }))}

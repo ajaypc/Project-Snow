@@ -20,7 +20,7 @@ export const PATCH = orgRoute(
       .eq("id", body.pnmId)
       .eq("org_id", orgId)
       .maybeSingle();
-    if (!lead) return jsonError("PNM not found", 404);
+    if (!lead) return jsonError("We couldn't find that recruit.", 404);
 
     const from = stageOf(lead);
     if (from === body.stage) return NextResponse.json({ id: lead.id, stage: from });

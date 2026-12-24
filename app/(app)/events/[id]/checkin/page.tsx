@@ -312,7 +312,7 @@ export default function CheckInPage() {
       };
       scanLoop();
     } catch {
-      toast.error("Camera access denied. Please allow camera access to use QR check-in.");
+      toast.error("Your browser is blocking the camera. Allow it to scan tickets, or check people in by name.");
     }
   }
 
@@ -574,9 +574,9 @@ export default function CheckInPage() {
                 )}
                 {pnmInvites.filter((p) => !p.checked_in && (!query || (p.pnm_leads?.full_name ?? "").toLowerCase().includes(query.toLowerCase()))).map((p) => (
                   <div key={p.id} className="flex min-h-14 items-center gap-3 border-b border-border py-2">
-                    <Avatar name={p.pnm_leads?.full_name ?? "PNM"} size="sm" />
+                    <Avatar name={p.pnm_leads?.full_name ?? "recruit"} size="sm" />
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm text-foreground">{p.pnm_leads?.full_name ?? "PNM"}</p>
+                      <p className="font-medium text-sm text-foreground">{p.pnm_leads?.full_name ?? "recruit"}</p>
                       <p className="text-xs text-muted">Recruit</p>
                     </div>
                     <Button size="sm" icon={<Check size={14} />} disabled={pending.has(`pnm:${p.id}`)} onClick={() => checkInPnm(p.id)}>
@@ -590,13 +590,13 @@ export default function CheckInPage() {
                       <Check size={14} />
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm text-foreground">{p.pnm_leads?.full_name ?? "PNM"}</p>
-                      <p className="text-xs text-muted">PNM checked in {p.checked_in_at ? formatDate(p.checked_in_at, "h:mm a", orgTimeZone) : ""}</p>
+                      <p className="font-medium text-sm text-foreground">{p.pnm_leads?.full_name ?? "recruit"}</p>
+                      <p className="text-xs text-muted">Recruit checked in {p.checked_in_at ? formatDate(p.checked_in_at, "h:mm a", orgTimeZone) : ""}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => undoPnmCheckIn(p.id)}
-                      aria-label={`Undo check-in for ${p.pnm_leads?.full_name ?? "PNM"}`}
+                      aria-label={`Undo check-in for ${p.pnm_leads?.full_name ?? "recruit"}`}
                       className="flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
                     >
                       <X size={16} aria-hidden />

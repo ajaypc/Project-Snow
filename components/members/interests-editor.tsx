@@ -23,16 +23,16 @@ export function InterestsEditor({ memberId, initialInterests, title = "Your inte
       body: JSON.stringify({ memberId, interests }),
     });
     setSaving(false);
-    if (res.ok) toast.success("Interests saved — improves rush matching");
+    if (res.ok) toast.success("Interests saved");
     else {
       const err = await res.json();
-      toast.error(err.error ?? "Failed to save");
+      toast.error(err.error ?? "Couldn't save your interests. Try again.");
     }
   }
 
   return (
     <Card>
-      <CardHeader title={title} description="Used for PNM–brother rush matching (comma-separated)" />
+      <CardHeader title={title} description="We use these to match you with recruits. Put a comma between each one." />
       <Input
         label="Interests"
         value={text}

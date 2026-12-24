@@ -35,11 +35,11 @@ export const POST = orgRoute({ body }, async ({ request, supabase, user, orgId, 
   const denied = await requireAnyPermission(supabase, orgId, TRIP_MANAGERS, "Only trip organizers can arrange cars");
   if (denied) return denied;
   const tripId = tripIdFromUrl(request);
-  if (!tripId) return jsonError("Trip not found", 404);
+  if (!tripId) return jsonError("We couldn't find that trip.", 404);
 
   const { data: trip } = await supabase
     .from("greek_travel_trips").select("id").eq("id", tripId).eq("org_id", orgId).maybeSingle();
-  if (!trip) return jsonError("Trip not found", 404);
+  if (!trip) return jsonError("We couldn't find that trip.", 404);
 
   const [driversRes, ridersRes, rsvpsRes, membersRes] = await Promise.all([
     supabase.from("greek_trip_drivers").select("id, member_id, seats").eq("trip_id", tripId),
@@ -60,7 +60,7 @@ export const POST = orgRoute({ body }, async ({ request, supabase, user, orgId, 
 
   switch (input.action) {
     case "add_driver": {
-      if (!names.has(input.memberId)) return jsonError("Member not found", 404);
+      if (!names.has(input.memberId)) return jsonError("We couldn't find that member.", 404);
       // A rider who becomes a driver leaves the car they were in.
       await supabase.from("greek_trip_riders").delete().eq("trip_id", tripId).eq("member_id", input.memberId);
       const { error } = await supabase.from("greek_trip_drivers").insert({
@@ -92,7 +92,7 @@ export const POST = orgRoute({ body }, async ({ request, supabase, user, orgId, 
       break;
     }
     case "assign_rider": {
-      if (!names.has(input.memberId)) return jsonError("Member not found", 404);
+      if (!names.has(input.memberId)) return jsonError("We couldn't find that member.", 404);
       if (input.driverId === null) {
         const { error } = await supabase.from("greek_trip_riders").delete().eq("trip_id", tripId).eq("member_id", input.memberId);
         if (error) return fail(error.message);

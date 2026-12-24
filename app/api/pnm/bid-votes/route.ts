@@ -125,7 +125,7 @@ export const POST = orgRoute(
       .eq("id", body.pnmId)
       .eq("org_id", orgId)
       .maybeSingle();
-    if (!lead) return jsonError("PNM not found", 404);
+    if (!lead) return jsonError("We couldn't find that recruit.", 404);
     const stage = stageOf(lead);
     if (stageRank(stage) >= stageRank("bid_extended")) {
       return jsonError("This PNM already has a bid or an outcome.", 409);
@@ -177,7 +177,7 @@ export const PATCH = orgRoute(
       .eq("id", body.voteId)
       .eq("org_id", orgId)
       .maybeSingle();
-    if (!vote) return jsonError("Vote not found", 404);
+    if (!vote) return jsonError("We couldn't find that vote.", 404);
     const v = vote as BidVoteRow;
     if (v.status !== "open") return jsonError("This vote is already closed.", 409);
 

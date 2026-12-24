@@ -7,7 +7,7 @@ import { extractInterestsFromBio } from "@/lib/interest-extractor";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const {
     pnmId,
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
 
   if (!consentConfirmed) {
     return NextResponse.json({
-      error: "Consent required. Confirm the PNM agreed to use their public profile info for rush matching.",
+      error: "Confirm they agreed to this first.",
     }, { status: 400 });
   }
 
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     .eq("org_id", orgId)
     .single();
 
-  if (pnmErr || !pnm) return NextResponse.json({ error: "PNM not found" }, { status: 404 });
+  if (pnmErr || !pnm) return NextResponse.json({ error: "We couldn't find that recruit." }, { status: 404 });
 
   const extracted = await extractInterestsFromBio(bioText, {
     fullName: pnm.full_name,

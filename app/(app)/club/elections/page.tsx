@@ -80,7 +80,7 @@ export default function ClubElectionsPage() {
 
   async function createElection() {
     if (!orgId || !form.title || !resolvedPosition) {
-      toast.error("Title and position are required");
+      toast.error("Enter a title and choose a position");
       return;
     }
     const res = await fetch("/api/club/elections", {
@@ -101,7 +101,7 @@ export default function ClubElectionsPage() {
       load(orgId);
     } else {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Create failed");
+      toast.error((err as { error?: string }).error ?? "Couldn't create the election. Try again.");
     }
   }
 
@@ -144,7 +144,7 @@ export default function ClubElectionsPage() {
       load(orgId);
     } else {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to add candidate");
+      toast.error((err as { error?: string }).error ?? "Couldn't add this candidate. Try again.");
     }
   }
 
@@ -156,11 +156,11 @@ export default function ClubElectionsPage() {
       body: JSON.stringify({ orgId, electionId, candidateId }),
     });
     if (res.ok) {
-      toast.success("Vote recorded");
+      toast.success("Your vote is in");
       load(orgId);
     } else {
       const err = await res.json();
-      toast.error(err.error ?? "Vote failed");
+      toast.error(err.error ?? "Your vote wasn't saved. Try again.");
     }
   }
 
@@ -172,7 +172,7 @@ export default function ClubElectionsPage() {
     <div className="ds-page-stack">
       <PageHeader
         title="Officer elections"
-        description="Run leadership votes for president, treasurer, philanthropy chair, and more"
+        description="Vote for your next officers"
         action={
           canManage ? (
             <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>

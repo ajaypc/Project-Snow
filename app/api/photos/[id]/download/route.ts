@@ -10,7 +10,7 @@ export async function GET(
   const { id: photoId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { data: photo } = await supabase
     .from("photos")
@@ -18,7 +18,7 @@ export async function GET(
     .eq("id", photoId)
     .single();
 
-  if (!photo) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!photo) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
 
   const { data: member } = await supabase
     .from("org_members")
@@ -28,7 +28,7 @@ export async function GET(
     .neq("status", "removed")
     .maybeSingle();
 
-  if (!member) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!member) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
 
   const downloadUrl = await photoDisplayUrl(supabase, photo, 86400);
   if (!downloadUrl) return NextResponse.json({ error: "File unavailable" }, { status: 404 });

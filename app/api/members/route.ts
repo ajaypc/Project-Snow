@@ -45,7 +45,7 @@ async function attachProfileAvatars(
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -133,7 +133,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, fullName, email, phone, role, classYear, major, hometown } = body;
@@ -182,7 +182,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
@@ -196,7 +196,7 @@ export async function DELETE(request: Request) {
     .eq("org_id", orgId)
     .maybeSingle();
 
-  if (!member) return NextResponse.json({ error: "Member not found" }, { status: 404 });
+  if (!member) return NextResponse.json({ error: "We couldn't find that member." }, { status: 404 });
   if (!isPendingInvite(member)) {
     return NextResponse.json({ error: "Only pending invites can be removed this way" }, { status: 400 });
   }

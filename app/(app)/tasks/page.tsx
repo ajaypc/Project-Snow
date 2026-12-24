@@ -58,7 +58,7 @@ export default function TasksPage() {
     const res = await fetch(`/api/tasks?org_id=${encodeURIComponent(oid)}`);
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error(err.error ?? "Failed to load tasks");
+      toast.error(err.error ?? "Couldn't load tasks. Reload the page to try again.");
       setLoading(false);
       return;
     }
@@ -175,9 +175,9 @@ export default function TasksPage() {
         }),
       });
       const data = await res.json().catch(() => ({})) as { error?: string; sms?: { message?: string; sent?: number } };
-      if (!res.ok) { toast.error(data.error ?? "Update failed"); return; }
+      if (!res.ok) { toast.error(data.error ?? "Couldn't update the task. Try again."); return; }
       toast.success("Task updated");
-      if (data.sms?.sent) toast.success(data.sms.message ?? "Assignees notified by text");
+      if (data.sms?.sent) toast.success(data.sms.message ?? "The people assigned got a text");
       else if (notifyViaSms && data.sms?.message) toast.error(data.sms.message);
     } else {
       const res = await fetch("/api/tasks", {
@@ -198,9 +198,9 @@ export default function TasksPage() {
         }),
       });
       const data = await res.json().catch(() => ({})) as { error?: string; sms?: { message?: string; sent?: number } };
-      if (!res.ok) { toast.error(data.error ?? "Create failed"); return; }
+      if (!res.ok) { toast.error(data.error ?? "Couldn't create the task. Try again."); return; }
       toast.success("Task created");
-      if (data.sms?.sent) toast.success(data.sms.message ?? "Assignees notified by text");
+      if (data.sms?.sent) toast.success(data.sms.message ?? "The people assigned got a text");
       else if (notifyViaSms && data.sms?.message) toast.error(data.sms.message);
     }
 
@@ -231,7 +231,7 @@ export default function TasksPage() {
       body: JSON.stringify({ id, status }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) { toast.error(data.error ?? "Update failed"); return; }
+    if (!res.ok) { toast.error(data.error ?? "Couldn't update the task. Try again."); return; }
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...data } as Task : t)));
     if (status === "done") toast.success("Task completed");
   }
@@ -470,7 +470,7 @@ export default function TasksPage() {
               <span>
                 <span className="font-medium flex items-center gap-1">
                   <MessageSquare size={14} />
-                  Text assignees (Twilio)
+                  Text the people assigned
                 </span>
                 <span className="block text-xs text-muted-foreground mt-0.5">
                   Sends a task reminder to each assignee&apos;s phone on the roster. Quiet hours 9pm–9am apply.
@@ -480,7 +480,7 @@ export default function TasksPage() {
           )}
           {twilioLive === false && selectedMemberIds.length > 0 && (
             <p className="text-xs text-muted-foreground">
-              Add Twilio keys in Settings → Integrations to text assignees when creating tasks.
+              Texting isn&apos;t set up yet. You can set it up in Settings, under Integrations.
             </p>
           )}
           {!form.position && (
@@ -494,7 +494,7 @@ export default function TasksPage() {
             </div>
             <div className="max-h-40 overflow-y-auto rounded-lg border border-border divide-y divide-border">
               {memberOptions.length === 0 ? (
-                <p className="text-xs text-muted-foreground p-3">Load roster members first</p>
+                <p className="text-xs text-muted-foreground p-3">No members on the roster yet</p>
               ) : memberOptions.map((m) => (
                 <label key={m.id} className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-surface-1">
                   <input
@@ -514,7 +514,7 @@ export default function TasksPage() {
           {canSetReward ? (
             <>
               <Input
-                label="Point reward"
+                label="Points for finishing"
                 type="number"
                 min={0}
                 value={form.pointReward}
@@ -526,7 +526,7 @@ export default function TasksPage() {
                   checked={form.pointRewardOpen}
                   onChange={(e) => setForm({ ...form, pointRewardOpen: e.target.checked })}
                 />
-                <span className="text-sm">Open to all members (anyone can complete for reward)</span>
+                <span className="text-sm">Anyone can do this and earn the reward</span>
               </label>
             </>
           ) : Number(form.pointReward) > 0 && (
@@ -534,7 +534,7 @@ export default function TasksPage() {
           )}
           <Input
             label="Custom reward (optional)"
-            placeholder="e.g. Free formal ticket, chapter merch..."
+            placeholder="e.g. a free formal ticket"
             value={form.customRewardText}
             onChange={(e) => setForm({ ...form, customRewardText: e.target.value })}
           />
@@ -544,8 +544,8 @@ export default function TasksPage() {
               value={form.pointRewardRecipient}
               onChange={(e) => setForm({ ...form, pointRewardRecipient: e.target.value as "completer" | "assignees" })}
               options={[
-                { value: "completer", label: "Whoever marks the task done (recommended)" },
-                { value: "assignees", label: "Assigned members only when completed" },
+                { value: "completer", label: "Whoever finishes it (recommended)" },
+                { value: "assignees", label: "Only the people assigned" },
               ]}
             />
           )}

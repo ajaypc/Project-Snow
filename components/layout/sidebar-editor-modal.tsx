@@ -23,8 +23,8 @@ export function SidebarEditorModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Customize sidebar"
-      description="Show, hide, and reorder links in your navigation."
+      title="Customize your menu"
+      description="Choose which pages show, and in what order."
       size="lg"
     >
       <SidebarEditorPanel

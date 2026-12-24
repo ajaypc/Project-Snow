@@ -36,7 +36,7 @@ export async function POST(
 ) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id: documentId } = await params;
   const { orgId, storagePath, fileSizeBytes, mimeType } = await request.json();
@@ -55,7 +55,7 @@ export async function POST(
     .maybeSingle();
 
   if (docErr || !doc) {
-    return NextResponse.json({ error: "Document not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that document." }, { status: 404 });
   }
 
   const currentVersion = Number((doc as { version?: number }).version ?? 1);

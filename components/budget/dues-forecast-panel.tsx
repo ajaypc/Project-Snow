@@ -40,7 +40,7 @@ export function DuesForecastPanel({ forecast, onSyncToBudget, syncing }: DuesFor
           icon={<TrendingUp size={18} />}
         />
         <StatCard
-          title="Outstanding"
+          title="Still owed"
           value={formatCurrency(forecast.totalOutstanding)}
           deltaType={forecast.totalOutstanding > 0 ? "down" : "up"}
           icon={<AlertTriangle size={18} />}
@@ -51,7 +51,7 @@ export function DuesForecastPanel({ forecast, onSyncToBudget, syncing }: DuesFor
             {forecast.overdueCount > 0 && <Badge label={`${forecast.overdueCount} overdue`} color="red" />}
             {forecast.pendingCount > 0 && <Badge label={`${forecast.pendingCount} pending`} color="yellow" />}
             {forecast.overdueCount === 0 && forecast.pendingCount === 0 && (
-              <Badge label="All current" color="green" />
+              <Badge label="Nobody is late" color="green" />
             )}
           </div>
         </Card>
@@ -60,16 +60,16 @@ export function DuesForecastPanel({ forecast, onSyncToBudget, syncing }: DuesFor
       <Card>
         <CardHeader
           title="Dues collection by month"
-          description="Based on payment due dates from your Payments module"
+          description="By the date each charge is due"
           action={
             <div className="flex gap-2">
               {onSyncToBudget && (
                 <Button size="sm" variant="secondary" onClick={onSyncToBudget} loading={syncing}>
-                  Sync all to budget
+                  Add to budget
                 </Button>
               )}
               <Link href="/payments">
-                <Button size="sm" variant="ghost">View payments →</Button>
+                <Button size="sm" variant="ghost">See dues</Button>
               </Link>
             </div>
           }
@@ -84,7 +84,7 @@ export function DuesForecastPanel({ forecast, onSyncToBudget, syncing }: DuesFor
               <Legend />
               <Bar dataKey="Expected" fill="#94a3b8" radius={[4, 4, 0, 0]} />
               <Bar dataKey="Collected" fill="#059669" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Outstanding" fill="#ef4444" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Outstanding" name="Still owed" fill="#ef4444" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

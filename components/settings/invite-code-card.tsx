@@ -60,7 +60,7 @@ export function InviteCodeCard({ inviteCode, isAdmin, onCopy, onRegenerate }: In
           </p>
         </>
       ) : (
-        <p className="m-0 py-3 text-sm text-muted">This chapter has no invite code yet.</p>
+        <p className="m-0 py-3 text-sm text-muted">No invite code yet.</p>
       )}
     </Section>
   );

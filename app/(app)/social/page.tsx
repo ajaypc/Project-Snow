@@ -125,7 +125,7 @@ function SocialPageContent() {
       }),
     });
     if (!res.ok) {
-      toast.error((await res.json().catch(() => ({}))).error ?? "Update failed");
+      toast.error((await res.json().catch(() => ({}))).error ?? "Couldn't update the photo. Try again.");
       return;
     }
     const updated = await res.json();
@@ -146,7 +146,7 @@ function SocialPageContent() {
       const upRes = await fetch("/api/photos/upload", { method: "POST", body });
       const upData = await upRes.json().catch(() => ({}));
       if (!upRes.ok) {
-        toast.error((upData as { error?: string }).error ?? `Failed to upload ${file.name}`);
+        toast.error((upData as { error?: string }).error ?? `Couldn't upload ${file.name}. Try again.`);
         continue;
       }
 
@@ -160,7 +160,7 @@ function SocialPageContent() {
         }),
       });
       if (!postRes.ok) {
-        toast.error((await postRes.json().catch(() => ({}))).error ?? `Failed to save ${file.name}`);
+        toast.error((await postRes.json().catch(() => ({}))).error ?? `Couldn't save ${file.name}. Try again.`);
       }
     }
 
@@ -185,7 +185,7 @@ function SocialPageContent() {
       }),
     });
     if (!res.ok) {
-      toast.error((await res.json().catch(() => ({}))).error ?? "Export failed");
+      toast.error((await res.json().catch(() => ({}))).error ?? "Couldn't make the content pack. Try again.");
       return;
     }
     const blob = await res.blob();
@@ -226,14 +226,14 @@ function SocialPageContent() {
       const data = await res.json();
       if (res.ok && data.response) {
         setGeneratedCaption(data.response.trim());
-        toast.success("AI caption generated — review before posting");
+        toast.success("Caption written. Read it before you post.");
       } else {
         setGeneratedCaption(fallbackTemplates[Math.floor(Math.random() * fallbackTemplates.length)]);
-        toast.error(data.error ?? "AI unavailable — using template caption");
+        toast.error(data.error ?? "We used a template caption because the assistant isn't available.");
       }
     } catch {
       setGeneratedCaption(fallbackTemplates[Math.floor(Math.random() * fallbackTemplates.length)]);
-      toast.error("AI unavailable — using template caption");
+      toast.error("We used a template caption because the assistant isn't available.");
     } finally {
       setGeneratingCaption(false);
     }
@@ -268,7 +268,7 @@ function SocialPageContent() {
     <div className="ds-page-stack">
       <PageHeader
         title="Photos & posts"
-        description="Event albums, photo approval, and Instagram content packs"
+        description="Event albums, and photos ready for Instagram"
         action={
           selectedAlbum ? (
             <div className="flex gap-2">
@@ -310,8 +310,8 @@ function SocialPageContent() {
             tabs={[
               { id: "albums", label: "Albums" },
               { id: "requests", label: "Photo requests" },
-              { id: "compliance", label: "PR compliance" },
-              { id: "permissions", label: "Permissions" },
+              { id: "compliance", label: "Safe to post" },
+              { id: "permissions", label: "Who can post" },
             ]}
             active={mainTab}
             onChange={(id) => setMainTab(id as "albums" | "requests" | "compliance" | "permissions")}
@@ -377,8 +377,8 @@ function SocialPageContent() {
           <Tabs
             tabs={[
               { id: "photos", label: "All photos", count: photos.length },
-              { id: "pending", label: "Pending approval", count: pendingPhotos.length },
-              { id: "instagram", label: "Instagram ready", count: approvedPhotos.length },
+              { id: "pending", label: "Waiting for approval", count: pendingPhotos.length },
+              { id: "instagram", label: "Ready for Instagram", count: approvedPhotos.length },
             ]}
             active={tab}
             onChange={setTab}
@@ -387,7 +387,7 @@ function SocialPageContent() {
           {(tab === "photos" ? photos : tab === "pending" ? pendingPhotos : approvedPhotos).length === 0 ? (
             <EmptyState
               icon={<ImageIcon size={24} aria-hidden />}
-              title={tab === "pending" ? "No photos pending review" : tab === "instagram" ? "No Instagram-ready photos yet" : "No photos yet"}
+              title={tab === "pending" ? "No photos are waiting for approval" : tab === "instagram" ? "No photos are ready for Instagram yet" : "No photos yet"}
               description="Upload photos to get started."
               action={<Button size="sm" icon={<Upload size={14} />} onClick={() => fileRef.current?.click()}>Upload photos</Button>}
             />
@@ -441,7 +441,7 @@ function SocialPageContent() {
                     <button
                       onClick={() => approvePhoto(photo.id, "chapter_only")}
                       className="p-2 rounded-full bg-blue-500 text-white hover:bg-blue-600"
-                      title="Chapter only"
+                      title="Members only"
                     >
                       <Star size={14} />
                     </button>
@@ -479,7 +479,7 @@ function SocialPageContent() {
           <>
             <Button variant="secondary" onClick={() => setContentPackOpen(false)}>Close</Button>
             <Button icon={<Download size={14} />} onClick={exportContentPack}>
-              Export ZIP
+              Download (ZIP)
             </Button>
           </>
         }

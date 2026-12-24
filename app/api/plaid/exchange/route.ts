@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: exchanged.error }, { status: 503 });
   }
   if (!exchanged.accessToken || !exchanged.itemId) {
-    return NextResponse.json({ error: "Invalid Plaid exchange response" }, { status: 502 });
+    return NextResponse.json({ error: "Couldn't connect the bank. Try again." }, { status: 502 });
   }
 
   const service = await getServiceDb();

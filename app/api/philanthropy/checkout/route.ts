@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   const limited = limitPublicRequest(request, "donate-checkout", { limit: 10, windowMs: 60_000 });
   if (limited) return limited;
   if (!isStripeConfigured()) {
-    return NextResponse.json({ error: "Stripe is not configured" }, { status: 503 });
+    return NextResponse.json({ error: "Card payments aren't set up yet." }, { status: 503 });
   }
 
   const supabase = await createServiceClient();
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     });
 
     if (!session.url) {
-      return NextResponse.json({ error: "Could not create checkout session" }, { status: 500 });
+      return NextResponse.json({ error: "Couldn't open the payment page. Try again." }, { status: 500 });
     }
 
     return NextResponse.json({ url: session.url });
