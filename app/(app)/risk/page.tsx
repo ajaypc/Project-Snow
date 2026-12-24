@@ -176,7 +176,7 @@ export default function RiskPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Risk Management"
+        title="Risk management"
         description="Risk checklists for events, and incident reports"
         action={
           <Button size="sm" icon={<Plus size={14} />} onClick={() => setPlanOpen(true)} disabled={permLoading || !can("manage_incidents")}>

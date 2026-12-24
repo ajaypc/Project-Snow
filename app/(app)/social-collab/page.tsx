@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle, Download, Image as ImageIcon, Plus, Users } from "lucide-react";
 import toast from "react-hot-toast";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 import {
   Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Textarea,
@@ -38,6 +39,8 @@ interface ChapterPhoto {
 export default function SocialCollabPage() {
   const router = useRouter();
   const { orgId } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("manage_social");
   const [posts, setPosts] = useState<CollabPost[]>([]);
   const [photos, setPhotos] = useState<ChapterPhoto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -209,7 +212,7 @@ export default function SocialCollabPage() {
       <PageHeader
         title="Collab planner"
         description="Plan Instagram posts with another chapter"
-        action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>New collab</Button>}
+        action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>New collab</Button>}
       />
 
       {loading ? (
@@ -219,7 +222,7 @@ export default function SocialCollabPage() {
           icon={<Users size={24} />}
           title="No collab posts planned"
           description="Coordinate mixer recaps, philanthropy posts, or joint announcements with another chapter."
-          action={<Button size="sm" onClick={() => setOpen(true)}>Plan collab</Button>}
+          action={canEdit && <Button size="sm" onClick={() => setOpen(true)}>Plan collab</Button>}
         />
       ) : (
         <div className="space-y-4">
@@ -268,17 +271,17 @@ export default function SocialCollabPage() {
                 </button>
               </div>
               <div className="flex gap-2 flex-wrap">
-                <Button size="sm" variant="secondary" icon={<ImageIcon size={14} aria-hidden />} onClick={() => { setPhotoEditPost(post); setEditPhotoIds(post.photo_ids ?? []); }}>
+                {canEdit && <Button size="sm" variant="secondary" icon={<ImageIcon size={14} aria-hidden />} onClick={() => { setPhotoEditPost(post); setEditPhotoIds(post.photo_ids ?? []); }}>
                   Link photos
-                </Button>
-                <Button size="sm" variant="secondary" onClick={() => scheduleOnCalendar(post)}>Add to calendar</Button>
-                <Button size="sm" variant="secondary" icon={<Download size={14} />} onClick={() => exportContentPack(post)}>Content pack</Button>
-                {post.status === "planning" && (
+                </Button>}
+                {canEdit && <Button size="sm" variant="secondary" onClick={() => scheduleOnCalendar(post)}>Add to calendar</Button>}
+                {canEdit && <Button size="sm" variant="secondary" icon={<Download size={14} />} onClick={() => exportContentPack(post)}>Content pack</Button>}
+                {canEdit && post.status === "planning" && (
                   <Button size="sm" variant="secondary" onClick={() => updateStatus(post, "draft_ready")}>
                     Mark draft ready
                   </Button>
                 )}
-                {post.status !== "posted" && (
+                {canEdit && post.status !== "posted" && (
                   <Button size="sm" icon={<CheckCircle size={14} />} onClick={() => updateStatus(post, "posted")}>
                     Mark posted
                   </Button>

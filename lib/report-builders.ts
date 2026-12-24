@@ -124,7 +124,7 @@ export const REPORT_META: Record<string, { title: string; description: string }>
   "nme-progress": { title: "NME progress", description: "Member education completion overview" },
   dues: { title: "Dues", description: "All payment records with amounts and status" },
   tasks: { title: "Tasks", description: "Open and completed tasks with assignees" },
-  pnm: { title: "PNM pipeline", description: "Recruitment leads and status" },
+  pnm: { title: "Recruits", description: "Everyone you are recruiting and their stage" },
   budget: { title: "Budget", description: "Budget lines with variance" },
   "semester-rewind": { title: "Semester rewind", description: "Term summary metrics" },
 };

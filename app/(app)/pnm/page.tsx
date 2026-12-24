@@ -178,7 +178,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
     <div className="ds-page-stack">
       <PageHeader
         title="Recruitment"
-        description={`${leads.length} potential new members · ${leads.filter((l) => l.communication_consent).length} opted in to SMS`}
+        description={`${leads.length} recruits · ${leads.filter((l) => l.communication_consent).length} agreed to texts`}
         action={
           <div className="flex gap-2">
             <Button
@@ -188,7 +188,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
               onClick={() => setTextOpen(true)}
               disabled={leads.filter((l) => l.communication_consent && !l.opted_out).length === 0}
             >
-              Mass text
+              Text recruits
             </Button>
             <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>
               Add recruit

@@ -89,7 +89,7 @@ export default async function AdminPage() {
           <h1 className="text-2xl font-bold text-foreground">{String(org.name)}</h1>
           <p className="text-sm text-muted-foreground capitalize">{orgTypeLabel(String(org.type))} · {String(org.campus ?? "Campus")} · Role: {role.replace("_", " ")}</p>
         </div>
-        <Badge label={String(org.privacy)} color={org.privacy === "public" ? "green" : "gray"} />
+        <Badge label={org.privacy === "public" ? "Public" : "Private"} color={org.privacy === "public" ? "green" : "gray"} />
       </div>
 
       {/* Key stats */}
@@ -123,7 +123,7 @@ export default async function AdminPage() {
               { label: "Council or league", value: org.council_or_league ?? "—" },
               { label: "Contact email", value: org.contact_email ?? "—" },
               { label: "Invite code", value: org.invite_code },
-              { label: "Privacy", value: org.privacy },
+              { label: "Privacy", value: org.privacy === "public" ? "Public" : "Private" },
               { label: "Stripe connected", value: org.stripe_account_id ? "Yes" : "Not connected" },
               { label: "Created", value: formatDate(String(org.created_at)) },
             ].map(({ label, value }) => (
@@ -189,7 +189,7 @@ export default async function AdminPage() {
                   <p className="text-xs font-medium">{integration.name}</p>
                   <p className="text-[10px] text-muted-foreground">{integration.desc}</p>
                 </div>
-                <Badge label={integration.status.replace("_", " ")} color={integration.status.includes("connected") || integration.status === "configured" ? "green" : "yellow"} className="text-[10px]" />
+                <Badge label={integration.status === "connected" || integration.status === "configured" ? "Ready" : "Not set up"} color={integration.status.includes("connected") || integration.status === "configured" ? "green" : "yellow"} className="text-[10px]" />
               </div>
             ))}
           </div>

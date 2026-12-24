@@ -60,7 +60,7 @@ export function AnnouncementFeed({
       <EmptyState
         icon={<Send size={20} />}
         title="No announcements"
-        description="Post your first announcement to keep members informed."
+        description={canDelete ? "Post one to tell everyone something." : "News from your officers shows here."}
       />
     );
   }

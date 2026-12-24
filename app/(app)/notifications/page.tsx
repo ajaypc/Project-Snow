@@ -142,7 +142,7 @@ export default function NotificationsPage() {
     <div className="space-y-5 max-w-2xl mx-auto">
       <PageHeader
         title="Notifications"
-        description={unread.length > 0 ? `${unread.length} unread` : "All caught up!"}
+        description={unread.length > 0 ? `${unread.length} unread` : "Nothing new"}
         action={
           unread.length > 0 ? (
             <Button variant="secondary" size="sm" className="officer-touch" icon={<CheckCheck size={14} />} onClick={markAllRead}>
@@ -182,7 +182,7 @@ export default function NotificationsPage() {
         <EmptyState
           icon={<Bell size={24} />}
           title={tab === "unread" ? "No unread notifications" : "No notifications"}
-          description="You're all caught up!"
+          description="New alerts show up here."
         />
       ) : (
         <div className="space-y-2">

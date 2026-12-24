@@ -10,6 +10,7 @@ import {
   Badge, Button, Card, CardHeader, EmptyState, Modal, PageHeader, Skeleton,
   MemberIdentity,
 } from "@/components/ui";
+import { ROLE_LABELS, type RoleName } from "@/lib/permissions";
 import { isClubOrg } from "@/lib/utils";
 
 const SUGGESTED_COMMITTEES = [
@@ -157,7 +158,7 @@ export default function ClubCommitteesPage() {
                         <MemberIdentity
                           name={m.full_name}
                           src={m.profile_photo_url}
-                          subtitle={m.role.replace(/_/g, " ")}
+                          subtitle={ROLE_LABELS[m.role as RoleName] ?? m.role.replace(/_/g, " ")}
                           size="sm"
                         />
                         {canEdit && (

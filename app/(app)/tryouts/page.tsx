@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Plus, Trophy, UserCheck, UserX, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { toastResponseError } from "@/lib/client/mutate";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 import {
   Badge, Button, Card, EmptyState, Modal,
@@ -22,6 +23,8 @@ const EVAL_FIELDS = [
 
 export default function TryoutsPage() {
   const { orgId } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("manage_tryouts");
   const [tryouts, setTryouts] = useState<SportsTryout[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("candidates");
@@ -131,7 +134,7 @@ export default function TryoutsPage() {
       <PageHeader
         title="Tryouts"
         description={`${tryouts.length} candidates · ${byStatus.accepted.length} accepted`}
-        action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add candidate</Button>}
+        action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add candidate</Button>}
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -198,7 +201,7 @@ export default function TryoutsPage() {
           ))}
         </div>
       ) : tryouts.length === 0 ? (
-        <EmptyState icon={<Trophy size={24} />} title="No tryout candidates" description="Add candidates and evaluate them for your team." action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add candidate</Button>} />
+        <EmptyState icon={<Trophy size={24} />} title="No tryout candidates" description="Add candidates and evaluate them for your team." action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add candidate</Button>} />
       ) : (
         <div className="space-y-2">
           {tryouts.map((t) => (
@@ -216,17 +219,17 @@ export default function TryoutsPage() {
                   {t.overall_score && <p className="text-xs text-muted-foreground">Score: {t.overall_score}/5</p>}
                 </div>
                 <div className="flex gap-2 flex-shrink-0">
-                  {tab === "evaluations" || !t.overall_score ? (
+                  {canEdit && (tab === "evaluations" || !t.overall_score) ? (
                     <Button size="sm" variant="secondary" onClick={() => setEvalOpen(t)}>Evaluate</Button>
                   ) : null}
                   {t.status === "attended" && (
                     <>
-                      <Button size="sm" variant="secondary" onClick={() => updateStatus(t.id, "invited")}>
+                      {canEdit && <Button size="sm" variant="secondary" onClick={() => updateStatus(t.id, "invited")}>
                         <UserCheck size={13} />
-                      </Button>
-                      <Button size="sm" variant="danger" onClick={() => updateStatus(t.id, "cut")}>
+                      </Button>}
+                      {canEdit && <Button size="sm" variant="danger" onClick={() => updateStatus(t.id, "cut")}>
                         <UserX size={13} />
-                      </Button>
+                      </Button>}
                     </>
                   )}
                 </div>

@@ -218,7 +218,7 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
     { id: "budget", label: "Budget", description: "Planned and actual spending" },
     { id: "semester-rewind", label: "Semester recap", description: "The semester in numbers" },
     { id: "nme-progress", label: "New member progress", description: "Which required lessons each new member has finished" },
-    ...(isGreek ? [{ id: "pnm", label: "Recruits", description: "Recruitment leads and status" }] : []),
+    ...(isGreek ? [{ id: "pnm", label: "Recruits", description: "Everyone you are recruiting and their stage" }] : []),
   ];
 
   const REPORTS = {
@@ -251,7 +251,7 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
     <div className="ds-page-stack">
       <PageHeader
         title="Reports"
-        description={`Export ${orgTypeLabel(orgType)} data as a spreadsheet (CSV)`}
+        description={"Download your records as spreadsheets (CSV)"}
       />
 
       {!canViewReports && !permLoading && (

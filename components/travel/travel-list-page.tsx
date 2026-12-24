@@ -19,6 +19,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import {
   BUDGET_CATEGORIES, starterChecklist, travelProductFromOrgType, tripTypesForProduct,
 } from "@/lib/travel-config";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 import type { SportsTravelTrip } from "@/types";
 
@@ -59,6 +60,8 @@ export function TravelListPage() {
   const { orgId, orgType } = useOrg();
   const product = travelProductFromOrgType(orgType);
   const isGreek = product === "greek";
+  const { can } = usePermissions();
+  const canPlan = can("manage_travel") || (isGreek && can("edit_roster"));
 
   const [sportsTrips, setSportsTrips] = useState<SportsTravelTrip[]>([]);
   const [greekTrips, setGreekTrips] = useState<GreekTrip[]>([]);
@@ -231,12 +234,12 @@ export function TravelListPage() {
           <Button variant="secondary" size="sm" icon={<Calculator size={14} />} onClick={() => setCalcOpen(true)}>
             Cost calculator
           </Button>
-          {isGreek && <TripFromEventButton />}
-          <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New trip</Button>
+          {canPlan && isGreek && <TripFromEventButton />}
+          {canPlan && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New trip</Button>}
         </div>
       }
     >
-      <TravelAiPlanner orgId={orgId} product={product} onApply={applyAiPlan} />
+      {canPlan && <TravelAiPlanner orgId={orgId} product={product} onApply={applyAiPlan} />}
 
       <div className="ds-stat-grid">
         <StatCard title="Upcoming" value={upcoming.length} icon={<Calendar size={18} />} />
@@ -288,7 +291,7 @@ export function TravelListPage() {
         <EmptyState
           icon={<Calendar size={24} />}
           title={tab === "trips" ? "No upcoming trips" : "No past trips"}
-          action={tab === "trips" ? <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Plan trip</Button> : undefined}
+          action={canPlan && tab === "trips" ? <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Plan trip</Button> : undefined}
         />
       ) : (
         <div className="space-y-3">

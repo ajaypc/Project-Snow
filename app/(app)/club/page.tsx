@@ -166,7 +166,7 @@ export default async function ClubDashboardPage() {
 
       <div className="grid lg:grid-cols-2 gap-6">
         <Card>
-          <CardHeader title="Membership pipeline" icon={<Zap size={16} />} action={<Link href="/club/membership" className="text-xs text-club-600 hover:underline">Manage</Link>} />
+          <CardHeader title="Applications" icon={<Zap size={16} />} action={<Link href="/club/membership" className="text-xs text-club-600 hover:underline">Manage</Link>} />
           {applications.length === 0 ? (
             <EmptyState icon={<Users size={20} />} title="No applications yet" description="Applicants you add show here." />
           ) : (

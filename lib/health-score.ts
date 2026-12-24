@@ -120,7 +120,7 @@ export function computeHealthScore(input: HealthScoreInput): {
     breakdown.recruitmentConversion = score;
     meta.recruitmentConversion = buildMeta("recruitmentConversion", score, true, `${pnmAccepted}/${pnmTotal} accepted`);
   } else if (input.orgType === "fraternity" || input.orgType === "sorority") {
-    meta.recruitmentConversion = buildMeta("recruitmentConversion", 0, false, "No PNM leads tracked");
+    meta.recruitmentConversion = buildMeta("recruitmentConversion", 0, false, "No recruits yet");
   }
 
   const totalRsvps = input.rsvps.length;
@@ -187,7 +187,7 @@ export function computeHealthScore(input: HealthScoreInput): {
     breakdown.complianceForms = score;
     meta.complianceForms = buildMeta("complianceForms", score, true, `${complete}/${membersNeedingForms.length} members complete`);
   } else if (activeCount > 0) {
-    meta.complianceForms = buildMeta("complianceForms", 0, false, "No required forms configured");
+    meta.complianceForms = buildMeta("complianceForms", 0, false, "No required forms");
   }
 
   const now = Date.now();
@@ -272,7 +272,7 @@ export function metricsNeedingWork(meta: Partial<HealthScoreMeta> | null | undef
 }
 
 export function healthScoreLabel(score: number | null): { label: string; color: "green" | "yellow" | "red" | "gray" } {
-  if (score === null) return { label: "Insufficient data", color: "gray" };
+  if (score === null) return { label: "Not enough data", color: "gray" };
   if (score >= 80) return { label: "Healthy", color: "green" };
   if (score >= 60) return { label: "Needs attention", color: "yellow" };
   return { label: "At risk", color: "red" };

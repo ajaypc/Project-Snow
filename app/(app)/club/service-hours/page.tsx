@@ -171,7 +171,7 @@ export default function ClubServiceHoursPage() {
 
       <Card>
         <div className="flex items-start justify-between gap-4 flex-wrap mb-3">
-          <p className="text-sm font-semibold text-foreground">Semester goal — {goal.semester_label}</p>
+          <p className="text-sm font-semibold text-foreground">Goal: {goal.semester_label}</p>
           {canVerify && !goalEdit && (
             <Button variant="secondary" size="sm" onClick={() => setGoalEdit(true)}>
               Edit goal

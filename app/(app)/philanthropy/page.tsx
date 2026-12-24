@@ -12,6 +12,8 @@ import {
 } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { PhilanthropyCampaign } from "@/types";
+import { usePermissions } from "@/hooks/use-permissions";
+import { getProductId } from "@/lib/org-product";
 import { useOrg } from "@/hooks/use-org";
 import { campaignStatus } from "@/lib/status";
 
@@ -43,7 +45,9 @@ const TOOLKIT = [
 ] as const;
 
 export default function PhilanthropyPage() {
-  const { orgId, orgTimeZone } = useOrg();
+  const { orgId, orgTimeZone, orgType } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("manage_events") || can("manage_payments");
   const [campaigns, setCampaigns] = useState<PhilanthropyCampaign[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
   const [toolkitOpen, setToolkitOpen] = useState<typeof TOOLKIT[number] | null>(null);
@@ -115,9 +119,9 @@ export default function PhilanthropyPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Fundraising"
+        title={getProductId(orgType) === "greek" ? "Philanthropy" : "Fundraising"}
         description={`${campaigns.length} campaigns · ${formatCurrency(totalRaised)} raised total`}
-        action={<Button size="sm" className="officer-touch" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New campaign</Button>}
+        action={canEdit && <Button size="sm" className="officer-touch" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New campaign</Button>}
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -139,7 +143,7 @@ export default function PhilanthropyPage() {
           icon={<Heart size={24} />}
           title="No campaigns yet"
           description="Create a donation page or fundraising campaign for your next event."
-          action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Start a campaign</Button>}
+          action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Start a campaign</Button>}
         />
       ) : (
         <div className="grid sm:grid-cols-2 gap-4">

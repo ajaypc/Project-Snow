@@ -53,7 +53,8 @@ export default function CommsPage() {
   const [twilioLive, setTwilioLive] = useState<boolean | null>(null);
   const [resendLive, setResendLive] = useState<boolean | null>(null);
 
-  const canSchedule = canManageComms || (!permissions.loading && permissions.can("send_announcements"));
+  const canAnnounce = !permissions.loading && permissions.can("send_announcements");
+  const canSchedule = canManageComms || canAnnounce;
   const loadScheduled = useCallback(async (oid: string) => {
     if (!canSchedule) return;
     const res = await fetch(`/api/comms/schedule?orgId=${oid}`);
@@ -237,7 +238,7 @@ export default function CommsPage() {
         description="Announcements, texts and emails to your members"
         action={
           <div className="flex flex-wrap gap-2">
-            <Button
+            {canManageComms && <Button
               variant="secondary"
               size="sm"
               className="officer-touch"
@@ -246,25 +247,25 @@ export default function CommsPage() {
               title={twilioLive === false ? "Texting is not set up yet" : undefined}
             >
               Text members
-            </Button>
-            <Button variant="secondary" size="sm" className="officer-touch" icon={<Mail size={14} />} onClick={() => setEmailBlastOpen(true)}>
+            </Button>}
+            {canManageComms && <Button variant="secondary" size="sm" className="officer-touch" icon={<Mail size={14} />} onClick={() => setEmailBlastOpen(true)}>
               Email members
-            </Button>
-            <Button size="sm" className="officer-touch" icon={<Plus size={14} />} onClick={() => setComposeOpen(true)}>
+            </Button>}
+            {canAnnounce && <Button size="sm" className="officer-touch" icon={<Plus size={14} />} onClick={() => setComposeOpen(true)}>
               Announcement
-            </Button>
+            </Button>}
           </div>
         }
       />
 
       <Tabs
         tabs={[
-          { id: "analytics", label: "Numbers" },
           { id: "announcements", label: "Announcements", count: announcements.length },
-          { id: "templates", label: "Templates" },
-          { id: "schedule", label: "Scheduled" },
+          ...(canSchedule ? [{ id: "analytics", label: "Numbers" }] : []),
+          ...(canAnnounce ? [{ id: "templates", label: "Templates" }] : []),
+          ...(canSchedule ? [{ id: "schedule", label: "Scheduled" }] : []),
           ...(canManageComms ? [{ id: "sent", label: "Sent messages" }] : []),
-          { id: "sms", label: "Texts" },
+          ...(canManageComms ? [{ id: "sms", label: "Texts" }] : []),
         ]}
         active={tab}
         onChange={setTab}
@@ -336,7 +337,7 @@ export default function CommsPage() {
             <Alert type="success" title="Texting is set up" description="Texts go to the members you pick who have a phone number on the roster." className="mb-3" />
           )}
           <p className="text-sm text-muted-foreground mb-3">
-            Texts are not sent from 9 PM to 9 AM; they wait until morning. A text to the whole chapter needs a second officer to approve it, unless it is an emergency.
+            Texts are not sent from 9 PM to 9 AM; they wait until morning. A text to everyone needs a second officer to approve it, unless it is an emergency.
             {orgName ? (
               <> Messages are sent as <span className="font-medium text-foreground">{orgName}: your text</span> You can change this name in Settings.</>
             ) : null}

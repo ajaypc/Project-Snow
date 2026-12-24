@@ -21,8 +21,8 @@ interface CalendarPost {
   post_type: string;
 }
 
-function DraggablePostChip({ post }: { post: CalendarPost }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: post.id });
+function DraggablePostChip({ post, canMove }: { post: CalendarPost; canMove: boolean }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: post.id, disabled: !canMove });
   return (
     <div
       ref={setNodeRef}
@@ -62,7 +62,7 @@ function DayCell({
       <span className={`text-xs font-medium ${isCurrentMonth ? "text-foreground" : "text-muted-foreground"}`}>{dayNum}</span>
       <div className="space-y-0.5 mt-0.5">
         {posts.map((p) => (
-          <DraggablePostChip key={p.id} post={p} />
+          <DraggablePostChip key={p.id} post={p} canMove={Boolean(onDayClick)} />
         ))}
       </div>
     </div>
@@ -143,7 +143,7 @@ export function SocialCalendarGrid({
           <Button size="sm" variant="secondary" onClick={() => setMonthOffset((m) => m + 1)} icon={<ChevronRight size={14} />} />
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">Tap a day to schedule a post, or drag existing posts to reschedule.</p>
+      {onDayClick && <p className="text-xs text-muted-foreground">Tap a day to add a post, or drag a post to another day.</p>}
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <div className="grid grid-cols-7 gap-0 border border-border rounded-xl overflow-hidden">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
