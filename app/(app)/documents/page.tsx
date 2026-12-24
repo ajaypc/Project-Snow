@@ -371,11 +371,10 @@ export default function DocumentsPage() {
         <Input label="Folder name" value={newFolderName} onChange={(e) => setNewFolderName(e.target.value)} placeholder="Risk & compliance" />
       </Modal>
 
-      {versionDoc && orgId && userId && (
+      {versionDoc && orgId && (
         <DocumentVersionHistory
           doc={versionDoc}
           orgId={orgId}
-          userId={userId}
           open={Boolean(versionDoc)}
           onClose={() => setVersionDoc(null)}
           onUpdated={() => { if (orgId) load(orgId); setVersionDoc(null); }}

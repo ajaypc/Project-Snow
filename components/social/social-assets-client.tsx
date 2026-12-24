@@ -263,7 +263,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
                         <p className="text-xs text-muted-foreground mt-1 line-clamp-3 whitespace-pre-wrap">{a.content}</p>
                       )}
                       {a.file_url && (
-                        <a href={a.file_url} target="_blank" rel="noopener noreferrer" className="text-xs text-greek-600 hover:underline mt-1 inline-flex items-center gap-1">
+                        <a href={`/api/social-assets/${a.id}/file`} target="_blank" rel="noopener noreferrer" className="text-xs text-greek-600 hover:underline mt-1 inline-flex items-center gap-1">
                           <ExternalLink size={12} />
                           Open file
                         </a>

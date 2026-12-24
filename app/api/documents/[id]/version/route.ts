@@ -1,6 +1,33 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { requirePermission } from "@/lib/api-org-role";
+import { z } from "zod";
+import { requirePermission, loadCan } from "@/lib/api-org-role";
+import { openFile } from "@/lib/api/open-file";
+import { jsonError, orgRoute, uuid } from "@/lib/api/org-route";
+import { canViewDocument } from "@/lib/document-access";
+import { createPrivateFileLink } from "@/lib/supabase/private-files";
+
+/** Opens an earlier version of a document, for anyone who may open the document. */
+export const GET = orgRoute(
+  {
+    params: z.object({ id: uuid }),
+    query: z.object({ version_id: uuid }),
+    resolveOrgId: async ({ supabase, params }) =>
+      (await supabase.from("documents").select("org_id").eq("id", params.id).maybeSingle()).data?.org_id,
+  },
+  async ({ supabase, orgId, role, params, query }) => {
+    const [doc, version] = await Promise.all([
+      supabase.from("documents").select("is_private").eq("id", params.id).eq("org_id", orgId).maybeSingle(),
+      supabase.from("document_versions").select("storage_path").eq("id", query.version_id).eq("document_id", params.id).maybeSingle(),
+    ]);
+    if (doc.error ?? version.error) throw doc.error ?? version.error;
+    if (!doc.data || !version.data) return jsonError("We couldn't find that version.", 404);
+    return openFile(await createPrivateFileLink(supabase, {
+      bucket: "documents", stored: version.data.storage_path, owner: { orgId },
+      canView: canViewDocument(await loadCan(supabase, orgId), role, Boolean(doc.data.is_private)),
+    }));
+  },
+);
 
 export async function POST(
   request: Request,
@@ -33,21 +60,24 @@ export async function POST(
   const currentVersion = Number((doc as { version?: number }).version ?? 1);
   const nextVersion = currentVersion + 1;
 
-  const { data: urlData } = supabase.storage.from("documents").getPublicUrl(storagePath);
-
-  await supabase.from("document_versions").insert({
+  const { error: historyError } = await supabase.from("document_versions").insert({
     document_id: documentId,
     version: currentVersion,
     storage_path: doc.storage_path,
-    url: doc.url,
+    url: doc.url ?? `storage:${doc.storage_path}`,
     uploaded_by: user.id,
   });
+  // Without this row the file being replaced could never be found again.
+  if (historyError) {
+    console.error("[documents] version history not saved", historyError.message);
+    return NextResponse.json({ error: "Couldn't keep the earlier version, so nothing was changed. Try again." }, { status: 500 });
+  }
 
   const { data: updated, error: updateError } = await supabase
     .from("documents")
     .update({
       storage_path: storagePath,
-      url: urlData.publicUrl,
+      url: `storage:${storagePath}`,
       version: nextVersion,
       file_size_bytes: fileSizeBytes ?? null,
       mime_type: mimeType ?? null,

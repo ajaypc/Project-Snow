@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { MessageSquare, Paperclip, Send, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { createClient } from "@/lib/supabase/client";
+import { privateFilePath, safeFileName, uploadPrivateFile } from "@/lib/supabase/private-files";
 import { Button, Textarea } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import type { Task } from "@/types";
@@ -13,6 +14,11 @@ interface TaskComment {
   author_name: string | null;
   body: string;
   created_at: string;
+}
+
+/** "budget.pdf" from a saved path (or an older saved link), without the time added on upload. */
+function attachmentName(stored: string): string {
+  return (privateFilePath("documents", stored) ?? stored).split("/").pop()!.replace(/^\d{13}-/, "");
 }
 
 interface TaskDetailPanelProps {
@@ -69,12 +75,12 @@ export function TaskDetailPanel({ task, orgId, userName, twilioLive, onClose, on
   async function uploadAttachment(file: File) {
     if (!orgId) return;
     setUploading(true);
-    const path = `${orgId}/tasks/${task.id}/${Date.now()}-${file.name}`;
-    const { data: stored, error } = await supabase.storage.from("documents").upload(path, file);
+    const up = await uploadPrivateFile(supabase, {
+      bucket: "documents", path: `${orgId}/tasks/${task.id}/${Date.now()}-${safeFileName(file.name)}`, file, owner: { orgId },
+    });
     setUploading(false);
-    if (error) { toast.error(error.message); return; }
-    const { data: urlData } = supabase.storage.from("documents").getPublicUrl(stored.path);
-    const next = [...attachments, urlData.publicUrl];
+    if (!up.ok) { toast.error(up.error); return; }
+    const next = [...attachments, up.path];
     const res = await fetch("/api/tasks", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -158,8 +164,8 @@ export function TaskDetailPanel({ task, orgId, userName, twilioLive, onClose, on
             <ul className="space-y-1 mb-2">
               {attachments.map((url) => (
                 <li key={url} className="flex items-center justify-between text-sm">
-                  <a href={url} target="_blank" rel="noopener noreferrer" className="text-greek-600 truncate flex-1">
-                    {url.split("/").pop()}
+                  <a href={`/api/tasks/attachments?${new URLSearchParams({ task_id: task.id, file: url })}`} target="_blank" rel="noopener noreferrer" className="text-greek-600 truncate flex-1">
+                    {attachmentName(url)}
                   </a>
                   <button aria-label="Remove attachment" onClick={() => removeAttachment(url)} className="text-muted-foreground hover:text-red-500 ml-2">
                     <X size={14} />

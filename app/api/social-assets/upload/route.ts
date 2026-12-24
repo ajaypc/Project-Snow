@@ -50,11 +50,9 @@ export async function POST(request: Request) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  const { data: urlData } = supabase.storage.from("documents").getPublicUrl(stored.path);
-
   return NextResponse.json({
     storagePath: stored.path,
-    fileUrl: urlData.publicUrl,
+    fileUrl: stored.path,
     filename: name,
   }, { status: 201 });
 }

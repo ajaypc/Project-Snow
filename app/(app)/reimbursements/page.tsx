@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { createClient } from "@/lib/supabase/client";
+import { safeFileName, uploadPrivateFile } from "@/lib/supabase/private-files";
 import {
   Badge, Button, Card, EmptyState,
   Input, Modal, PageHeader, Select, StatCard, Tabs, Textarea,
@@ -175,11 +176,11 @@ export default function ReimbursementsPage() {
 
   async function uploadReceipt(file: File): Promise<string | null> {
     if (!orgId) return null;
-    const path = `${orgId}/receipts/${Date.now()}-${file.name}`;
-    const { data: stored, error } = await supabase.storage.from("receipts").upload(path, file, { upsert: false });
-    if (error) { toast.error(error.message); return null; }
-    const { data: urlData } = supabase.storage.from("receipts").getPublicUrl(stored.path);
-    return urlData.publicUrl;
+    const up = await uploadPrivateFile(supabase, {
+      bucket: "receipts", path: `${orgId}/receipts/${Date.now()}-${safeFileName(file.name)}`, file, owner: { orgId },
+    });
+    if (!up.ok) { toast.error(up.error); return null; }
+    return up.path;
   }
 
   async function submitReimbursement() {

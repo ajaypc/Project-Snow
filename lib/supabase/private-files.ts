@@ -135,3 +135,8 @@ export async function uploadPrivateFile(
   }
   return { ok: true, path: data.path };
 }
+
+/** A file name that storage accepts: accents, spaces and symbols become "_". */
+export function safeFileName(name: string): string {
+  return name.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-120) || "file";
+}
