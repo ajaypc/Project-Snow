@@ -49,6 +49,8 @@ export interface NotifyInput {
   channels?: NotifyChannel[];
   dedupeKey?: string;
   excludeUserIds?: string[];
+  /** Suspended members are left out, except for news about their own membership. */
+  includeSuspended?: boolean;
   /** Emergencies only: texts go out during quiet hours. */
   urgent?: boolean;
 }
@@ -133,11 +135,12 @@ export async function officerUserIds(service: SupabaseClient, orgId: string): Pr
   return resolveNotifyRecipients(service, orgId, { officers: true });
 }
 
-/** Everyone the audience names who is an active member (when an org is given). */
+/** Everyone the audience names who is a member and not suspended (when an org is given). */
 export async function resolveNotifyRecipients(
   service: SupabaseClient,
   orgId: string | null | undefined,
   to: NotifyAudience | NotifyAudience[],
+  { includeSuspended = false }: { includeSuspended?: boolean } = {},
 ): Promise<string[]> {
   const audiences = Array.isArray(to) ? to : [to];
   const ids = new Set<string>();
@@ -175,8 +178,8 @@ export async function resolveNotifyRecipients(
   }
 
   if (!orgId) return [...ids];
-  const activeIds = new Set((await loadMembers()).map((m) => m.user_id));
-  return [...ids].filter((id) => activeIds.has(id));
+  const reachable = new Set((await loadMembers()).filter((m) => includeSuspended || m.status !== "suspended").map((m) => m.user_id));
+  return [...ids].filter((id) => reachable.has(id));
 }
 
 interface ProfileRow {
@@ -250,7 +253,7 @@ export async function notify(input: NotifyInput, overrides: NotifyDeps = {}): Pr
 
   let userIds: string[];
   try {
-    userIds = await resolveNotifyRecipients(service, orgId, input.to);
+    userIds = await resolveNotifyRecipients(service, orgId, input.to, { includeSuspended: input.includeSuspended });
   } catch (e) {
     return { ...result, error: e instanceof Error ? e.message : "Could not work out who to tell" };
   }

@@ -22,7 +22,7 @@ const TYPE_LABEL: Record<string, string> = { attendance: "Attendance", dues: "Du
 /** Where the case stands, in words for the member. */
 export function decisionState(d: Decision): { label: string; color: string; note: string | null } {
   if (d.status === "appealed") return { label: "Appeal sent", color: "orange", note: "A standards officer will review your appeal." };
-  if (d.status === "closed") return { label: "Closed", color: "gray", note: null };
+  if (d.status === "closed") return { label: "Closed", color: "gray", note: d.can_appeal ? "Everything you were asked to do is done. You can still appeal." : null };
   if (d.status === "resolved") return { label: "Decided", color: "green", note: d.appealed_at ? "Your appeal was reviewed and the decision stands." : null };
   return { label: "Reopened", color: "blue", note: "Your case was reopened after your appeal." };
 }

@@ -165,6 +165,15 @@ const CASES: Case[] = [
 ];
 
 /** hardship is tested below; the rest, seats included, in 05-permissions.test.ts and 14-permissions.test.ts. */
+const CASE = { caseId: ID, case_id: ID };
+CASES.push(
+  ["standards/cases", "GET", ["view_standards"]],
+  ["standards/cases", "POST", ["manage_standards"]],
+  ["standards/cases", "PATCH", ["manage_standards"], { ...CASE, status: "resolved" }],
+  ["standards/obligations", "GET", ["view_standards"], CASE],
+  ["standards/obligations", "POST", ["manage_standards"], { ...CASE, kind: "other" }],
+  ["standards/obligations", "PATCH", ["manage_standards"], { status: "done" }],
+);
 const TESTED_ELSEWHERE = ["hardship", "comms/deliveries", "comms/schedule", "members/[id]", "members/invite", "org/settings"];
 
 /** Enough for every route above to get as far as its permission check. */

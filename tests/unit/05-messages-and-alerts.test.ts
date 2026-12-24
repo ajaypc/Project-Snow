@@ -125,6 +125,22 @@ describe("notify(): who is told", () => {
   });
 });
 
+describe("notify(): suspended members", () => {
+  it("are left out of officer, permission and named alerts, unless it is news about their own membership", async () => {
+    const { client, db } = fixture();
+    for (const m of db.org_members) if (["u-pres", "u-member"].includes(String(m.user_id))) m.status = "suspended";
+    const told = async (input: Partial<Parameters<typeof notify>[0]>) => {
+      db.notifications.length = 0;
+      await notify({ orgId: ORG, to: { officers: true }, type: "general", title: "x", ...input }, deps(client));
+      return db.notifications.map((n) => n.user_id);
+    };
+    expect(await told({})).not.toContain("u-pres");
+    expect(await told({ to: { permission: "send_mass_texts" } })).toEqual(["u-owner"]);
+    expect(await told({ to: { userIds: ["u-member"] } })).toEqual([]);
+    expect(await told({ to: { userIds: ["u-member"] }, includeSuspended: true })).toEqual(["u-member"]);
+  });
+});
+
 describe("notify(): which channels", () => {
   it("never texts unless texts are asked for", async () => {
     const { client } = fixture();

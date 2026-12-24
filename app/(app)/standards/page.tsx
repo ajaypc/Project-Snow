@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { isDashboardOfficer } from "@/lib/dashboard-roles";
+import { usePermissions } from "@/hooks/use-permissions";
 import { CaseObligations } from "@/components/standards/case-obligations";
 import { localInputToIso } from "@/lib/datetime-local";
 import { AlertTriangle, Calendar, Plus, Scale } from "lucide-react";
@@ -13,7 +13,6 @@ import {
   Modal, PageHeader, Select, StatCard, Tabs, Textarea,
 } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
-import { useOrg } from "@/hooks/use-org";
 import { filterActiveMembers } from "@/lib/member-filters";
 
 interface RestorativeAction {
@@ -36,6 +35,7 @@ interface StandardsCase {
   notes: string | null;
   appeal_notes: string | null;
   appealed_at: string | null;
+  closed_automatically?: boolean;
   created_at: string;
 }
 
@@ -75,12 +75,13 @@ export default function StandardsPage() {
   const [cases, setCases] = useState<StandardsCase[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
-  const { orgId, role, loading: orgLoading } = useOrg();
+  const { orgId, loading: orgLoading, can } = usePermissions();
+  const canView = can("view_standards"), canManage = can("manage_standards");
   const router = useRouter();
-  // Cases are for officers; members go to their own obligations.
+  // Cases are for people with standards access; everyone else goes to their own page.
   useEffect(() => {
-    if (!orgLoading && orgId && !isDashboardOfficer(role)) router.replace("/standards/mine");
-  }, [orgLoading, orgId, role, router]);
+    if (!orgLoading && orgId && !canView) router.replace("/standards/mine");
+  }, [orgLoading, orgId, canView, router]);
   const [tab, setTab] = useState("open");
   const [createOpen, setCreateOpen] = useState(false);
   const [selected, setSelected] = useState<StandardsCase | null>(null);
@@ -130,8 +131,8 @@ export default function StandardsPage() {
   }, []);
 
   useEffect(() => {
-    if (orgId) load(orgId);
-  }, [orgId, load]);
+    if (orgId && canView) load(orgId);
+  }, [orgId, canView, load]);
 
   useEffect(() => {
     if (selected) {
@@ -324,10 +325,10 @@ export default function StandardsPage() {
         action={
           <div className="flex gap-2 flex-wrap">
             <Button size="sm" variant="secondary" className="officer-touch" onClick={() => router.push("/standards/mine")}>My standards</Button>
-            <Button size="sm" variant="secondary" className="officer-touch" icon={<Calendar size={14} />} onClick={() => openMeetingModal()} disabled={cases.length === 0}>
+            {canManage && <Button size="sm" variant="secondary" className="officer-touch" icon={<Calendar size={14} />} onClick={() => openMeetingModal()} disabled={cases.length === 0}>
               Schedule meeting
-            </Button>
-            <Button size="sm" className="officer-touch" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New case</Button>
+            </Button>}
+            {canManage && <Button size="sm" className="officer-touch" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New case</Button>}
           </div>
         }
       />
@@ -355,7 +356,7 @@ export default function StandardsPage() {
         <EmptyState
           icon={<Scale size={24} />}
           title={tab === "open" ? "No open cases" : "No cases found"}
-          action={tab === "open" ? <Button size="sm" onClick={() => setCreateOpen(true)}>Create case</Button> : undefined}
+          action={tab === "open" && canManage ? <Button size="sm" onClick={() => setCreateOpen(true)}>Create case</Button> : undefined}
         />
       ) : (
         <div className="space-y-3">
@@ -470,22 +471,22 @@ export default function StandardsPage() {
         size="lg"
         footer={
           <div className="flex gap-2 flex-wrap w-full">
-            {selected?.status === "open" && (
+            {canManage && selected?.status === "open" && (
               <>
                 <Button variant="secondary" onClick={() => openMeetingModal(selected.id)}>Schedule meeting</Button>
                 <Button onClick={() => updateStatus(selected.id, "resolved")}>Mark resolved</Button>
               </>
             )}
-            {selected?.status === "hearing_scheduled" && (
+            {canManage && selected?.status === "hearing_scheduled" && (
               <Button onClick={() => updateStatus(selected.id, "resolved")}>Mark resolved</Button>
             )}
-            {selected?.status === "resolved" && (
+            {canManage && selected?.status === "resolved" && (
               <>
                 <Button variant="secondary" onClick={() => updateStatus(selected.id, "appealed")}>Record appeal</Button>
                 <Button variant="secondary" onClick={() => updateStatus(selected.id, "closed")}>Close case</Button>
               </>
             )}
-            {selected?.status === "appealed" && (
+            {canManage && selected?.status === "appealed" && (
               <>
                 <Button onClick={() => updateStatus(selected.id, "resolved")}>Uphold decision</Button>
                 <Button variant="secondary" onClick={() => updateStatus(selected.id, "open")}>Reopen case</Button>
@@ -510,12 +511,12 @@ export default function StandardsPage() {
               <p className="text-xs text-muted-foreground font-medium mb-2">Sanctions</p>
               <div className="flex flex-wrap gap-2 mb-2">
                 {(selected.sanctions ?? []).map((s) => (
-                  <button aria-label="Remove sanction" key={s} type="button" onClick={() => removeSanction(s)} className="inline-flex">
-                    <Badge label={`${s} ×`} color="red" />
+                  <button aria-label="Remove sanction" key={s} type="button" disabled={!canManage} onClick={() => removeSanction(s)} className="inline-flex">
+                    <Badge label={canManage ? `${s} ×` : s} color="red" />
                   </button>
                 ))}
               </div>
-              <div className="flex gap-2 flex-wrap">
+              {canManage && <div className="flex gap-2 flex-wrap">
                 <Select
                   value={sanctionInput}
                   onChange={(e) => setSanctionInput(e.target.value)}
@@ -524,17 +525,17 @@ export default function StandardsPage() {
                 <Button size="sm" variant="secondary" onClick={() => addSanction(sanctionInput)} disabled={!sanctionInput}>
                   Add
                 </Button>
-              </div>
+              </div>}
             </div>
 
-            {orgId && <CaseObligations orgId={orgId} caseId={selected.id} hasRespondent={Boolean(selected.respondent_id)} />}
+            {orgId && <CaseObligations orgId={orgId} caseId={selected.id} hasRespondent={Boolean(selected.respondent_id)} canManage={canManage} />}
 
             <div>
               <p className="text-xs text-muted-foreground font-medium mb-2">Restorative actions</p>
               <div className="space-y-2 mb-2">
                 {(selected.restorative_actions ?? []).map((r, i) => (
                   <label key={`${r.action}-${i}`} className="flex items-start gap-2 text-sm">
-                    <input type="checkbox" checked={Boolean(r.completed)} onChange={() => toggleRestorative(i)} />
+                    <input type="checkbox" checked={Boolean(r.completed)} disabled={!canManage} onChange={() => toggleRestorative(i)} />
                     <span className={r.completed ? "line-through text-muted-foreground" : ""}>
                       {r.action}
                       {r.dueDate ? ` (due ${formatDate(r.dueDate)})` : ""}
@@ -542,16 +543,17 @@ export default function StandardsPage() {
                   </label>
                 ))}
               </div>
-              <div className="flex flex-col sm:flex-row gap-2">
+              {canManage && <div className="flex flex-col sm:flex-row gap-2">
                 <Input placeholder="Action (e.g. apology letter)" value={restorativeForm.action} onChange={(e) => setRestorativeForm({ ...restorativeForm, action: e.target.value })} />
                 <Input type="date" value={restorativeForm.dueDate} onChange={(e) => setRestorativeForm({ ...restorativeForm, dueDate: e.target.value })} />
                 <Button size="sm" onClick={addRestorative} disabled={!restorativeForm.action.trim()}>Add</Button>
-              </div>
+              </div>}
             </div>
 
             <Textarea
               label="Internal notes"
               value={editNotes}
+              readOnly={!canManage}
               onChange={(e) => setEditNotes(e.target.value)}
               onBlur={() => {
                 if (editNotes !== (selected.notes ?? "")) patchCase({ notes: editNotes });
@@ -574,7 +576,7 @@ export default function StandardsPage() {
               </div>
             )}
 
-            {selected.status === "resolved" && (
+            {canManage && (selected.status === "resolved" || (selected.status === "closed" && selected.closed_automatically && !selected.appealed_at)) && (
               <div className="border-t border-border pt-4 space-y-2">
                 <p className="text-xs font-medium text-muted-foreground">Record an appeal for the member. They can see this text, and can also appeal themselves.</p>
                 <Textarea

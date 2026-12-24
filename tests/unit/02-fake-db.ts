@@ -140,7 +140,7 @@ export function fakeClient(db: FakeDb, client: "user" | "service") {
   // has_permission() and effective_permissions(), as migration 101 defines
   // them: the caller's role plus `seats`, skipping removed, invited and
   // suspended members.
-  async function rpc(fn: string, args: { p_org_id?: string; p_permission?: string }) {
+  async function rpc(fn: string, args: { p_org_id?: string; p_permission?: string } = {}) {
     if (db.failOn.has(`rpc.${fn}`)) return { data: null, error: { message: "db failure" } };
     const member = (db.tables.org_members ?? []).find((m) =>
       m.org_id === args.p_org_id && m.user_id === db.userId
