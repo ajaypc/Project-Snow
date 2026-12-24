@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
+import { requirePermission } from "@/lib/api-org-role";
 import { verifyRotatingTicketToken } from "@/lib/event-ticket-token";
 import { doorCheckIn } from "@/app/api/events/checkin/door-check-in";
 import { logError } from "@/lib/api/errors";
@@ -16,18 +16,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "token and orgId required" }, { status: 400 });
   }
 
-  const { data: membership } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("org_id", orgId)
-    .eq("user_id", user.id)
-    .neq("status", "removed")
-    .maybeSingle();
-
-  const role = String(membership?.role ?? "") as RoleName;
-  if (!can(role, "manage_events")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requirePermission(supabase, orgId, "manage_events");
+  if (denied) return denied;
 
   const verified = verifyRotatingTicketToken(String(token));
   if (!verified.valid || !verified.userId || !verified.eventId) {

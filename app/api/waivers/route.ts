@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
+import { requireAnyPermission } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -10,18 +10,8 @@ export async function GET(request: Request) {
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
-  const { data: membership } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("user_id", user.id)
-    .eq("org_id", orgId)
-    .neq("status", "removed")
-    .maybeSingle();
-
-  const role = String(membership?.role ?? "general_member") as RoleName;
-  if (!can(role, "view_reports") && !can(role, "edit_roster")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, ["view_reports", "edit_roster"]);
+  if (denied) return denied;
 
   const { data, error } = await supabase
     .from("sports_waivers")

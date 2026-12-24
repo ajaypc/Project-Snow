@@ -14,7 +14,7 @@ export async function POST(
   const { orgId, category, description, estCost, actualCost, paidBy, reimbursementStatus } = await request.json();
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });
   if (!category) return NextResponse.json({ error: "category required" }, { status: 400 });
-  const tripCheck = await tripManagerCheck(supabase, user.id, tripId, orgId);
+  const tripCheck = await tripManagerCheck(supabase, tripId, orgId);
   if (!tripCheck.ok) return NextResponse.json({ error: tripCheck.error }, { status: tripCheck.status });
 
   const { data: trip } = await supabase

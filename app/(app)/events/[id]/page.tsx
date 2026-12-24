@@ -10,7 +10,7 @@ import { AvatarStack, Badge, ProgressBar } from "@/components/ui";
 import { ChevronLeft, ExternalLink } from "lucide-react";
 import { EventHeroActions } from "@/components/events/event-hero-actions";
 import { EventDetailLocationSection } from "@/components/events/event-detail-location-section";
-import { can } from "@/lib/permissions";
+import { loadCan } from "@/lib/api-org-role";
 import { eventCoverSrc } from "@/lib/event-cover";
 import EventRsvpButton from "./rsvp-button";
 import { EventDetailActions } from "@/components/events/event-detail-actions";
@@ -56,7 +56,8 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
 
   const isPast = new Date(String(event.starts_at)) < new Date();
   const isUpcoming = !isPast;
-  const canEditEvent = can(membership.role, "manage_events");
+  const can = await loadCan(supabase, membership.orgId);
+  const canEditEvent = can("manage_events");
 
   const start = new Date(String(event.starts_at));
   const end = event.ends_at ? new Date(String(event.ends_at)) : null;

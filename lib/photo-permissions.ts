@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { can, type RoleName } from "@/lib/permissions";
+import type { Can } from "@/lib/permissions";
 
 export interface PhotoPermissions {
   who_can_upload: "all_members" | "officers_only" | "pr_team";
@@ -30,13 +30,13 @@ export async function getOrgPhotoPermissions(
   return { ...DEFAULT_PHOTO_PERMISSIONS, ...saved };
 }
 
-export function canUploadPhotos(role: RoleName, perms: PhotoPermissions): boolean {
+export function canUploadPhotos(can: Can, perms: PhotoPermissions): boolean {
   if (perms.who_can_upload === "all_members") return true;
   if (perms.who_can_upload === "officers_only") {
-    return can(role, "manage_org_settings") || can(role, "approve_photos") || can(role, "manage_events");
+    return can("manage_org_settings") || can("approve_photos") || can("manage_events");
   }
   if (perms.who_can_upload === "pr_team") {
-    return can(role, "approve_photos") || can(role, "manage_events");
+    return can("approve_photos") || can("manage_events");
   }
   return true;
 }

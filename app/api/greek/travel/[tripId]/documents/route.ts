@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, orgRoute, uuid } from "@/lib/api/org-route";
 import { uploadPrivateFile } from "@/lib/supabase/private-files";
-import { canManageTrip } from "@/lib/travel-access";
+import { loadCan } from "@/lib/api-org-role";
+import { TRIP_MANAGERS } from "@/lib/travel-access";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 const ALLOWED = new Set([
@@ -22,7 +23,7 @@ export const POST = orgRoute(
     form: z.object({ file: z.instanceof(Blob) }).passthrough(),
     resolveOrgId: async ({ supabase, params }) =>
       (await supabase.from("greek_travel_trips").select("org_id").eq("id", params.tripId).maybeSingle()).data?.org_id,
-    authorize: ({ role }) => canManageTrip(role) || "Only trip organizers can add documents.",
+    authorize: async ({ supabase, orgId }) => TRIP_MANAGERS.some(await loadCan(supabase, orgId)) || "Only trip organizers can add documents.",
   },
   async ({ supabase, user, orgId, params, form }) => {
     const file = form.file;

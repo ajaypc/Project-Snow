@@ -2,20 +2,19 @@ import { NextResponse } from "next/server";
 import { logActivity } from "@/lib/activity";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/server";
+import { loadCan } from "@/lib/api-org-role";
 import { createNotification } from "@/lib/notifications";
 import { resolveAssignees, syncTaskAssignees } from "@/lib/task-assignee";
 import { notifyTaskAssigneesViaSms } from "@/lib/task-sms";
-import { can } from "@/lib/permissions";
-import { getMemberRole } from "@/lib/api-org-role";
 
-/** Texting assignees costs money and reaches phones, so it needs the mass-text permission. */
-async function maySendTaskSms(supabase: Parameters<typeof getMemberRole>[0], userId: string, orgId: string) {
-  const role = await getMemberRole(supabase, userId, orgId);
-  return Boolean(role && can(role, "send_mass_texts"));
-}
 import { insertTaskRow, updateTaskRow } from "@/lib/tasks-db";
 import { loadPositionTitles, resolvePositionAssignee } from "@/lib/positions-db";
 import { positionTitleForKey } from "@/lib/positions";
+
+/** Texting assignees costs money and reaches phones, so it needs the mass-text permission. */
+async function maySendTaskSms(supabase: Awaited<ReturnType<typeof createClient>>, orgId: string) {
+  return (await loadCan(supabase, orgId))("send_mass_texts");
+}
 
 function parsePositionKey(value: unknown): string | null | undefined {
   if (value === undefined) return undefined;
@@ -227,7 +226,7 @@ export async function POST(request: Request) {
   }
 
   let sms: Awaited<ReturnType<typeof notifyTaskAssigneesViaSms>> | undefined;
-  if (notifyViaSms && (resolved.length > 0 || memberIds.length > 0) && (await maySendTaskSms(supabase, user.id, orgId))) {
+  if (notifyViaSms && (resolved.length > 0 || memberIds.length > 0) && (await maySendTaskSms(supabase, orgId))) {
     sms = await notifyTaskAssigneesViaSms(supabase, {
       orgId,
       taskId: data.id,
@@ -403,7 +402,7 @@ export async function PATCH(request: Request) {
   }
 
   let sms: Awaited<ReturnType<typeof notifyTaskAssigneesViaSms>> | undefined;
-  if (notifyViaSms && orgId && (await maySendTaskSms(supabase, user.id, orgId))) {
+  if (notifyViaSms && orgId && (await maySendTaskSms(supabase, orgId))) {
     sms = await notifyTaskAssigneesViaSms(supabase, {
       orgId,
       taskId: id,

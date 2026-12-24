@@ -4,7 +4,6 @@ import { jsonError, orgRoute, uuid } from "@/lib/api/org-route";
 import { loadOrgTimeZone } from "@/lib/org-time-zone";
 import { todayInZone } from "@/lib/datetime";
 import { staysOverlap, validateMoveDates } from "@/lib/housing-charges";
-import { canManageHousing } from "@/lib/housing-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -44,6 +43,7 @@ async function stayConflict(
 
 export const POST = orgRoute(
   {
+    permission: "manage_housing",
     body: z.object({
       orgId: uuid,
       roomId: uuid,
@@ -55,8 +55,7 @@ export const POST = orgRoute(
       depositPaid: z.boolean().optional(),
     }),
   },
-  async ({ supabase, orgId, role, body }) => {
-    if (!canManageHousing(role)) return jsonError("Forbidden", 403);
+  async ({ supabase, orgId, body }) => {
     const moveIn = body.moveIn ?? todayInZone(await loadOrgTimeZone(supabase, orgId));
     const moveOut = body.moveOut ?? null;
     const invalid = validateMoveDates(moveIn, moveOut);
@@ -85,6 +84,7 @@ export const POST = orgRoute(
 
 export const PATCH = orgRoute(
   {
+    permission: "manage_housing",
     body: z.object({
       orgId: uuid,
       id: uuid,
@@ -96,8 +96,7 @@ export const PATCH = orgRoute(
       depositPaid: z.boolean().optional(),
     }),
   },
-  async ({ supabase, orgId, role, body }) => {
-    if (!canManageHousing(role)) return jsonError("Forbidden", 403);
+  async ({ supabase, orgId, body }) => {
     const { data: current } = await supabase
       .from("housing_assignments")
       .select("id, room_id, member_id, move_in, move_out, housing_rooms!inner(org_id)")
@@ -139,9 +138,8 @@ export const PATCH = orgRoute(
 
 /** Move out: sets the move-out date (today in the chapter's time zone unless given). */
 export const DELETE = orgRoute(
-  { query: z.object({ org_id: uuid, id: uuid, move_out: dateKey.optional() }) },
-  async ({ supabase, orgId, role, query }) => {
-    if (!canManageHousing(role)) return jsonError("Forbidden", 403);
+  { permission: "manage_housing", query: z.object({ org_id: uuid, id: uuid, move_out: dateKey.optional() }) },
+  async ({ supabase, orgId, query }) => {
     const { data: current } = await supabase
       .from("housing_assignments")
       .select("id, move_in, housing_rooms!inner(org_id)")

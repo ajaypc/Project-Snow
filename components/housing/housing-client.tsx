@@ -20,7 +20,8 @@ import {
   type PlannedCharge,
   type SkippedAssignment,
 } from "@/lib/housing-charges";
-import { canManageHousing as roleCanManageHousing, canUpdateMaintenance } from "@/lib/housing-access";
+import { usePermissions } from "@/hooks/use-permissions";
+import { canUpdateMaintenance } from "@/lib/housing-access";
 
 interface Room {
   id: string;
@@ -78,7 +79,8 @@ const EMPTY_ASSIGN = { memberId: "", moveIn: "", moveOut: "", rentAmount: "", re
 
 export function HousingClient() {
   const { orgId, role, orgTimeZone } = useOrg();
-  const canManageHousing = roleCanManageHousing(role);
+  const { can } = usePermissions();
+  const canManageHousing = can("manage_housing");
   const canHandleMaintenance = canUpdateMaintenance(role);
   const [today, setToday] = useState(() => todayInZone(orgTimeZone));
   const [rooms, setRooms] = useState<Room[]>([]);

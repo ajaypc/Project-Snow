@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { can } from "@/lib/permissions";
-import { getMemberRole } from "@/lib/api-org-role";
+import { requirePermission } from "@/lib/api-org-role";
 
 type VoteRow = {
   id: string;
@@ -36,7 +35,7 @@ async function activeRole(userId: string, orgId: string) {
     .eq("user_id", userId)
     .not("status", "in", "(removed,pending_invite)")
     .maybeSingle();
-  return { service, role: (data?.role ?? null) as Awaited<ReturnType<typeof getMemberRole>> };
+  return { service, role: (data?.role ?? null) as string | null };
 }
 
 export async function GET(request: Request) {
@@ -83,10 +82,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid request", issues: parsed.error.issues }, { status: 400 });
     }
     const { orgId, title, options: optionsInput, voterGroup, deadline } = parsed.data;
-    const { service, role } = await activeRole(user.id, orgId);
-    if (!role || !can(role, "manage_org_settings")) {
-      return NextResponse.json({ error: "Only officers can create a vote" }, { status: 403 });
-    }
+    const denied = await requirePermission(supabase, orgId, "manage_org_settings", "Only officers can create a vote");
+    if (denied) return denied;
+    const service = await createServiceClient();
     const raw = Array.isArray(optionsInput) ? optionsInput : String(optionsInput ?? "Yes, No, Abstain").split(",");
     const opts = [...new Set(raw.map((s) => String(s).trim()).filter(Boolean))].slice(0, 20);
     const { data, error } = await service
@@ -116,9 +114,8 @@ export async function POST(request: Request) {
 
   // ── Close (officers) ──
   if (action === "close") {
-    if (!can(role, "manage_org_settings")) {
-      return NextResponse.json({ error: "Only officers can close a vote" }, { status: 403 });
-    }
+    const denied = await requirePermission(supabase, String(vote.org_id), "manage_org_settings", "Only officers can close a vote");
+    if (denied) return denied;
     const { data, error } = await service
       .from("governance_votes")
       .update({ status: "closed" })

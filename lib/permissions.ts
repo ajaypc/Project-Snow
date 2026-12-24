@@ -1,3 +1,9 @@
+/**
+ * Names and labels only. Which role holds which permission lives in the
+ * database (role_permissions, position_permissions), so nothing here decides
+ * access. On the server use requirePermission, requireAnyPermission or loadCan
+ * from lib/api-org-role; in the browser use the usePermissions hook.
+ */
 export type RoleName =
   | "owner"
   | "president"
@@ -122,45 +128,8 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   view_team_dues: "View team dues",
 };
 
-export const NON_DELEGABLE_PERMISSIONS: readonly Permission[] = ["admin", "manage_budget", "manage_payments", "view_payments", "view_team_dues"];
-
-const ROLE_PERMISSIONS: Record<RoleName, readonly Permission[]> = {
-  owner: PERMISSION_KEYS,
-  president: PERMISSION_KEYS,
-  vice_president: ["view_roster", "edit_roster", "view_payments", "manage_payments", "manage_events", "manage_guest_lists", "view_incidents", "manage_incidents", "view_photos", "approve_photos", "view_standards", "manage_standards", "view_documents", "manage_documents", "view_reports", "manage_org_settings", "manage_budget", "manage_housing", "manage_nme", "manage_tryouts", "manage_vendors", "manage_alumni", "manage_philanthropy", "manage_social", "manage_governance", "manage_study_hours", "manage_points", "manage_forms", "manage_tasks", "manage_club", "send_announcements", "scan_tickets", "manage_interchapter"],
-  treasurer: ["view_roster", "view_payments", "manage_payments", "view_documents", "manage_documents", "view_reports", "manage_budget", "manage_housing", "manage_philanthropy", "manage_social", "manage_forms", "manage_tasks", "manage_interchapter", "view_team_dues"],
-  secretary: ["view_roster", "edit_roster", "manage_events", "view_documents", "manage_documents", "view_reports", "manage_tryouts", "manage_philanthropy", "manage_social", "manage_governance", "manage_study_hours", "manage_points", "manage_forms", "manage_tasks", "send_announcements", "scan_tickets", "manage_interchapter"],
-  social_chair: ["view_roster", "manage_events", "manage_guest_lists", "view_photos", "approve_photos", "view_documents", "view_reports", "manage_philanthropy", "manage_social", "manage_points", "manage_tasks", "send_announcements", "scan_tickets", "manage_interchapter"],
-  recruitment_chair: ["view_roster", "view_recruitment", "manage_recruitment", "send_mass_texts", "manage_events", "view_photos", "view_reports", "manage_philanthropy", "manage_social", "manage_points", "manage_tasks", "send_announcements", "scan_tickets", "manage_interchapter"],
-  risk_manager: ["view_roster", "manage_events", "manage_guest_lists", "view_incidents", "manage_incidents", "view_documents", "manage_documents", "view_reports", "manage_philanthropy", "manage_social", "manage_points", "manage_forms", "manage_tasks", "send_announcements", "scan_tickets", "manage_interchapter"],
-  philanthropy_chair: ["view_roster", "manage_events", "view_photos", "view_documents", "manage_documents", "view_reports", "manage_alumni", "manage_philanthropy", "manage_social", "manage_points", "manage_forms", "manage_tasks", "send_announcements", "scan_tickets", "manage_interchapter"],
-  alumni_chair: ["view_roster", "view_documents", "view_reports", "manage_alumni", "manage_philanthropy", "manage_social", "manage_tasks", "manage_interchapter"],
-  nme_chair: ["view_roster", "manage_events", "view_documents", "manage_documents", "view_reports", "manage_nme", "manage_philanthropy", "manage_social", "manage_points", "manage_forms", "manage_tasks", "send_announcements", "scan_tickets", "manage_interchapter"],
-  standards_chair: ["view_roster", "view_incidents", "manage_incidents", "view_standards", "manage_standards", "view_reports", "manage_philanthropy", "manage_social", "manage_tasks", "manage_interchapter"],
-  pr_chair: ["view_roster", "manage_events", "view_photos", "approve_photos", "view_documents", "view_reports", "manage_philanthropy", "manage_social", "manage_points", "manage_tasks", "send_announcements", "scan_tickets", "manage_interchapter"],
-  advisor: ["view_roster", "view_payments", "view_incidents", "manage_incidents", "view_standards", "manage_standards", "view_documents", "view_reports", "manage_org_settings", "view_injuries", "manage_philanthropy", "manage_social", "manage_tasks", "manage_interchapter", "view_team_dues"],
-  general_member: ["view_roster", "view_photos", "view_documents"],
-  alumni: ["view_roster", "view_photos"],
-  parent: [],
-  university_admin: ["view_roster", "view_incidents", "view_standards", "view_reports"],
-  captain: ["view_roster", "edit_roster", "manage_events", "manage_guest_lists", "view_photos", "approve_photos", "view_documents", "manage_documents", "view_reports", "view_injuries", "manage_injuries", "manage_waivers", "manage_tryouts", "manage_travel", "manage_equipment", "manage_philanthropy", "manage_social", "manage_study_hours", "manage_points", "manage_forms", "manage_tasks", "send_announcements", "scan_tickets", "manage_interchapter", "view_team_dues"],
-  co_captain: ["view_roster", "edit_roster", "manage_events", "view_photos", "view_documents", "view_reports", "view_injuries", "manage_tryouts", "manage_travel", "manage_philanthropy", "manage_social", "manage_study_hours", "manage_points", "manage_tasks", "send_announcements", "scan_tickets", "manage_interchapter"],
-  coach: ["view_roster", "edit_roster", "manage_events", "view_reports", "view_injuries", "manage_injuries", "manage_tryouts", "manage_philanthropy", "manage_social", "manage_study_hours", "manage_points", "manage_tasks", "send_announcements", "scan_tickets", "manage_interchapter", "view_team_dues"],
-  travel_coordinator: ["view_roster", "view_reports", "manage_waivers", "manage_travel", "manage_philanthropy", "manage_social", "manage_tasks", "manage_interchapter"],
-  equipment_manager: ["view_roster", "view_reports", "manage_equipment", "manage_philanthropy", "manage_social", "manage_tasks", "manage_interchapter"],
-  safety_officer: ["view_roster", "view_incidents", "manage_incidents", "view_reports", "view_injuries", "manage_injuries", "manage_waivers", "manage_philanthropy", "manage_social", "manage_tasks", "manage_interchapter"],
-  tryout_coordinator: ["view_roster", "view_reports", "manage_tryouts"],
-  player: ["view_roster", "view_photos", "view_documents"],
-  campus_rec_admin: ["view_roster", "view_incidents", "view_reports", "manage_waivers"],
-};
-
-export function can(role: RoleName, permission: Permission): boolean {
-  return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
-}
-
-export function getRolePermissions(role: RoleName): Permission[] {
-  return [...(ROLE_PERMISSIONS[role] ?? [])];
-}
+/** Answers "may this person do X?", from the database (usePermissions or loadCan). */
+export type Can = (permission: Permission) => boolean;
 
 export const GREEK_ROLES: RoleName[] = [
   "owner","president","vice_president","treasurer","secretary",

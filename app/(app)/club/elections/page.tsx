@@ -7,7 +7,7 @@ import { useOrg } from "@/hooks/use-org";
 import {
   Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select, Skeleton, Textarea,
 } from "@/components/ui";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { isClubOrg } from "@/lib/utils";
 import type { MemberProfile } from "@/types";
 
@@ -42,7 +42,8 @@ interface Election {
 }
 
 export default function ClubElectionsPage() {
-  const { orgId, orgType, role } = useOrg();
+  const { orgId, orgType } = useOrg();
+  const { can } = usePermissions();
   const [elections, setElections] = useState<Election[]>([]);
   const [members, setMembers] = useState<MemberProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,8 +70,8 @@ export default function ClubElectionsPage() {
     else setLoading(false);
   }, [orgId, orgType, load]);
 
-  const canManage = can(role, "manage_org_settings");
-  const canAddCandidates = can(role, "edit_roster") || canManage;
+  const canManage = can("manage_org_settings");
+  const canAddCandidates = can("edit_roster") || canManage;
 
   const resolvedPosition =
     form.position === "Other" ? form.positionCustom.trim() : form.position;

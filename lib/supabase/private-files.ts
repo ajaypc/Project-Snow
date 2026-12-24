@@ -13,7 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  *   // Opening
  *   const link = await createPrivateFileLink(supabase, {
  *     bucket: "receipts", stored: row.receipt_url, owner: { orgId: row.org_id },
- *     canView: row.member_id === myMemberId || canViewReimbursementReceipt(role),
+ *     canView: row.member_id === myMemberId || RECEIPT_VIEWERS.some(can),
  *   });
  *   if (!link.ok) return jsonError(link.error, link.status);
  *

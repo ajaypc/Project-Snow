@@ -16,7 +16,7 @@ import {
 } from "@/components/ui";
 import { formatCurrency, formatDate, downloadCsv } from "@/lib/utils";
 import { BUDGET_CATEGORIES, GREEK_TRIP_TYPES } from "@/lib/travel-config";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 
 interface GreekTripDetailProps {
@@ -24,7 +24,8 @@ interface GreekTripDetailProps {
 }
 
 export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
-  const { orgId, role, userId, orgTimeZone } = useOrg();
+  const { orgId, userId, orgTimeZone } = useOrg();
+  const { can } = usePermissions();
   const fileRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("overview");
@@ -43,8 +44,8 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
     day: "1", legType: "transportation", title: "", location: "", startTime: "", endTime: "", notes: "",
   });
 
-  const canManage = can(role, "manage_travel") || can(role, "edit_roster");
-  const canPushCharges = canManage || can(role, "manage_payments");
+  const canManage = can("manage_travel") || can("edit_roster");
+  const canPushCharges = canManage || can("manage_payments");
 
   const load = useCallback(async (oid: string) => {
     setLoading(true);

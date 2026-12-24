@@ -13,7 +13,7 @@ export async function POST(
   const { tripId } = await params;
   const { orgId, label, assignedTo, dueDate, itemId, complete, action } = await request.json();
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });
-  const tripCheck = await tripManagerCheck(supabase, user.id, tripId, orgId);
+  const tripCheck = await tripManagerCheck(supabase, tripId, orgId);
   if (!tripCheck.ok) return NextResponse.json({ error: tripCheck.error }, { status: tripCheck.status });
 
   if (action === "toggle" && itemId) {

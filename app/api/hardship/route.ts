@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
+import { requirePermission } from "@/lib/api-org-role";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
 import { createNotification } from "@/lib/notifications";
 import { buildInstallmentSchedule, clampInstallments } from "@/lib/payment-plan";
@@ -176,10 +176,12 @@ export async function PATCH(request: Request) {
     .eq("org_id", orgId)
     .single();
 
-  const role = String(membership?.role ?? "general_member") as RoleName;
-  if (!can(role, "manage_payments") || !HARDSHIP_REVIEWER_ROLES.includes(role)) {
+  // Narrower than the permission: only these roles review hardship requests.
+  if (!HARDSHIP_REVIEWER_ROLES.includes(String(membership?.role))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  const denied = await requirePermission(supabase, orgId, "manage_payments");
+  if (denied) return denied;
 
   const { data: existing } = await supabase
     .from("hardship_requests")

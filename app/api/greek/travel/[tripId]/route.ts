@@ -91,7 +91,7 @@ export async function PATCH(
 
   const linking = eventId !== undefined || waiverFormId !== undefined;
   // Every change to a trip needs a trip organizer (migration 153 checks the same).
-  const tripCheck = await tripManagerCheck(supabase, user.id, tripId, orgId);
+  const tripCheck = await tripManagerCheck(supabase, tripId, orgId);
   if (!tripCheck.ok) return NextResponse.json({ error: tripCheck.error }, { status: tripCheck.status });
 
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };

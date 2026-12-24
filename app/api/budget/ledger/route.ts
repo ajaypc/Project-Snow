@@ -1,13 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getMemberRole } from "@/lib/api-org-role";
-import { can, type RoleName } from "@/lib/permissions";
+import { requireAnyPermission } from "@/lib/api-org-role";
+import { FINANCE_VIEWERS } from "@/lib/finance-access";
 import { buildFinanceLedger, normalizePaymentsForLedger, PAYMENT_SELECT } from "@/lib/budget-sync";
-
-function canViewBudget(role: RoleName | null): boolean {
-  if (!role) return false;
-  return can(role, "manage_budget") || can(role, "view_payments") || can(role, "manage_payments");
-}
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -17,10 +12,8 @@ export async function GET(request: Request) {
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
-  const role = await getMemberRole(supabase, user.id, orgId);
-  if (!role || !canViewBudget(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, FINANCE_VIEWERS);
+  if (denied) return denied;
 
   const [paymentsRes, campaignsRes, reimbsRes] = await Promise.all([
     supabase.from("payments").select(PAYMENT_SELECT).eq("org_id", orgId),

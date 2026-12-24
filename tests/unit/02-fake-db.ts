@@ -3,12 +3,12 @@
  * It applies filters for real, so a route that forgets one reads the wrong
  * rows here too, and it records which client made each write.
  *
- * It answers has_permission() from the app's role map, which matches
- * role_permissions (checked in tests/unit/03-permissions.test.ts). It does not know about
- * database access rules. Those are proved in
+ * It answers permission lookups from the role grants the database is seeded
+ * with. It does not know about database access rules. Those are proved in
  * supabase/tests/database/02_access_gaps.test.sql.
  */
-import { can, type Permission, type RoleName } from "@/lib/permissions";
+import type { Permission } from "@/lib/permissions";
+import { grantsOf } from "./role-grants";
 
 type Row = Record<string, unknown>;
 
@@ -23,12 +23,14 @@ export interface FakeDb {
   userId: string | null;
   tables: Record<string, Row[]>;
   writes: Write[];
-  /** `table.op` that should fail, e.g. "payment_items.update". */
+  /** Permissions the caller holds through a seat, on top of their role. */
+  seats: Permission[];
+  /** `table.op` that should fail, e.g. "payment_items.update" or "rpc.has_permission". */
   failOn: Set<string>;
 }
 
 export function createFakeDb(): FakeDb {
-  return { userId: "u1", tables: {}, writes: [], failOn: new Set() };
+  return { userId: "u1", tables: {}, writes: [], seats: [], failOn: new Set() };
 }
 
 export function writesTo(db: FakeDb, table: string): Write[] {
@@ -96,17 +98,18 @@ export function fakeClient(db: FakeDb, client: "user" | "service") {
     return query;
   }
 
-  // has_permission(), as migration 101 defines it: the caller's role in
-  // the org, skipping removed, invited and suspended members. Seats are
-  // left out; no 02 test gives anyone a seat.
+  // has_permission() and effective_permissions(), as migration 101 defines
+  // them: the caller's role plus `seats`, skipping removed, invited and
+  // suspended members.
   async function rpc(fn: string, args: { p_org_id?: string; p_permission?: string }) {
-    if (fn !== "has_permission") return { data: null, error: { message: `unknown function ${fn}` } };
-    if (db.failOn.has("rpc.has_permission")) return { data: null, error: { message: "db failure" } };
+    if (db.failOn.has(`rpc.${fn}`)) return { data: null, error: { message: "db failure" } };
     const member = (db.tables.org_members ?? []).find((m) =>
       m.org_id === args.p_org_id && m.user_id === db.userId
       && !["removed", "pending_invite", "suspended"].includes(String(m.status)));
-    const role = member ? (String(member.role) as RoleName) : null;
-    return { data: role ? can(role, args.p_permission as Permission) : false, error: null };
+    const held: string[] = member ? [...grantsOf(String(member.role)), ...db.seats] : [];
+    if (fn === "has_permission") return { data: held.includes(String(args.p_permission)), error: null };
+    if (fn === "effective_permissions") return { data: [...new Set(held)], error: null };
+    return { data: null, error: { message: `unknown function ${fn}` } };
   }
 
   return { from, rpc, auth: { getUser: async () => ({ data: { user: db.userId ? { id: db.userId } : null } }) } };

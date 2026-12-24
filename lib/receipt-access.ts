@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { can, type RoleName } from "@/lib/permissions";
+import type { Permission } from "@/lib/permissions";
 
 /** Extract storage object path from a Supabase public/signed receipts URL. */
 export function receiptStoragePathFromUrl(receiptUrl: string): string | null {
@@ -14,9 +14,8 @@ export function receiptStoragePathFromUrl(receiptUrl: string): string | null {
   }
 }
 
-export function canViewReimbursementReceipt(role: RoleName): boolean {
-  return can(role, "view_payments") || can(role, "manage_budget");
-}
+/** Any of these opens a reimbursement receipt. */
+export const RECEIPT_VIEWERS: readonly Permission[] = ["view_payments", "manage_budget"];
 
 export async function createReceiptSignedUrl(
   supabase: SupabaseClient,

@@ -8,7 +8,7 @@ import { useOrg } from "@/hooks/use-org";
 import {
   Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select, Textarea,
 } from "@/components/ui";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { isClubOrg } from "@/lib/utils";
 
 interface Application {
@@ -23,7 +23,8 @@ interface Application {
 }
 
 export default function ClubMembershipPage() {
-  const { orgId, orgType, role } = useOrg();
+  const { orgId, orgType } = useOrg();
+  const { can } = usePermissions();
   const [apps, setApps] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -43,7 +44,7 @@ export default function ClubMembershipPage() {
     else setLoading(false);
   }, [orgId, orgType, load]);
 
-  const canManage = can(role, "edit_roster");
+  const canManage = can("edit_roster");
 
   async function addApplication() {
     if (!orgId || !form.fullName) return;

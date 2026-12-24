@@ -38,7 +38,7 @@ function SocialPageContent() {
   const [tab, setTab] = useState("albums");
   const [mainTab, setMainTab] = useState<"albums" | "requests" | "compliance" | "permissions">("albums");
   const [deepLinkReady, setDeepLinkReady] = useState(false);
-  const { orgId, role, orgType } = useOrg();
+  const { orgId, orgType } = useOrg();
   const [contentPackOpen, setContentPackOpen] = useState(false);
   const [selectedPhotos, setSelectedPhotos] = useState<string[]>([]);
   const [generatedCaption, setGeneratedCaption] = useState("");
@@ -315,7 +315,7 @@ function SocialPageContent() {
           />
 
           {mainTab === "permissions" && orgId ? (
-            <PhotoPermissionsPanel orgId={orgId} role={role} />
+            <PhotoPermissionsPanel orgId={orgId} />
           ) : mainTab === "compliance" && orgId ? (
             <PrComplianceHistory orgId={orgId} />
           ) : mainTab === "requests" && orgId ? (

@@ -11,7 +11,7 @@ import {
 import { mutate, toastResponseError } from "@/lib/client/mutate";
 import { addDaysToKey, formatInZone } from "@/lib/datetime";
 import { filterActiveMembers } from "@/lib/member-filters";
-import { canManageStudyHours } from "@/lib/travel-access";
+import { usePermissions } from "@/hooks/use-permissions";
 import { canVerifySession, currentWeekStart, type MemberWeekProgress } from "@/lib/study-hours";
 
 interface StudyHourRow {
@@ -36,8 +36,9 @@ interface ProgressResponse {
 }
 
 export default function StudyHoursPage() {
-  const { orgId, userId, role, orgTimeZone } = useOrg();
-  const isOfficer = canManageStudyHours(role);
+  const { orgId, userId, orgTimeZone } = useOrg();
+  const { can } = usePermissions();
+  const isOfficer = can("edit_roster");
   const [rows, setRows] = useState<StudyHourRow[]>([]);
   const [members, setMembers] = useState<Array<{ id: string; full_name: string; user_id?: string | null }>>([]);
   const [open, setOpen] = useState(false);

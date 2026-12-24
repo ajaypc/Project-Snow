@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { requirePermission } from "@/lib/api-org-role";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import { getServiceDb } from "@/lib/finance-api";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
 
@@ -19,13 +19,8 @@ export async function POST(
 
   // Asked of the database, so seats count and the answer matches its rules.
   // has_permission() also skips removed, invited and suspended members.
-  const noTravel = await requirePermission(supabase, orgId, "manage_travel");
-  const denied = noTravel && await requirePermission(supabase, orgId, "manage_payments");
-  if (denied) {
-    return denied.status === 403
-      ? NextResponse.json({ error: "Travel or finance officer access required" }, { status: 403 })
-      : denied;
-  }
+  const denied = await requireAnyPermission(supabase, orgId, ["manage_travel", "manage_payments"], "Travel or finance officer access required");
+  if (denied) return denied;
 
   const { data: trip } = await supabase
     .from("greek_travel_trips")

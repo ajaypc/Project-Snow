@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isTwilioConfigured } from "@/lib/integrations";
 import { sendMassSms, isOrgInQuietHours } from "@/lib/twilio";
-import { requireAnyPermission } from "@/lib/chat-access";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import { getOrgSmsDisplayName } from "@/lib/sms-branding";
 
 export async function POST(request: Request) {

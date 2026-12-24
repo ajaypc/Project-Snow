@@ -10,7 +10,6 @@ import {
   PageHeader, SearchInput, Tabs, Textarea,
 } from "@/components/ui";
 import { downloadCsv } from "@/lib/utils";
-import { can } from "@/lib/permissions";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { MemberProfile } from "@/types";
 import { MemberTable } from "@/components/roster/member-table";
@@ -38,7 +37,7 @@ const PAYMENT_OPTIONS = [
 ];
 
 export default function RosterPage() {
-  const { orgId, orgType, role: myRole, loading: orgLoading } = useOrg();
+  const { orgId, orgType, loading: orgLoading } = useOrg();
   const [members, setMembers] = useState<MemberProfile[]>([]);
   const [invitedMembers, setInvitedMembers] = useState<MemberProfile[]>([]);
   const [rosterTab, setRosterTab] = useState<"roster" | "invited">("roster");
@@ -112,8 +111,8 @@ export default function RosterPage() {
       });
   }, [orgId]);
 
-  const showPayment = can(myRole, "view_payments") || can(myRole, "manage_payments");
   const permissions = usePermissions();
+  const showPayment = permissions.can("view_payments") || permissions.can("manage_payments");
   const canEditRoster = !permissions.loading && permissions.can("edit_roster");
 
   const filtered = members.filter((m) => {

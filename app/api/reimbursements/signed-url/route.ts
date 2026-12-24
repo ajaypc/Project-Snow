@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import {
-  canViewReimbursementReceipt,
   createReceiptSignedUrl,
+  RECEIPT_VIEWERS,
   receiptStoragePathFromUrl,
 } from "@/lib/receipt-access";
-import type { RoleName } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { requireAnyPermission } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
 
   const { data: membership } = await supabase
     .from("org_members")
-    .select("role")
+    .select("id")
     .eq("org_id", orgId)
     .eq("user_id", user.id)
     .neq("status", "removed")
@@ -33,10 +33,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Not a member of this organization" }, { status: 403 });
   }
 
-  const role = String(membership.role ?? "general_member") as RoleName;
-  if (!canViewReimbursementReceipt(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, RECEIPT_VIEWERS);
+  if (denied) return denied;
 
   const { data: reimb, error: reimbErr } = await supabase
     .from("reimbursements")

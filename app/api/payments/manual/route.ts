@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
-import { forbidUnless, getMemberRole } from "@/lib/api-org-role";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -22,8 +22,7 @@ export async function POST(request: Request) {
 
   if (!payment) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
 
-  const role = await getMemberRole(supabase, user.id, String(orgId));
-  const denied = forbidUnless(role, "manage_payments");
+  const denied = await requirePermission(supabase, String(orgId), "manage_payments");
   if (denied) return denied;
 
   const paidAmount = Number(payment.paid_amount) + Number(amount);

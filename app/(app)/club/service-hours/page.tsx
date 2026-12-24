@@ -8,7 +8,7 @@ import {
   ActionMenu, Badge, Button, Card, EmptyState, Input, Modal,
   PageHeader, ProgressBar, Select, Skeleton, Textarea,
 } from "@/components/ui";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { isClubOrg } from "@/lib/utils";
 import type { MemberProfile } from "@/types";
 
@@ -34,7 +34,8 @@ interface HourEntry {
 }
 
 export default function ClubServiceHoursPage() {
-  const { orgId, orgType, role } = useOrg();
+  const { orgId, orgType } = useOrg();
+  const { can } = usePermissions();
   const [entries, setEntries] = useState<HourEntry[]>([]);
   const [members, setMembers] = useState<MemberProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,7 +72,7 @@ export default function ClubServiceHoursPage() {
     else setLoading(false);
   }, [orgId, orgType, load]);
 
-  const canVerify = can(role, "edit_roster");
+  const canVerify = can("edit_roster");
   const total = entries.reduce((s, e) => s + Number(e.hours), 0);
   const verified = entries.filter((e) => e.verified).reduce((s, e) => s + Number(e.hours), 0);
   const goalPct = goal.target_hours > 0 ? Math.min(100, Math.round((verified / Number(goal.target_hours)) * 100)) : 0;

@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { logActivity } from "@/lib/activity";
 import { createClient } from "@/lib/supabase/server";
+import { loadCan, requireAnyPermission, requirePermission } from "@/lib/api-org-role";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
-import { can, type RoleName } from "@/lib/permissions";
+import { FINANCE_VIEWERS } from "@/lib/finance-access";
+import type { Permission, RoleName } from "@/lib/permissions";
 import { createNotification } from "@/lib/notifications";
 import {
   approve,
@@ -24,9 +26,8 @@ async function membershipForOrg(supabase: Awaited<ReturnType<typeof createClient
   return String(data?.role ?? "general_member") as RoleName;
 }
 
-function canReviewReimbursements(role: RoleName): boolean {
-  return can(role, "manage_payments") || can(role, "manage_budget");
-}
+/** Any of these lets someone decide or delete a request. */
+const REIMBURSEMENT_REVIEWERS: readonly Permission[] = ["manage_payments", "manage_budget"];
 
 type Row = Record<string, unknown>;
 
@@ -65,8 +66,8 @@ export async function GET(request: Request) {
   const orgId = searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
-  const role = await membershipForOrg(supabase, user.id, orgId);
-  if (!can(role, "view_payments") && !can(role, "manage_payments") && !can(role, "manage_budget")) {
+  const can = await loadCan(supabase, orgId);
+  if (!FINANCE_VIEWERS.some(can)) {
     const { data: own } = await supabase
       .from("reimbursements")
       .select("*")
@@ -97,10 +98,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "orgId, amount, category, and description required" }, { status: 400 });
   }
 
-  const role = await membershipForOrg(supabase, user.id, orgId);
-  if (!can(role, "view_roster")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requirePermission(supabase, orgId, "view_roster");
+  if (denied) return denied;
 
   const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
 
@@ -218,7 +217,8 @@ export async function PATCH(request: Request) {
       message = action === "resubmit" ? "Sent back for approval" : "Receipt added and sent back for approval";
     }
   } else {
-    if (!canReviewReimbursements(role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const denied = await requireAnyPermission(supabase, orgId, REIMBURSEMENT_REVIEWERS);
+    if (denied) return denied;
 
     if (action === "set_budget_line") {
       if (existing.status === "paid") {
@@ -338,10 +338,8 @@ export async function DELETE(request: Request) {
   const orgId = searchParams.get("org_id");
   if (!id || !orgId) return NextResponse.json({ error: "id and org_id required" }, { status: 400 });
 
-  const role = await membershipForOrg(supabase, user.id, orgId);
-  if (!canReviewReimbursements(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, REIMBURSEMENT_REVIEWERS);
+  if (denied) return denied;
 
   const { data: existing } = await supabase
     .from("reimbursements")

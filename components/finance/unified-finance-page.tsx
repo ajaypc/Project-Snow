@@ -8,6 +8,7 @@ import { FinanceForecastsSection } from "@/components/finance/finance-forecasts-
 import { FinanceSetupWizard } from "@/components/finance/setup-wizard";
 import { BudgetWorkspace } from "@/components/budget/budget-workspace";
 import { canViewFinancePage, isFinanceOfficerRole } from "@/lib/finance-access";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 
 const TABS = [
@@ -27,6 +28,8 @@ export function UnifiedFinancePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { orgId, role, loading: orgLoading } = useOrg();
+  const { can, loading: permissionsLoading } = usePermissions();
+  const canView = canViewFinancePage(can);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [stripeStatus, setStripeStatus] = useState({ connected: false, chargesEnabled: false });
 
@@ -42,11 +45,11 @@ export function UnifiedFinancePage() {
   }, [router, searchParams]);
 
   useEffect(() => {
-    if (orgLoading) return;
-    if (!canViewFinancePage(role)) {
+    if (orgLoading || permissionsLoading) return;
+    if (!canView) {
       router.replace("/dashboard");
     }
-  }, [orgLoading, role, router]);
+  }, [orgLoading, permissionsLoading, canView, router]);
 
   useEffect(() => {
     if (!orgId || !isFinanceOfficerRole(role)) return;
@@ -64,7 +67,7 @@ export function UnifiedFinancePage() {
       });
   }, [orgId, role, tab]);
 
-  if (orgLoading || !orgId || !canViewFinancePage(role)) {
+  if (orgLoading || permissionsLoading || !orgId || !canView) {
     return <p className="p-6 text-sm text-muted-foreground">Loading…</p>;
   }
 

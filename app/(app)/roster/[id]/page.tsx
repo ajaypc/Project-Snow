@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { loadActiveMembershipServer } from "@/lib/active-org-membership-server";
-import { can } from "@/lib/permissions";
+import { loadCan } from "@/lib/api-org-role";
 import {
   Badge, Card, CardHeader
 , ProgressBar,
@@ -31,9 +31,8 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   const viewerMembership = await loadActiveMembershipServer(user.id);
   if (!viewerMembership) redirect("/onboarding");
 
-  const viewerRole = viewerMembership.role;
-  const canSeeSensitive = can(viewerRole, "edit_roster") || can(viewerRole, "view_payments") || can(viewerRole, "manage_payments");
-
+  const can = await loadCan(supabase, viewerMembership.orgId);
+  const canSeeSensitive = can("edit_roster") || can("view_payments") || can("manage_payments");
 
   // Phone, birthday, emergency contacts and notes come from
   // member_private_details: the member themselves and officers only

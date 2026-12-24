@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeSupabase } from "./05-fake-supabase";
-import { getRolePermissions, type RoleName } from "@/lib/permissions";
+import { grantsOf } from "./role-grants";
 
 // Route-level checks for the chat rules. The same rules are tried straight
 // against the database in supabase/tests/database/05_agent_messages_alerts.test.sql.
@@ -16,7 +16,7 @@ vi.mock("@/lib/supabase/server", () => ({
       // The signed-in person's permissions, as effective_permissions works out from their role.
       if (f === "effective_permissions") {
         const m = state.fake!.db.org_members?.find((r) => r.org_id === a.p_org_id && r.user_id === state.user?.id);
-        return Promise.resolve({ data: m ? getRolePermissions(m.role as RoleName) : [], error: null });
+        return Promise.resolve({ data: m ? grantsOf(String(m.role)) : [], error: null });
       }
       return state.fake!.client.rpc(f, a);
     },
