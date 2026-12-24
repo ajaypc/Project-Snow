@@ -5,7 +5,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { canViewDocument } from "@/lib/document-access";
 import { PERMISSION_KEYS, type Permission } from "@/lib/permissions";
 import { createFakeDb, fakeClient, writesTo, type FakeDb } from "./02-fake-db";
@@ -188,6 +188,11 @@ const FIELDS: Record<string, unknown> = {
 const members = (status: string, type: string) =>
   [{ id: "m1", org_id: ORG, user_id: "u1", role: "parent", status, organizations: { type, settings: {} } }];
 
+const loadRoute = (route: string) => import(/* @vite-ignore */ resolve("app/api", route, "route.ts"));
+
+// Loading a route can take seconds on a busy machine; do it before the timed tests.
+beforeAll(async () => { await Promise.all([...new Set(CASES.map(([route]) => route))].map(loadRoute)); }, 60_000);
+
 /** The status, or "past the check" when the route went on and then needed more than the fake has. */
 async function call([route, method, , fields, orgType = "fraternity"]: Case, seats: readonly Permission[], status = "active") {
   db.seats = [...seats];
@@ -198,7 +203,7 @@ async function call([route, method, , fields, orgType = "fraternity"]: Case, sea
     for (const [k, v] of Object.entries(all)) if (typeof v === "string") url.searchParams.set(k, v);
   }
   const request = new Request(url, method === "GET" ? {} : { method, body: JSON.stringify(all) });
-  const handlers = (await import(/* @vite-ignore */ resolve("app/api", route, "route.ts"))) as Record<string, (r: Request, a: unknown) => Promise<Response>>;
+  const handlers = (await loadRoute(route)) as Record<string, (r: Request, a: unknown) => Promise<Response>>;
   expect(handlers[method], `${route} has no ${method}`).toBeTypeOf("function");
   try {
     return await handlers[method](request, { params: Promise.resolve({ id: ID, tripId: ID, formId: ID }) });
