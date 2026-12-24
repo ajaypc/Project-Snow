@@ -7,7 +7,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { loadCan } from "@/lib/api-org-role";
 import { createNotification } from "@/lib/notifications";
 import { TASK_REWARD_REFUSED, TASK_REWARD_SETTERS } from "@/lib/point-access";
-import { resolveAssignees, syncTaskAssignees } from "@/lib/task-assignee";
+import { resolveAssignees, syncTaskAssignees, toAssignee, type ResolvedAssignee } from "@/lib/task-assignee";
 import { notifyTaskAssigneesViaSms } from "@/lib/task-sms";
 
 import { insertTaskRow, updateTaskRow } from "@/lib/tasks-db";
@@ -162,21 +162,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: TASK_REWARD_REFUSED }, { status: 403 });
   }
 
-  let assigneeNames = normalizeAssigneeNames(body);
   const memberIds: string[] = Array.isArray(assigneeMemberIds)
     ? assigneeMemberIds.map(String)
     : [];
 
+  let resolved: ResolvedAssignee[];
   if (memberIds.length > 0) {
     const { data: mems } = await supabase
       .from("member_profiles")
       .select("id, full_name, user_id")
       .eq("org_id", orgId)
       .in("id", memberIds);
-    assigneeNames = (mems ?? []).map((m) => String(m.full_name));
+    resolved = (mems ?? []).map(toAssignee);
+  } else {
+    resolved = await resolveAssignees(supabase, orgId, normalizeAssigneeNames(body));
   }
-
-  let resolved = await resolveAssignees(supabase, orgId, assigneeNames);
 
   // Assigned to a position: its current holder does it (and the task moves
   // when the position changes hands).
@@ -364,11 +364,7 @@ export async function PATCH(request: Request) {
       .eq("org_id", orgId)
       .in("id", assigneeMemberIds);
     resolvedMemberIds = (mems ?? []).map((m) => String(m.id));
-    const resolved = await resolveAssignees(
-      supabase,
-      orgId,
-      (mems ?? []).map((m) => String(m.full_name)),
-    );
+    const resolved = (mems ?? []).map(toAssignee);
     await syncTaskAssignees(supabase, id, resolved);
     if (resolved.length === 0) {
       updates.assigned_to = null;
