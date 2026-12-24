@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
 import { requirePermission } from "@/lib/api-org-role";
 import { createServiceClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import {
   planRentCharges,
   type AssignmentForRent,
@@ -130,12 +131,13 @@ export async function createHousingRentCharges(
     return { ...empty, message: "No room assignments to charge for this period." };
   }
 
-  const { data: existingRows } = await charges
+  const { data: existingRows, error: existingError } = await fetchAllRows(() => charges
     .from("payments")
-    .select("housing_assignment_id, rent_period")
+    .select("id, housing_assignment_id, rent_period")
     .eq("org_id", orgId)
-    .in("housing_assignment_id", assignments.map((a) => a.id));
-  const existing = new Set((existingRows ?? []).map((p) => `${p.housing_assignment_id}|${p.rent_period}`));
+    .in("housing_assignment_id", assignments.map((a) => a.id)));
+  if (existingError) return { ...empty, failed: 1, message: "Couldn't check which rent is already posted" };
+  const existing = new Set(existingRows.map((p) => `${p.housing_assignment_id}|${p.rent_period}`));
 
   const plan = planRentCharges(assignments, term, { defaultDueDay: orgDueDay, existing });
   if (options.preview) {

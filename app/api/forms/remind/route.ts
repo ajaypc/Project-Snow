@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { requireAnyPermission } from "@/lib/api-org-role";
 import { createNotification } from "@/lib/notifications";
 import { FORM_MANAGERS } from "@/lib/travel-access";
@@ -30,21 +31,26 @@ export async function POST(request: Request) {
 
   const formIds = requiredForms.map((f) => f.id);
 
-  const [{ data: members }, { data: responses }] = await Promise.all([
+  const [{ data: members }, { data: responses, error: responsesError }] = await Promise.all([
     supabase
       .from("member_profiles")
       .select("id, user_id, full_name")
       .eq("org_id", orgId)
       .in("membership_status", ["active", "new_member"])
       .not("user_id", "is", null),
-    supabase
+    fetchAllRows(() => supabase
       .from("form_responses")
-      .select("form_id, member_id")
-      .in("form_id", formIds),
+      .select("id, form_id, member_id")
+      .in("form_id", formIds)),
   ]);
+  // Without every response, people who already signed would be reminded.
+  if (responsesError) {
+    console.error("[forms] reminder read failed", responsesError.message);
+    return NextResponse.json({ error: "Could not check who has signed, so nobody was reminded. Try again." }, { status: 500 });
+  }
 
   const submitted = new Set(
-    (responses ?? []).map((r) => `${r.form_id}:${r.member_id}`),
+    responses.map((r) => `${r.form_id}:${r.member_id}`),
   );
 
   const service = await createServiceClient();

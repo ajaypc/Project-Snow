@@ -13,7 +13,7 @@ export async function GET(request: Request) {
 
   const result = await loadHealthScoreForOrg(supabase, orgId, user.id);
   if ("error" in result) {
-    return NextResponse.json({ error: result.error }, { status: 404 });
+    return NextResponse.json({ error: result.error }, { status: result.error === "Org not found" ? 404 : 500 });
   }
 
   return NextResponse.json(result);

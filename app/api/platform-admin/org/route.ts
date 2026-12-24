@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { isPlatformAdminUser } from "@/lib/platform-admin";
 import {
   isMissingPlatformPlanColumn,
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
     service.from("member_profiles").select("id, membership_status").eq("org_id", orgId),
     service.from("events").select("id, title, starts_at, status").eq("org_id", orgId).order("starts_at", { ascending: false }).limit(5),
     service.from("incident_reports").select("id, severity, status, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(5),
-    service.from("payments").select("status, amount, paid_amount").eq("org_id", orgId),
+    fetchAllRows(() => service.from("payments").select("id, status, amount, paid_amount").eq("org_id", orgId)),
     service.from("philanthropy_campaigns").select("title, raised_amount, goal_amount, is_active").eq("org_id", orgId),
   ]);
 

@@ -419,7 +419,7 @@ export default function AttendancePointsPage() {
             <EmptyState icon={<Award size={20} />} title="No activity" description="Check-ins and manual awards appear here." />
           ) : (
             <div className="divide-y divide-border">
-              {entries.map((e) => (
+              {entries.slice(0, 100).map((e) => (
                 <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                   <div>
                     <p className="font-medium">{memberNameById.get(e.member_id) ?? "Member"}</p>

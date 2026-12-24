@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllRows } from "@/lib/supabase/paging";
 
 export async function buildAiOrgContext(supabase: SupabaseClient, orgId: string): Promise<string> {
   const [
@@ -13,7 +14,7 @@ export async function buildAiOrgContext(supabase: SupabaseClient, orgId: string)
     supabase.from("member_profiles").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("membership_status", "active"),
     supabase.from("events").select("title, starts_at, type").eq("org_id", orgId).gte("starts_at", new Date().toISOString()).order("starts_at").limit(5),
     supabase.from("tasks").select("title, status, due_date").eq("org_id", orgId).neq("status", "done").neq("status", "cancelled").order("due_date").limit(5),
-    supabase.from("payments").select("status, amount, paid_amount").eq("org_id", orgId).in("status", ["pending", "partial", "overdue"]),
+    fetchAllRows(() => supabase.from("payments").select("id, status, amount, paid_amount").eq("org_id", orgId).in("status", ["pending", "partial", "overdue"])),
     supabase.from("documents").select("title, category").eq("org_id", orgId).limit(15),
   ]);
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import {
   applyProfileVisibility,
   filterPendingInvites,
@@ -88,10 +89,14 @@ export async function GET(request: Request) {
   }
 
   if (includePayments && members.length > 0) {
-    const { data: payments } = await supabase
+    const { data: payments, error: paymentsError } = await fetchAllRows(() => supabase
       .from("payments")
-      .select("member_id, amount, paid_amount, status, due_date")
-      .eq("org_id", orgId);
+      .select("id, member_id, amount, paid_amount, status, due_date")
+      .eq("org_id", orgId));
+    if (paymentsError) {
+      console.error("[members] dues read failed", paymentsError.message);
+      return NextResponse.json({ error: "Could not load dues. Try again." }, { status: 500 });
+    }
 
     const byMember = new Map<string, {
       amountDue: number;
@@ -100,7 +105,7 @@ export async function GET(request: Request) {
       overdue: boolean;
     }>();
 
-    for (const p of payments ?? []) {
+    for (const p of payments) {
       if (!p.member_id) continue;
       const mid = String(p.member_id);
       const prev = byMember.get(mid) ?? { amountDue: 0, amountPaid: 0, balance: 0, overdue: false };

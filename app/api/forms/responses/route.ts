@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { requireAnyPermission } from "@/lib/api-org-role";
 import { isSportsWaiverType } from "@/lib/sports-waiver-types";
 import { FORM_MANAGERS } from "@/lib/travel-access";
@@ -32,11 +33,12 @@ export async function GET(request: Request) {
 
     if (!form) return NextResponse.json({ error: "Form not found" }, { status: 404 });
 
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllRows(() => supabase
       .from("form_responses")
-      .select("form_id, member_id, responses, signature, submitted_at, member_profiles(full_name, email)")
-      .eq("form_id", formId);
+      .select("id, form_id, member_id, responses, signature, submitted_at, member_profiles(full_name, email)")
+      .eq("form_id", formId));
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    data.sort((a, b) => String(a.submitted_at).localeCompare(String(b.submitted_at)));
 
     if (!exportCsv) {
       return NextResponse.json({ responses: data ?? [] });
@@ -72,7 +74,7 @@ export async function GET(request: Request) {
     });
   }
 
-  const { data, error } = await supabase.from("form_responses").select("form_id").in("form_id", formIds);
+  const { data, error } = await fetchAllRows(() => supabase.from("form_responses").select("id, form_id").in("form_id", formIds));
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   const counts: Record<string, number> = {};

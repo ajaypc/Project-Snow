@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { fetchAllRows, PLATFORM_WIDE } from "@/lib/supabase/paging";
 import { isPlatformAdminUser } from "@/lib/platform-admin";
 import { getStoredFeatureFlags } from "@/lib/platform-feature-flags";
 
@@ -15,10 +16,15 @@ export async function GET() {
     service.from("organizations").select("id", { count: "exact", head: true }),
     service.from("member_profiles").select("id", { count: "exact", head: true }),
     service.from("events").select("id", { count: "exact", head: true }),
-    service.from("donations").select("amount"),
+    fetchAllRows(() => service.from("donations").select("id, amount"), PLATFORM_WIDE),
     service.from("profiles").select("id", { count: "exact", head: true }),
-    service.from("payments").select("amount, status").eq("status", "paid"),
+    fetchAllRows(() => service.from("payments").select("id, amount").eq("status", "paid"), PLATFORM_WIDE),
   ]);
+
+  if (donationsRes.error || paymentsRes.error) {
+    console.error("[platform-admin] totals failed", (donationsRes.error ?? paymentsRes.error)?.message);
+    return NextResponse.json({ error: "Could not load the totals" }, { status: 500 });
+  }
 
   const totalDonations = (donationsRes.data ?? []).reduce(
     (s, d) => s + Number(d.amount ?? 0),

@@ -8,6 +8,9 @@ import { z } from "zod";
  */
 export const PROJECT_MAX_ROWS = 1000;
 
+/** `fetchAllRows` options for totals across every chapter, on the platform admin pages. */
+export const PLATFORM_WIDE = { maxRows: 500_000 };
+
 interface QueryError { message: string; code?: string }
 interface QueryResult<T> { data: T[] | null; error: QueryError | null; count?: number | null }
 type RangeQuery<T> = (from: number, to: number) => PromiseLike<QueryResult<T>>;

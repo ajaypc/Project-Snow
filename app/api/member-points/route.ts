@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { loadCan, requireAnyPermission } from "@/lib/api-org-role";
 import { DEFAULT_ELIGIBILITY_MIN, getEligibilityMin, getPointRules } from "@/lib/attendance-points";
 import { getMemberProfileForUser, POINT_MANAGERS } from "@/lib/point-access";
@@ -14,21 +15,19 @@ export async function GET(request: Request) {
 
   const isOfficer = POINT_MANAGERS.some(await loadCan(supabase, orgId));
 
-  let entriesQuery = supabase
-    .from("member_point_entries")
-    .select("*")
-    .eq("org_id", orgId)
-    .order("created_at", { ascending: false })
-    .limit(isOfficer ? 500 : 200);
-
+  let memberId: string | null = null;
   if (!isOfficer) {
     const profile = await getMemberProfileForUser(supabase, orgId, user.id);
     if (!profile) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    entriesQuery = entriesQuery.eq("member_id", profile.id);
+    memberId = profile.id;
   }
 
   const [entriesRes, rules, eligibilityMin] = await Promise.all([
-    entriesQuery,
+    // Every entry, not the latest few: the page adds them up for the standings.
+    fetchAllRows(() => {
+      const query = supabase.from("member_point_entries").select("*").eq("org_id", orgId);
+      return memberId ? query.eq("member_id", memberId) : query;
+    }),
     getPointRules(supabase, orgId),
     getEligibilityMin(supabase, orgId),
   ]);
@@ -38,7 +37,7 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json({
-    entries: entriesRes.data ?? [],
+    entries: entriesRes.data.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))),
     rules,
     eligibilityMin: eligibilityMin ?? DEFAULT_ELIGIBILITY_MIN,
     isOfficer,

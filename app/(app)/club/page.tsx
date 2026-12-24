@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireOrgProduct } from "@/lib/org-access";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { isDashboardOfficer } from "@/lib/dashboard-roles";
 import { getUniversityById } from "@/lib/university-colors";
 import {
@@ -107,10 +108,10 @@ export default async function ClubDashboardPage() {
 
   const [membersRes, paymentsRes, eventsRes, appsRes, hoursRes, tasksRes] = await Promise.all([
     supabase.from("member_profiles").select("id, membership_status, payment_status").eq("org_id", orgId),
-    supabase.from("payments").select("amount, paid_amount, status").eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("payments").select("id, amount, paid_amount, status").eq("org_id", orgId)),
     supabase.from("events").select("id, title, starts_at, type").eq("org_id", orgId).gte("starts_at", new Date().toISOString()).order("starts_at").limit(5),
     supabase.from("club_membership_applications").select("id, full_name, status, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(6),
-    supabase.from("club_service_hours").select("hours, verified").eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("club_service_hours").select("id, hours, verified").eq("org_id", orgId)),
     supabase.from("tasks").select("id, title, due_date, status").eq("org_id", orgId).neq("status", "done").order("due_date").limit(5),
   ]);
 

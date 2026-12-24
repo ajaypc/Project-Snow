@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireOrgProduct } from "@/lib/org-access";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { isDashboardOfficer } from "@/lib/dashboard-roles";
 import { getUniversityById } from "@/lib/university-colors";
 import { REQUIRED_SPORTS_WAIVER_KEYS, waiverTypeLabel } from "@/lib/sports-waiver-types";
@@ -142,8 +143,8 @@ export default async function SportsPage() {
 
   const [membersRes, paymentsRes, waiversRes, tripsRes, injuriesRes, tryoutsRes, equipmentRes] = await Promise.all([
     supabase.from("member_profiles").select("id, full_name, membership_status, is_injured, payment_status").eq("org_id", orgId),
-    supabase.from("payments").select("amount, paid_amount, status").eq("org_id", orgId),
-    supabase.from("sports_waivers").select("id, status, waiver_type").eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("payments").select("id, amount, paid_amount, status").eq("org_id", orgId)),
+    fetchAllRows(() => supabase.from("sports_waivers").select("id, status, waiver_type").eq("org_id", orgId)),
     supabase.from("sports_travel_trips").select("id, title, destination, departure_date, status").eq("org_id", orgId).gte("departure_date", today).order("departure_date").limit(3),
     supabase.from("sports_injuries").select("id, body_area, severity, is_cleared, member_profiles(full_name)").eq("org_id", orgId).eq("is_cleared", false),
     supabase.from("sports_tryouts").select("id, candidate_name, status, position").eq("org_id", orgId).order("created_at", { ascending: false }).limit(5),

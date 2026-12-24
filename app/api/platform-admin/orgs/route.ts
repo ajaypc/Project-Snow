@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { fetchAllRows, PLATFORM_WIDE } from "@/lib/supabase/paging";
 import { isPlatformAdminUser } from "@/lib/platform-admin";
 
 export async function GET() {
@@ -23,8 +24,8 @@ export async function GET() {
 
   if (orgIds.length > 0) {
     const [membersRes, eventsRes] = await Promise.all([
-      service.from("member_profiles").select("org_id").in("org_id", orgIds),
-      service.from("events").select("org_id").in("org_id", orgIds),
+      fetchAllRows(() => service.from("member_profiles").select("id, org_id").in("org_id", orgIds), PLATFORM_WIDE),
+      fetchAllRows(() => service.from("events").select("id, org_id").in("org_id", orgIds), PLATFORM_WIDE),
     ]);
 
     for (const id of orgIds) {

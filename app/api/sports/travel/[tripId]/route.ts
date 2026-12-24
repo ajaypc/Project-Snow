@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { requirePermission } from "@/lib/api-org-role";
 import { getProductId } from "@/lib/org-product";
 import { getPointsEligibilityMin } from "@/lib/attendance-points";
@@ -43,11 +44,17 @@ export async function GET(
     supabase.from("sports_trip_costs").select("*").eq("trip_id", tripId),
     supabase.from("sports_travel_roster").select("*, member_profiles(id, full_name, membership_status, payment_status, attendance_rate, is_injured)").eq("trip_id", tripId),
     supabase.from("member_profiles").select("id, full_name, membership_status, payment_status, attendance_rate, is_injured").eq("org_id", orgId).eq("membership_status", "active"),
-    supabase.from("sports_waivers").select("member_id, waiver_type, status").eq("org_id", orgId).eq("status", "completed"),
-    supabase.from("member_point_entries").select("member_id, points, entry_type").eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("sports_waivers").select("id, member_id, waiver_type, status").eq("org_id", orgId).eq("status", "completed")),
+    fetchAllRows(() => supabase.from("member_point_entries").select("id, member_id, points, entry_type").eq("org_id", orgId)),
     getPointsEligibilityMin(supabase, orgId),
     supabase.from("payment_items").select("id").eq("org_id", orgId).eq("trip_id", tripId).maybeSingle(),
   ]);
+
+  // Missing points or waivers would mark players as not cleared to travel.
+  if (waiversRes.error || pointsRes.error) {
+    console.error("[travel] eligibility read failed", (waiversRes.error ?? pointsRes.error)?.message);
+    return NextResponse.json({ error: "Could not check who is cleared to travel. Try again." }, { status: 500 });
+  }
 
   const pointsByMember = new Map<string, number>();
   for (const row of pointsRes.data ?? []) {

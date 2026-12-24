@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { requireAnyPermission } from "@/lib/api-org-role";
 import { POINT_MANAGERS } from "@/lib/point-access";
 
@@ -21,22 +22,26 @@ export async function GET(request: Request) {
   const denied = await requireAnyPermission(supabase, orgId, POINT_MANAGERS);
   if (denied) return denied;
 
-  const [{ data: members }, { data: entries }] = await Promise.all([
+  const [{ data: members, error: membersError }, { data: entries, error: entriesError }] = await Promise.all([
     supabase
       .from("member_profiles")
       .select("id, full_name, membership_status")
       .eq("org_id", orgId)
       .in("membership_status", ["active", "new_member", "admin"]),
-    supabase
+    fetchAllRows(() => supabase
       .from("member_point_entries")
-      .select("member_id, points, entry_type, category")
-      .eq("org_id", orgId),
+      .select("id, member_id, points, entry_type, category")
+      .eq("org_id", orgId)),
   ]);
+  if (membersError || entriesError) {
+    console.error("[member-points] export failed", (membersError ?? entriesError)?.message);
+    return NextResponse.json({ error: "Could not load the points. Try again." }, { status: 500 });
+  }
 
   const totals = new Map<string, number>();
   const byCategory = new Map<string, Map<string, number>>();
 
-  for (const e of entries ?? []) {
+  for (const e of entries) {
     const mid = String(e.member_id);
     const pts = Number(e.points ?? 0) * (e.entry_type === "deduction" ? -1 : 1);
     totals.set(mid, (totals.get(mid) ?? 0) + pts);

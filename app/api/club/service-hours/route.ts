@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { loadCan, requirePermission } from "@/lib/api-org-role";
 import { getProductId } from "@/lib/org-product";
 
@@ -28,14 +29,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await fetchAllRows(() => supabase
     .from("club_service_hours")
     .select("*, member_profiles(full_name)")
-    .eq("org_id", orgId)
-    .order("event_date", { ascending: false });
+    .eq("org_id", orgId));
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(data ?? []);
+  // Newest first; entries with no date come first, as before.
+  return NextResponse.json(data.sort((a, b) => String(b.event_date ?? "9999").localeCompare(String(a.event_date ?? "9999"))));
 }
 
 export async function POST(request: Request) {

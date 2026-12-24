@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import type { computeHealthScore } from "@/lib/health-score";
 import { loadHealthScoreForOrg } from "@/lib/health-data";
 import { loadFinanceSnapshot, type FinanceSnapshot } from "@/lib/metrics/finance";
@@ -266,10 +267,10 @@ export async function loadDashboardData(
       .gte("starts_at", nowIso)
       .order("starts_at")
       .limit(5),
-    supabase
+    fetchAllRows(() => supabase
       .from("payments")
       .select("id, member_id, amount, paid_amount, status, due_date, payment_items(title)")
-      .eq("org_id", orgId),
+      .eq("org_id", orgId)),
     supabase
       .from("announcements")
       .select("id, title, body, author_name, created_at, pinned")
@@ -300,16 +301,16 @@ export async function loadDashboardData(
       .order("created_at", { ascending: false })
       .limit(4),
     isGreekOrg(orgType)
-      ? supabase.from("pnm_leads").select("status").eq("org_id", orgId)
+      ? fetchAllRows(() => supabase.from("pnm_leads").select("id, status").eq("org_id", orgId))
       : Promise.resolve({ data: [] }),
     isSportsOrg(orgType)
       ? supabase.from("sports_travel_trips").select("id, title, status").eq("org_id", orgId).limit(3)
       : Promise.resolve({ data: [] }),
     isSportsOrg(orgType)
-      ? supabase
+      ? fetchAllRows(() => supabase
           .from("sports_waivers")
-          .select("status, waiver_type, member_id")
-          .eq("org_id", orgId)
+          .select("id, status, waiver_type, member_id")
+          .eq("org_id", orgId))
       : Promise.resolve({ data: [] }),
     isSportsOrg(orgType)
       ? supabase.from("sports_tryouts").select("id, status").eq("org_id", orgId)
@@ -318,7 +319,7 @@ export async function loadDashboardData(
       ? supabase.from("club_membership_applications").select("id, status").eq("org_id", orgId)
       : Promise.resolve({ data: [] }),
     isClubOrg(orgType)
-      ? supabase.from("club_service_hours").select("hours, verified").eq("org_id", orgId)
+      ? fetchAllRows(() => supabase.from("club_service_hours").select("id, hours, verified").eq("org_id", orgId))
       : Promise.resolve({ data: [] }),
     supabase.rpc("home_trends", { p_org_id: orgId }),
     loadOrgMetrics(supabase, orgId),

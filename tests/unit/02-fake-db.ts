@@ -41,11 +41,17 @@ export function writesTo(db: FakeDb, table: string): Write[] {
 
 let nextId = 0;
 
+/** As in the real project: a longer list is cut here without an error. */
+const MAX_ROWS = 1000;
+
 export function fakeClient(db: FakeDb, client: "user" | "service") {
   function from(table: string) {
     const tests: Array<(row: Row) => boolean> = [];
     let op: "select" | Write["op"] = "select";
     let values: Row | Row[] = {};
+    let sort: { column: string; ascending: boolean } | null = null;
+    let max = MAX_ROWS;
+    let head = false;
 
     // Filters on an embedded table ("housing_rooms.org_id") are left out.
     const where = (column: string, test: (value: unknown) => boolean) => {
@@ -53,7 +59,7 @@ export function fakeClient(db: FakeDb, client: "user" | "service") {
       return query;
     };
 
-    function run(): { data: Row[] | null; error: { message: string; code?: string } | null } {
+    function run(): { data: Row[] | null; error: { message: string; code?: string } | null; count?: number } {
       if (op !== "select") {
         db.writes.push({ client, table, op, values });
       }
@@ -70,8 +76,14 @@ export function fakeClient(db: FakeDb, client: "user" | "service") {
       const matched = rows.filter((row) => tests.every((test) => test(row)));
       if (op === "delete") db.tables[table] = rows.filter((row) => !matched.includes(row));
       if (op === "update") matched.forEach((row) => Object.assign(row, values));
+      if (sort) {
+        const { column, ascending } = sort;
+        const text = (row: Row) => String(row[column] ?? "");
+        matched.sort((a, b) => (text(a) < text(b) ? -1 : text(a) > text(b) ? 1 : 0) * (ascending ? 1 : -1));
+      }
+      const shown = op === "select" ? matched.slice(0, Math.min(max, MAX_ROWS)) : matched;
       // Copies, as a real database gives: a later update must not change them.
-      return { data: matched.map((row) => ({ ...row })), error: null };
+      return { data: head ? null : shown.map((row) => ({ ...row })), error: null, count: matched.length };
     }
 
     const one = async () => {
@@ -85,18 +97,30 @@ export function fakeClient(db: FakeDb, client: "user" | "service") {
     };
 
     const query = {
-      select: () => query,
+      select: (_columns?: string, options?: { count?: string; head?: boolean }) => {
+        if (options?.head) head = true;
+        return query;
+      },
       insert: write("insert"),
       update: write("update"),
       upsert: write("upsert"),
       delete: write("delete"),
       eq: (c: string, v: unknown) => where(c, (x) => x === v),
       neq: (c: string, v: unknown) => where(c, (x) => x !== v),
+      gt: (c: string, v: unknown) => where(c, (x) => String(x) > String(v)),
+      gte: (c: string, v: unknown) => where(c, (x) => x != null && String(x) >= String(v)),
       in: (c: string, v: unknown[]) => where(c, (x) => v.includes(x)),
-      not: (c: string, _in: "in", list: string) => where(c, (x) => !list.replace(/[()]/g, "").split(",").includes(String(x))),
+      is: (c: string, v: null) => where(c, (x) => (x ?? null) === v),
+      not: (c: string, _op: "in" | "is", list: string | null) => where(c, (x) => list === null ? x != null : !list.replace(/[()]/g, "").split(",").includes(String(x))),
       or: () => query,
-      order: () => query,
-      limit: () => query,
+      order: (column: string, options?: { ascending?: boolean }) => {
+        sort ??= { column, ascending: options?.ascending !== false };
+        return query;
+      },
+      limit: (count: number) => {
+        max = count;
+        return query;
+      },
       single: one,
       maybeSingle: one,
       then: (resolve: (r: ReturnType<typeof run>) => unknown) => Promise.resolve(run()).then(resolve),
