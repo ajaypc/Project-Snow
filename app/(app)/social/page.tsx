@@ -16,6 +16,7 @@ import { PrComplianceChecklist } from "@/components/social/pr-compliance-checkli
 import { ActivePhotoPrompts } from "@/components/social/active-photo-prompts";
 import { PrComplianceHistory } from "@/components/social/pr-compliance-history";
 import { useOrg } from "@/hooks/use-org";
+import { usePermissions } from "@/hooks/use-permissions";
 import { orgTerms } from "@/lib/terminology";
 import { PhotoPermissionsPanel } from "@/components/social/photo-permissions-panel";
 import { formatDate } from "@/lib/utils";
@@ -39,6 +40,8 @@ function SocialPageContent() {
   const [mainTab, setMainTab] = useState<"albums" | "requests" | "compliance" | "permissions">("albums");
   const [deepLinkReady, setDeepLinkReady] = useState(false);
   const { orgId, orgType } = useOrg();
+  const { can } = usePermissions();
+  const canApprove = can("approve_photos") || can("manage_events");
   const [contentPackOpen, setContentPackOpen] = useState(false);
   const [selectedPhotos, setSelectedPhotos] = useState<string[]>([]);
   const [generatedCaption, setGeneratedCaption] = useState("");
@@ -389,7 +392,7 @@ function SocialPageContent() {
               action={<Button size="sm" icon={<Upload size={14} />} onClick={() => fileRef.current?.click()}>Upload photos</Button>}
             />
           ) : tab === "pending" ? (
-            <PhotoApprovalGrid photos={pendingPhotos} onApprove={approvePhoto} />
+            <PhotoApprovalGrid photos={pendingPhotos} onApprove={canApprove ? approvePhoto : undefined} />
           ) : (
             <div
               className={`rounded-xl border-2 border-dashed p-3 transition-colors ${dragOver ? "border-greek-500 bg-greek-50/50 dark:bg-greek-950/20" : "border-transparent"}`}
@@ -427,7 +430,7 @@ function SocialPageContent() {
                   </div>
 
                   {/* Actions on hover */}
-                  <div className="absolute inset-0 rounded-lg bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                  {canApprove && <div className="absolute inset-0 rounded-lg bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                     <button
                       onClick={() => approvePhoto(photo.id, "approved")}
                       className="p-2 rounded-full bg-green-500 text-white hover:bg-green-600"
@@ -456,7 +459,7 @@ function SocialPageContent() {
                     >
                       <Flag size={14} />
                     </button>
-                  </div>
+                  </div>}
                 </div>
               ))}
             </div>

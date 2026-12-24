@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Shield } from "lucide-react";
 import toast from "react-hot-toast";
 import { Button, Card } from "@/components/ui";
+import { usePermissions } from "@/hooks/use-permissions";
 import { PR_COMPLIANCE_ITEMS, isPrComplianceCleared, type PrChecklistState } from "@/lib/pr-compliance";
 
 export function PrComplianceChecklist({
@@ -15,6 +16,7 @@ export function PrComplianceChecklist({
   photoIds?: string[];
   onApproved?: () => void;
 }) {
+  const { can } = usePermissions();
   const [checklist, setChecklist] = useState<PrChecklistState>({});
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -47,6 +49,8 @@ export function PrComplianceChecklist({
     toast.success(data.all_cleared ? "PR review approved" : "Review saved");
     if (data.all_cleared) onApproved?.();
   }
+
+  if (!can("manage_social")) return null;
 
   return (
     <Card padding="sm" className="bg-surface-1">

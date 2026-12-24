@@ -215,7 +215,7 @@ export default function GovernancePage() {
         description="Agendas, minutes, expected attendance, and chapter votes"
         action={
           <div className="flex gap-2">
-            <Button size="sm" variant="secondary" icon={<Gavel size={14} />} onClick={() => setVoteOpen(true)}>New vote</Button>
+            <Button size="sm" variant="secondary" icon={<Gavel size={14} />} onClick={() => setVoteOpen(true)} disabled={permLoading || !can("manage_org_settings")}>New vote</Button>
             <Button size="sm" icon={<Plus size={14} />} onClick={() => setMeetingOpen(true)} disabled={permLoading || !(can("manage_governance") || can("manage_org_settings"))}>Schedule meeting</Button>
           </div>
         }
@@ -262,7 +262,7 @@ export default function GovernancePage() {
 
       {tab === "votes" && (
         votes.length === 0 ? (
-          <EmptyState icon={<Gavel size={24} />} title="No active votes" action={<Button size="sm" onClick={() => setVoteOpen(true)}>Create vote</Button>} />
+          <EmptyState icon={<Gavel size={24} />} title="No active votes" action={<Button size="sm" onClick={() => setVoteOpen(true)} disabled={permLoading || !can("manage_org_settings")}>Create vote</Button>} />
         ) : (
           <div className="space-y-3">
             {votes.map((v) => {
