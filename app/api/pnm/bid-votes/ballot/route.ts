@@ -18,7 +18,7 @@ export const POST = orgRoute(
       choice: body.choice,
     });
     if (error) {
-      if (error.code === "23505") return jsonError("You have already voted on this PNM.", 409);
+      if (error.code === "23505") return jsonError("You already voted on this recruit.", 409);
       if (error.code === "42501") return jsonError("This vote is closed, or you are not eligible to vote in it.", 403);
       return jsonError(error.message, 500);
     }

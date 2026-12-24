@@ -38,8 +38,8 @@ export async function buildNmeProgressReport(orgId: string): Promise<ReportRow[]
       Member: String(m.full_name),
       Email: String(m.email),
       Status: String(m.membership_status),
-      "Required modules": requiredTotal,
-      Note: requiredTotal > 0 ? "See NME page for per-module progress" : "No required modules",
+      "Required lessons": requiredTotal,
+      Note: requiredTotal > 0 ? "See the New members page for each lesson" : "No required lessons",
     }));
 }
 

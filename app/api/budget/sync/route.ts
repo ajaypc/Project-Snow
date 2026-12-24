@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       },
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Sync failed";
+    const message = err instanceof Error ? err.message : "Couldn't update the budget. Try again.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

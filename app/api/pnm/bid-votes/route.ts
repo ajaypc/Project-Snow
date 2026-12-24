@@ -128,7 +128,7 @@ export const POST = orgRoute(
     if (!lead) return jsonError("We couldn't find that recruit.", 404);
     const stage = stageOf(lead);
     if (stageRank(stage) >= stageRank("bid_extended")) {
-      return jsonError("This PNM already has a bid or an outcome.", 409);
+      return jsonError("This recruit already has a bid or a final decision.", 409);
     }
 
     const { data, error } = await supabase
@@ -144,7 +144,7 @@ export const POST = orgRoute(
       .select(COLUMNS)
       .single();
     if (error) {
-      if (error.code === "23505") return jsonError("A vote is already open for this PNM.", 409);
+      if (error.code === "23505") return jsonError("A vote is already open for this recruit.", 409);
       if (error.code === "42P01") return jsonError("Bid votes need the latest database update (migration 086).", 503);
       return jsonError(error.message, 500);
     }

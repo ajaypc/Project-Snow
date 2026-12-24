@@ -147,7 +147,7 @@ export function buildMemberTodos(
     todos.push({
       id: "nme",
       kind: "nme",
-      title: left === 1 ? "Finish 1 required NME module" : `Finish ${left} required NME modules`,
+      title: left === 1 ? "Finish 1 required new member lesson" : `Finish ${left} required new member lessons`,
       detail: `${input.nme.done} of ${input.nme.total} done`,
       href: "/nme",
       urgency: "normal",

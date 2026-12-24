@@ -72,11 +72,11 @@ export default function PublicFormPage() {
     });
     setSubmitting(false);
     if (!res.ok) {
-      toast.error((await res.json().catch(() => ({}))).error ?? "Submit failed");
+      toast.error((await res.json().catch(() => ({}))).error ?? "Couldn't send the form. Try again.");
       return;
     }
     setSubmitted(true);
-    toast.success("Form submitted — thank you!");
+    toast.success("Form sent. Thank you!");
   }
 
   if (loading) {

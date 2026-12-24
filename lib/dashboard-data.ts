@@ -188,7 +188,7 @@ function buildSetupSteps(
     {
       id: "roster",
       label: "Build your roster",
-      description: members.length < 2 ? "Invite members to join your org" : "Roster has members",
+      description: members.length < 2 ? "Invite your members" : "Roster has members",
       href: "/roster",
       done: members.length >= 2,
     },
