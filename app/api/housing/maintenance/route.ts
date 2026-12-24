@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, orgRoute, uuid } from "@/lib/api/org-route";
+import { loadCan } from "@/lib/api-org-role";
 import { createNotification, notify } from "@/lib/notifications";
 import { canMoveMaintenance, isActiveOn, isSafePhotoUrl, MAINTENANCE_STATUS_LABEL } from "@/lib/housing-charges";
 import { canUpdateMaintenance } from "@/lib/housing-access";
@@ -23,7 +24,7 @@ export const POST = orgRoute(
     if (!isSafePhotoUrl(photoUrl)) return jsonError("The photo link must start with https://", 400);
 
     // Members file for a room they live in (or the common areas); officers for any room.
-    if (body.roomId && !canUpdateMaintenance(role)) {
+    if (body.roomId && !canUpdateMaintenance(role, await loadCan(supabase, orgId))) {
       const today = todayInZone(await loadOrgTimeZone(supabase, orgId));
       const { data: stays } = await supabase
         .from("housing_assignments")
@@ -77,7 +78,7 @@ export const PATCH = orgRoute(
     }),
   },
   async ({ supabase, orgId, role, body }) => {
-    if (!canUpdateMaintenance(role)) return jsonError("Only officers can update maintenance requests.", 403);
+    if (!canUpdateMaintenance(role, await loadCan(supabase, orgId))) return jsonError("Only officers can update maintenance requests.", 403);
     const { data: row } = await supabase
       .from("maintenance_requests")
       .select("id, org_id, status, submitted_by, description")

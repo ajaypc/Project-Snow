@@ -81,7 +81,9 @@ export function HousingClient() {
   const { orgId, role, orgTimeZone } = useOrg();
   const { can } = usePermissions();
   const canManageHousing = can("manage_housing");
-  const canHandleMaintenance = canUpdateMaintenance(role);
+  // The schedule is a chapter setting, so saving it takes both.
+  const canSetRentSchedule = canManageHousing && can("manage_org_settings");
+  const canHandleMaintenance = canUpdateMaintenance(role, can);
   const [today, setToday] = useState(() => todayInZone(orgTimeZone));
   const [rooms, setRooms] = useState<Room[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
@@ -385,7 +387,7 @@ export function HousingClient() {
         <StatCard title="Open maintenance" value={openMaintenance} deltaType={openMaintenance > 0 ? "down" : "neutral"} icon={<Hammer size={18} />} />
       </div>
 
-      {canManageHousing && (
+      {canSetRentSchedule && (
         <Card padding="sm">
           <CardHeader title="Recurring rent" description="Post each month's rent automatically on the due day (chapter time zone)" />
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-4">

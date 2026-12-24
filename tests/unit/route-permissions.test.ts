@@ -102,6 +102,8 @@ const CASES: Case[] = [
   ["housing/contacts", "POST", ["manage_housing"]],
   ["housing/contacts", "PATCH", ["manage_housing"]],
   ["housing/contacts", "DELETE", ["manage_housing"]],
+  ["housing/rooms", "POST", ["manage_housing"], { roomNumber: "1" }],
+  ["housing/rooms", "DELETE", ["manage_housing"]],
   ["housing/rent-charges", "POST", ["manage_housing"]],
   ["incidents/export", "GET", ["manage_incidents"]],
   ["injuries", "POST", ["view_injuries", "manage_injuries"]],
@@ -213,7 +215,7 @@ beforeEach(() => {
   db = createFakeDb();
   const row = { id: ID, org_id: ORG, title: "Title", name: "Name", status: "submitted", submitted_by: "someone-else" };
   for (const table of ["events", "documents", "forms", "governance_votes", "greek_travel_trips", "sports_travel_trips", "pnm_leads",
-    "sports_injuries", "scheduled_messages", "tasks", "reimbursements", "payments", "budgets", "member_profiles"]) db.tables[table] = [{ ...row }];
+    "sports_injuries", "scheduled_messages", "tasks", "reimbursements", "payments", "budgets", "member_profiles", "housing_rooms"]) db.tables[table] = [{ ...row }];
   db.tables.organizations = [{ id: ORG, type: "fraternity", name: "Alpha", settings: {} }];
 });
 
@@ -340,6 +342,15 @@ describe("what a seat adds to an answer", () => {
     expect((await POST(new Request("https://t.test/api", { method: "POST", body }))).status).toBe(201);
     const told = writesTo(db, "notifications").flatMap((w) => [w.values].flat()).map((n) => n.user_id);
     expect(told).toEqual(["u2"]);
+  });
+
+  it("a maintenance request can be moved by an officer, or by a seat that manages housing", async () => {
+    const move = { status: "in_progress" };
+    db.tables.maintenance_requests = [{ id: ID, org_id: ORG, status: "open", description: "Leak" }];
+    expect((await ask("housing/maintenance", "PATCH", ["manage_housing"], move)).status).toBe(200);
+    expect((await ask("housing/maintenance", "PATCH", ["view_roster"], move)).status).toBe(403);
+    db.tables.maintenance_requests = [{ id: ID, org_id: ORG, status: "open", description: "Leak" }];
+    expect(statusOf(await call(["housing/maintenance", "PATCH", [], move], ["manage_housing"], "suspended"))).toBe(403);
   });
 
   it("hardship requests need both manage_payments and a reviewer role", async () => {

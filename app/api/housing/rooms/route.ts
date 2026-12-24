@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/api-org-role";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -11,6 +12,9 @@ export async function POST(request: Request) {
   if (!orgId || !roomNumber) {
     return NextResponse.json({ error: "orgId and roomNumber required" }, { status: 400 });
   }
+
+  const denied = await requirePermission(supabase, orgId, "manage_housing");
+  if (denied) return denied;
 
   const { data, error } = await supabase
     .from("housing_rooms")
@@ -37,6 +41,11 @@ export async function DELETE(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
+
+  const { data: room } = await supabase.from("housing_rooms").select("org_id").eq("id", id).maybeSingle();
+  if (!room) return NextResponse.json({ error: "Room not found" }, { status: 404 });
+  const denied = await requirePermission(supabase, String(room.org_id), "manage_housing");
+  if (denied) return denied;
 
   const { error } = await supabase.from("housing_rooms").delete().eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

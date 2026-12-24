@@ -1,4 +1,6 @@
-/** Same list as the database's `is_org_officer` (RLS for housing writes and payments). */
+import type { Can } from "@/lib/permissions";
+
+/** Same list as the database's `is_org_officer`. */
 export const OFFICER_ROLES: readonly string[] = [
   "owner", "president", "vice_president", "treasurer", "secretary",
   "social_chair", "recruitment_chair", "risk_manager",
@@ -8,7 +10,7 @@ export const OFFICER_ROLES: readonly string[] = [
   "equipment_manager", "safety_officer",
 ];
 
-/** Maintenance status: any officer (the house manager is usually one). */
-export function canUpdateMaintenance(role: string): boolean {
-  return OFFICER_ROLES.includes(role);
+/** Maintenance requests: any officer, or whoever manages housing (migration 221). */
+export function canUpdateMaintenance(role: string, can: Can): boolean {
+  return OFFICER_ROLES.includes(role) || can("manage_housing");
 }
