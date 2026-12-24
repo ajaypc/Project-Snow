@@ -1,3 +1,4 @@
+import { loadCan } from "@/lib/api-org-role";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -20,6 +21,7 @@ export default async function TournamentsPage() {
   const membership = await loadActiveMembershipServer(user.id);
   if (!membership) redirect("/onboarding");
 
+  const canAdd = (await loadCan(supabase, membership.orgId))("manage_events");
   const { data: events } = await supabase
     .from("events")
     .select("*")
@@ -37,11 +39,11 @@ export default async function TournamentsPage() {
       <PageHeader
         title="Games & tournaments"
         description="Schedule, results and brackets"
-        action={
+        action={canAdd && (
           <Link href="/events/new">
             <Button size="sm" icon={<Plus size={14} />}>Add a game</Button>
           </Link>
-        }
+        )}
       />
 
       <div className="grid grid-cols-3 gap-3">
@@ -54,12 +56,12 @@ export default async function TournamentsPage() {
         <EmptyState
           icon={<Trophy size={24} />}
           title="No games or tournaments scheduled"
-          description="Add your next game or tournament and it shows here."
-          action={
+          description="Your next game or tournament shows here."
+          action={canAdd && (
             <Link href="/events/new">
-              <Button size="sm" icon={<Plus size={14} />}>Add event</Button>
+              <Button size="sm" icon={<Plus size={14} />}>Add a game</Button>
             </Link>
-          }
+          )}
         />
       ) : (
         <div className="ds-page-stack">

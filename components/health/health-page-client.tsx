@@ -26,15 +26,15 @@ interface HealthPageClientProps {
 }
 
 const labels: Record<HealthMetricKey, string> = {
-  duesCollection: "Dues collection",
-  recruitmentConversion: "Recruitment / tryout conversion",
-  eventAttendance: "Event attendance",
-  memberRetention: "Member retention",
-  officerTaskCompletion: "Officer task completion",
-  budgetHealth: "Budget health",
-  complianceForms: "Forms compliance",
-  reimbursementHealth: "Reimbursement processing",
-  waiverCompletion: "Waiver completion (sports)",
+  duesCollection: "Dues collected",
+  recruitmentConversion: "Recruits who join",
+  eventAttendance: "People who come to events",
+  memberRetention: "Members who stay",
+  officerTaskCompletion: "Officer tasks done",
+  budgetHealth: "Staying on budget",
+  complianceForms: "Forms signed",
+  reimbursementHealth: "Reimbursements handled",
+  waiverCompletion: "Waivers signed",
 };
 
 export function HealthPageClient({ orgId, initial }: HealthPageClientProps) {

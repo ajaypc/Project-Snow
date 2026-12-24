@@ -13,6 +13,7 @@ import {
   Modal, PageHeader, Tabs, Textarea,
 } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 import { SocialCalendarGrid } from "@/components/social/social-calendar-grid";
 
@@ -54,6 +55,8 @@ const CAPTION_TEMPLATES = [
 
 export default function SocialCalendarPage() {
   const { orgId } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("manage_events") || can("edit_roster");
   const searchParams = useSearchParams();
   const [posts, setPosts] = useState<CalendarPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -210,10 +213,10 @@ export default function SocialCalendarPage() {
             )}
           </div>
           <div className="flex gap-1 flex-shrink-0">
-            {post.status === "draft" && (
+            {canEdit && post.status === "draft" && (
               <Button size="sm" variant="secondary" icon={<Clock size={12} />} onClick={() => updateStatus(post.id, "scheduled")}>Schedule</Button>
             )}
-            {post.status === "scheduled" && (
+            {canEdit && post.status === "scheduled" && (
               <Button size="sm" icon={<CheckCircle size={12} />} onClick={() => updateStatus(post.id, "posted")}>Posted</Button>
             )}
           </div>
@@ -227,7 +230,7 @@ export default function SocialCalendarPage() {
       <PageHeader
         title="Social calendar"
         description="Plan and write posts, and see when each one goes out"
-        action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>}
+        action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>}
       />
 
       <div className="grid grid-cols-3 gap-3">
@@ -280,16 +283,16 @@ export default function SocialCalendarPage() {
         <SocialCalendarGrid
           posts={posts.filter((p) => p.scheduled_date)}
           onReschedule={reschedulePost}
-          onDayClick={(dateStr) => {
+          onDayClick={canEdit ? (dateStr) => {
             setForm((f) => ({ ...f, scheduledDate: dateStr }));
             setCreateOpen(true);
-          }}
+          } : undefined}
         />
       ) : view === "week" && tab === "calendar" ? (
         loading ? (
           <div className="space-y-2">{[1, 2, 3].map((i) => <Card key={i} className="h-16 animate-pulse bg-surface-2 border-0">&nbsp;</Card>)}</div>
         ) : weekPosts.length === 0 ? (
-          <EmptyState icon={<Calendar size={24} />} title="No posts this week" action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>} />
+          <EmptyState icon={<Calendar size={24} />} title="No posts this week" action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>} />
         ) : (
           <div className="space-y-2">{weekPosts.map(renderPostRow)}</div>
         )
@@ -297,7 +300,7 @@ export default function SocialCalendarPage() {
         loading ? (
           <div className="space-y-2">{[1, 2, 3].map((i) => <Card key={i} className="h-16 animate-pulse bg-surface-2 border-0">&nbsp;</Card>)}</div>
         ) : listPosts.length === 0 ? (
-          <EmptyState icon={<List size={24} />} title="No scheduled posts" action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>} />
+          <EmptyState icon={<List size={24} />} title="No scheduled posts" action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>} />
         ) : (
           <div className="space-y-2">{listPosts.map(renderPostRow)}</div>
         )
@@ -311,7 +314,7 @@ export default function SocialCalendarPage() {
                   <p className="text-xs text-muted-foreground mt-1 line-clamp-3">{tpl.text}</p>
                 </div>
               </div>
-              <Button
+              {canEdit && <Button
                 variant="secondary"
                 size="sm"
                 className="mt-3 w-full"
@@ -321,7 +324,7 @@ export default function SocialCalendarPage() {
                 }}
               >
                 Use template
-              </Button>
+              </Button>}
             </Card>
           ))}
         </div>
@@ -331,7 +334,7 @@ export default function SocialCalendarPage() {
         <EmptyState
           icon={<Instagram size={24} />}
           title={tab === "calendar" ? "No scheduled posts" : tab === "drafts" ? "No drafts" : "No posts yet"}
-          action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>}
+          action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>}
         />
       ) : (
         <div className="space-y-2">

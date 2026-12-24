@@ -99,6 +99,7 @@ const TEMPLATE_FORMS: Array<{ title: string; type: string; fields: FormField[] }
 export default function FormsPage() {
   const { orgId, orgTimeZone } = useOrg();
   const { can } = usePermissions();
+  const canBuild = can("manage_forms");
   const isOfficer = can("manage_org_settings") || can("manage_documents");
   const [signersFormId, setSignersFormId] = useState<string | null>(null);
   const [signerCounts, setSignerCounts] = useState<Record<string, { signed: number; notSigned: number; overdue: boolean }>>({});
@@ -322,12 +323,12 @@ export default function FormsPage() {
                 Remind who&apos;s missing
               </Button>
             )}
-            <Button size="sm" variant="secondary" icon={<ScanLine size={14} />} onClick={() => setTab("scan")}>
+            {canBuild && <Button size="sm" variant="secondary" icon={<ScanLine size={14} />} onClick={() => setTab("scan")}>
               Scan with AI
-            </Button>
-            <Button size="sm" icon={<Plus size={14} />} onClick={() => { setEditingFormId(null); setFields([]); setCreateOpen(true); }}>
+            </Button>}
+            {canBuild && <Button size="sm" icon={<Plus size={14} />} onClick={() => { setEditingFormId(null); setFields([]); setCreateOpen(true); }}>
               New form
-            </Button>
+            </Button>}
           </div>
         }
       />
@@ -358,7 +359,7 @@ export default function FormsPage() {
             icon={<ClipboardList size={24} />}
             title="No forms yet"
             description="Make your own or start from a template."
-            action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New form</Button>}
+            action={canBuild && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New form</Button>}
           />
         ) : (
           <div className="space-y-2">
@@ -480,7 +481,7 @@ export default function FormsPage() {
                       {template.fields.length > 3 && <span className="text-[10px] text-muted-foreground">+{template.fields.length - 3} more</span>}
                     </div>
                   </div>
-                  <Button size="sm" onClick={() => createFromTemplate(template)}>Use</Button>
+                  {canBuild && <Button size="sm" onClick={() => createFromTemplate(template)}>Use</Button>}
                 </div>
               </Card>
             ))}

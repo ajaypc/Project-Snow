@@ -195,7 +195,7 @@ function buildSetupSteps(
     {
       id: "events",
       label: "Schedule an event",
-      description: "Create your first chapter or team event",
+      description: "Put the first one on the calendar",
       href: "/events/new",
       done: allEventsCount > 0,
     },
@@ -209,14 +209,14 @@ function buildSetupSteps(
     {
       id: "comms",
       label: "Post an announcement",
-      description: "Keep everyone in the loop from Comms",
+      description: "Tell members something",
       href: "/comms",
       done: announcements.length > 0,
     },
     {
       id: "budget",
       label: "Create a budget",
-      description: "Track spending against your chapter plan",
+      description: "Plan what you will spend",
       href: "/finance",
       done: hasBudget,
     },

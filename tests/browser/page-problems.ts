@@ -45,14 +45,14 @@ async function settled(page: Page, busy: Set<unknown>): Promise<boolean> {
  * A page with problems is opened again, and only what is wrong both times
  * counts, so a slow moment on a busy computer doesn't fail the test.
  */
-export async function visit(page: Page, path: string): Promise<Visit> {
-  const first = await open(page, path);
+export async function visit(page: Page, path: string, alsoCheck?: () => Promise<string[]>): Promise<Visit> {
+  const first = await open(page, path, alsoCheck);
   if (first.problems.length === 0) return first;
-  const second = await open(page, path);
+  const second = await open(page, path, alsoCheck);
   return { ...second, problems: second.problems.filter((problem) => first.problems.includes(problem)) };
 }
 
-async function open(page: Page, path: string): Promise<Visit> {
+async function open(page: Page, path: string, alsoCheck?: () => Promise<string[]>): Promise<Visit> {
   const problems: string[] = [];
   const onCrash = (error: Error) => problems.push(`script error: ${error.message.split("\n")[0]}`);
   const onResponse = (res: Response) => {
@@ -82,6 +82,7 @@ async function open(page: Page, path: string): Promise<Visit> {
     if (/This page didn't load/.test(text)) problems.push("crashed");
     if (!done) problems.push(`still loading after ${LONGEST_WAIT / 1000} seconds`);
     problems.push(...textProblems(text));
+    if (alsoCheck) problems.push(...(await alsoCheck()));
   } catch (error) {
     problems.push(`didn't open: ${(error as Error).message.split("\n")[0]}`);
   } finally {

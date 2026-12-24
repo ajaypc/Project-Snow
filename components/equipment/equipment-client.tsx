@@ -8,6 +8,7 @@ import {
   Badge, Button, Card, CardHeader, EmptyState, Input, Modal,
   PageHeader, Select, StatCard,
 } from "@/components/ui";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 
 interface EquipmentItem {
@@ -30,6 +31,8 @@ interface Assignment {
 
 export function EquipmentClient() {
   const { orgId } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("manage_equipment") || can("admin");
   const [equipment, setEquipment] = useState<EquipmentItem[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [members, setMembers] = useState<Array<{ id: string; full_name: string }>>([]);
@@ -181,11 +184,11 @@ export function EquipmentClient() {
         description="What the team owns and who has it"
         action={
           <div className="flex gap-2 flex-wrap">
-            <Button size="sm" variant="secondary" onClick={() => { setBulkOpen(true); setSelectedMemberIds([]); }} icon={<Users size={14} />}>
+            {canEdit && <Button size="sm" variant="secondary" onClick={() => { setBulkOpen(true); setSelectedMemberIds([]); }} icon={<Users size={14} />}>
               Give to several
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => setIssueOpen(true)}>Give to one</Button>
-            <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add item</Button>
+            </Button>}
+            {canEdit && <Button size="sm" variant="secondary" onClick={() => setIssueOpen(true)}>Give to one</Button>}
+            {canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add item</Button>}
           </div>
         }
       />
@@ -197,7 +200,7 @@ export function EquipmentClient() {
       </div>
 
       {equipment.length === 0 ? (
-        <EmptyState icon={<Package size={24} />} title="No equipment" action={<Button size="sm" onClick={() => setAddOpen(true)}>Add item</Button>} />
+        <EmptyState icon={<Package size={24} />} title="No equipment" action={canEdit && <Button size="sm" onClick={() => setAddOpen(true)}>Add item</Button>} />
       ) : (
         <Card>
           <CardHeader title="Inventory" />
@@ -212,10 +215,10 @@ export function EquipmentClient() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge label={`${item.quantity_available}/${item.quantity_total} free`} color={item.quantity_available === 0 ? "red" : "green"} />
-                  {issuedCount > 0 && (
+                  {canEdit && issuedCount > 0 && (
                     <Button size="sm" variant="secondary" onClick={() => returnAllForItem(item.id)}>Return all</Button>
                   )}
-                  <Button
+                  {canEdit && <Button
                     size="sm"
                     variant="secondary"
                     disabled={item.quantity_available === 0}
@@ -226,7 +229,7 @@ export function EquipmentClient() {
                     }}
                   >
                     Give to
-                  </Button>
+                  </Button>}
                 </div>
               </div>
             );
@@ -248,7 +251,7 @@ export function EquipmentClient() {
                     {a.condition && a.condition !== "good" ? ` · ${a.condition}` : ""}
                   </p>
                 </div>
-                <Button size="sm" variant="secondary" onClick={() => openReturn(a.id)}>Return</Button>
+                {canEdit && <Button size="sm" variant="secondary" onClick={() => openReturn(a.id)}>Return</Button>}
               </div>
             ))}
           </div>

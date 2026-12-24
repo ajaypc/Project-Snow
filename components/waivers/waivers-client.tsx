@@ -70,6 +70,9 @@ export function WaiversClient() {
     (type) => !myWaivers.find((w) => w.waiver_type === type && w.status === "completed"),
   );
 
+  const toSign = myMissing.filter((type) => formByType.has(type));
+  const notReady = myMissing.filter((type) => !formByType.has(type));
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -89,28 +92,23 @@ export function WaiversClient() {
       {myMemberId && myMissing.length > 0 && (
         <Card className="border-amber-200 bg-amber-50/50">
           <CardHeader title="Waivers you need to sign" icon={<AlertTriangle size={16} />} />
-          <p className="text-sm text-muted-foreground mb-3">
-            Open each one, read it and type your name to sign.
-          </p>
+          {toSign.length > 0 && (
+            <p className="text-sm text-muted-foreground mb-3">Open each one, read it and type your name to sign.</p>
+          )}
           <div className="flex flex-col gap-2">
-            {myMissing.map((key) => {
-              const form = formByType.get(key);
-              const label = waiverTypeLabel(key);
-              if (!form) {
-                return (
-                  <div key={key} className="text-sm text-amber-800">
-                    {label}: there&apos;s no form to sign yet. Ask an officer to add it.
-                  </div>
-                );
-              }
-              return (
-                <Link key={key} href={`/forms/${form.id}/fill`}>
-                  <Button size="sm" className="w-full sm:w-auto justify-start" icon={<FileText size={14} />}>
-                    Complete: {form.title || label}
-                  </Button>
-                </Link>
-              );
-            })}
+            {toSign.map((key) => (
+              <Link key={key} href={`/forms/${formByType.get(key)!.id}/fill`}>
+                <Button size="sm" className="w-full sm:w-auto justify-start" icon={<FileText size={14} />}>
+                  Sign: {formByType.get(key)!.title || waiverTypeLabel(key)}
+                </Button>
+              </Link>
+            ))}
+            {notReady.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Not ready to sign yet: {notReady.map(waiverTypeLabel).join(", ")}.{" "}
+                {canManageForms ? "Add a form for each one in Forms." : "Your officers still have to add these."}
+              </p>
+            )}
           </div>
         </Card>
       )}

@@ -26,11 +26,11 @@ export function StripeDestinationBanner({
   return (
     <Alert
       type="warning"
-      title="Members cannot pay by card yet"
+      title={canManage ? "Members can't pay by card yet" : "You can't pay by card yet"}
       description={
         canManage
           ? "Connect a Stripe account to take card payments. Until then, log cash and checks by hand."
-          : "Your treasurer has not turned on card payments yet. Pay them directly and they will log it."
+          : "Your treasurer hasn't turned on card payments. Pay them directly and they'll log it."
       }
       action={
         canManage ? (

@@ -47,33 +47,7 @@ export default async function YearbookPage() {
 
   const albumByEvent = new Map(albums.filter((a) => a.event_id).map((a) => [String(a.event_id), a]));
 
-  const exportData: YearbookExportData = {
-    orgName,
-    generatedAt: new Date().toISOString(),
-    eventCount: events.length,
-    photoCount: photos.length,
-    events: events.map((e) => ({
-      id: String(e.id),
-      title: String(e.title),
-      type: String(e.type),
-      startsAt: String(e.starts_at),
-      hasAlbum: albumByEvent.has(String(e.id)),
-    })),
-    photos: photos.map((p) => ({
-      id: String(p.id),
-      url: String(p.url),
-      caption: p.caption ? String(p.caption) : null,
-      createdAt: String(p.created_at),
-    })),
-    sections: customSections.map((s) => ({
-      id: String(s.id),
-      sectionType: String(s.section_type),
-      title: String(s.title),
-      body: s.body ? String(s.body) : null,
-      personName: s.person_name ? String(s.person_name) : null,
-      imageUrl: s.image_url ? String(s.image_url) : null,
-    })),
-  };
+  const empty = events.length === 0 && photos.length === 0 && customSections.length === 0;
 
   return (
     <div className="space-y-6">
@@ -82,10 +56,8 @@ export default async function YearbookPage() {
         description={`${orgName}: this semester's events and photos`}
         action={
           <div className="flex items-center gap-2">
-            <YearbookExportButton data={exportData} orgId={orgId} />
-            <YearbookPrintTrigger
-              disabled={events.length === 0 && photos.length === 0 && customSections.length === 0}
-            />
+            <YearbookExportButton orgId={orgId} disabled={empty} />
+            <YearbookPrintTrigger disabled={empty} />
             <Link href="/social" className="text-sm text-greek-600 hover:underline flex items-center gap-1">
               <Camera size={14} /> Manage photos
             </Link>

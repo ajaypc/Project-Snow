@@ -156,7 +156,7 @@ function greekFeatureSections(
   const soc = pick(social);
   if (soc.length) sections.push({ id: "social", title: "Social & media", items: soc });
   const ch = pick(chapter);
-  if (ch.length) sections.push({ id: "chapter-ops", title: "Chapter operations", items: ch });
+  if (ch.length) sections.push({ id: "chapter-ops", title: "Chapter life", items: ch });
   return sections;
 }
 
@@ -217,8 +217,8 @@ export function buildSidebarNavigation(
 
   if (overview.length) sections.push({ id: "overview", title: "Overview", items: overview });
   if (peopleMoney.length) sections.push({ id: "people", title: "People & finance", items: peopleMoney });
-  if (work.length) sections.push({ id: "work", title: "Chapter work", items: work });
-  if (comms.length) sections.push({ id: "comms", title: "Communications", items: comms });
+  if (work.length) sections.push({ id: "work", title: "Day to day", items: work });
+  if (comms.length) sections.push({ id: "comms", title: "News & messages", items: comms });
 
   const featureItems = feature.map((i) => ({ href: i.href, label: i.label }));
 
@@ -229,7 +229,7 @@ export function buildSidebarNavigation(
   } else if (product === "club") {
     const home = featureItems.find((i) => i.href === "/club");
     if (home && sections[0]) {
-      sections[0].items.unshift(mapFeatureItem(home.href, "Club dashboard"));
+      sections[0].items.unshift(mapFeatureItem(home.href, "Club home"));
     }
     sections.push(...clubFeatureSections(featureItems));
   }

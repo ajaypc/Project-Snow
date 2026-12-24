@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Heart, Plus, RefreshCw, Star, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { toastResponseError } from "@/lib/client/mutate";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 import {
   Avatar,
@@ -40,6 +41,8 @@ function enrichMatch(row: MatchRow, members: MemberProfile[]): MatchRow & { big?
 
 export default function BigLittlePage() {
   const { orgId } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("edit_roster") || can("manage_recruitment");
   const [members, setMembers] = useState<MemberProfile[]>([]);
   const [matches, setMatches] = useState<Array<MatchRow & { big?: MemberProfile; little?: MemberProfile }>>([]);
   const [loading, setLoading] = useState(true);
@@ -180,10 +183,10 @@ export default function BigLittlePage() {
         description={`${confirmed} waiting to be revealed · ${revealed} revealed · ${unmatched} unmatched`}
         action={
           <div className="flex gap-2">
-            <Button variant="secondary" size="sm" icon={<RefreshCw size={14} />} onClick={() => setSuggestMode(!suggestMode)}>
+            {canEdit && <Button variant="secondary" size="sm" icon={<RefreshCw size={14} />} onClick={() => setSuggestMode(!suggestMode)}>
               {suggestMode ? "Hide suggestions" : "Suggest matches"}
-            </Button>
-            <Button size="sm" icon={<Plus size={14} />} onClick={() => setMatchOpen(true)}>Create match</Button>
+            </Button>}
+            {canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setMatchOpen(true)}>Create match</Button>}
           </div>
         }
       />
@@ -221,11 +224,11 @@ export default function BigLittlePage() {
                     <div className="w-10 h-10 rounded-full bg-greek-50 dark:bg-greek-950/30 flex items-center justify-center">
                       <span className="text-xs font-bold text-greek-700">{score}%</span>
                     </div>
-                    <Button size="sm" onClick={() => {
+                    {canEdit && <Button size="sm" onClick={() => {
                       setSelectedBig(big.id);
                       setSelectedLittle(little.id);
                       setMatchOpen(true);
-                    }}>Match</Button>
+                    }}>Match</Button>}
                   </div>
                 </div>
               ))}
@@ -254,7 +257,7 @@ export default function BigLittlePage() {
                         <p className="text-sm font-medium truncate">{m.full_name}</p>
                         <p className="text-xs text-muted-foreground">{m.class_year ?? "—"} · {m.major ?? "—"}</p>
                       </div>
-                      <Button size="sm" variant="secondary" onClick={() => { setSelectedBig(m.id); setMatchOpen(true); }}>Match</Button>
+                      {canEdit && <Button size="sm" variant="secondary" onClick={() => { setSelectedBig(m.id); setMatchOpen(true); }}>Match</Button>}
                     </div>
                   ))
                 )}
@@ -275,7 +278,7 @@ export default function BigLittlePage() {
                         <p className="text-sm font-medium truncate">{m.full_name}</p>
                         <p className="text-xs text-muted-foreground">{m.class_year ?? "—"} · {m.major ?? "—"}</p>
                       </div>
-                      <Button size="sm" variant="secondary" onClick={() => { setSelectedLittle(m.id); setMatchOpen(true); }}>Match</Button>
+                      {canEdit && <Button size="sm" variant="secondary" onClick={() => { setSelectedLittle(m.id); setMatchOpen(true); }}>Match</Button>}
                     </div>
                   ))
                 )}
@@ -320,10 +323,10 @@ export default function BigLittlePage() {
                         </div>
                       </td>
                       <td data-label="Score">{match.match_score != null ? `${match.match_score}%` : "—"}</td>
-                      <td data-label="Status"><Badge label={match.status} color={match.status === "revealed" ? "green" : "blue"} /></td>
+                      <td data-label="Status"><Badge label={match.status === "revealed" ? "Revealed" : match.status === "confirmed" ? "Matched" : "Suggested"} color={match.status === "revealed" ? "green" : "blue"} /></td>
                       <td data-label="Reveal">{match.reveal_date ? formatDate(match.reveal_date) : "—"}</td>
                       <td data-label="">
-                        {match.status === "confirmed" && (
+                        {canEdit && match.status === "confirmed" && (
                           <Button size="sm" variant="secondary" onClick={() => updateMatchStatus(match.id, "revealed")}>
                             Reveal
                           </Button>
@@ -345,7 +348,7 @@ export default function BigLittlePage() {
           icon={<Heart size={24} />}
           title="No big/little matches yet"
           description="Create matches manually or use suggested matches based on member profiles."
-          action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setMatchOpen(true)}>Create match</Button>}
+          action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setMatchOpen(true)}>Create match</Button>}
         />
       ) : null}
 

@@ -8,7 +8,7 @@ export function YearbookPrintTrigger({ disabled }: { disabled?: boolean }) {
   return (
     <Link href="/yearbook/print" target="_blank" rel="noopener noreferrer">
       <Button variant="secondary" size="sm" icon={<Printer size={14} />} disabled={disabled}>
-        Print PDF
+        Print
       </Button>
     </Link>
   );

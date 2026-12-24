@@ -5,6 +5,7 @@ import {
   Download, Mail, MapPin, Plus, Briefcase,
   GraduationCap, Heart, Users,
 } from "lucide-react";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 import {
   Avatar, Badge, Button, Card, CardHeader, EmptyState,
@@ -19,6 +20,8 @@ import { HometownField } from "@/components/forms/hometown-field";
 
 export default function AlumniPage() {
   const { orgId } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("manage_alumni") || can("edit_roster");
   const [alumni, setAlumni] = useState<AlumniProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -131,8 +134,8 @@ export default function AlumniPage() {
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={() => downloadCsv("alumni.csv", alumni.map((a) => ({ Name: a.full_name, Email: a.email ?? "", "Grad Year": a.graduation_year ?? "", City: a.city ?? "", "Career Field": a.career_field ?? "", Employer: a.employer ?? "" })))}>Export</Button>
             <input ref={csvRef} type="file" accept=".csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) handleCsvFile(f); e.target.value = ""; }} />
-            <Button variant="secondary" size="sm" onClick={() => csvRef.current?.click()}>Import CSV</Button>
-            <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add alumni</Button>
+            {canEdit && <Button variant="secondary" size="sm" onClick={() => csvRef.current?.click()}>Import CSV</Button>}
+            {canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add alumni</Button>}
           </div>
         }
       />
@@ -166,7 +169,7 @@ export default function AlumniPage() {
           icon={<GraduationCap size={24} />}
           title={tab === "mentors" ? "No mentors available" : "No alumni found"}
           description="Add former members to keep in touch."
-          action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add alumni</Button>}
+          action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add alumni</Button>}
         />
       ) : (
         tab === "careers" ? (
