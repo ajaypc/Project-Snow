@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/paging";
+import { logError } from "@/lib/api/errors";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
 
   const failed = [paymentsRes, reimbsRes, rsvpsRes, pnmRes, tasksRes, photosRes].find((r) => r.error)?.error;
   if (failed) {
-    console.error("[reports] semester rewind failed", failed.message);
+    logError("reports: semester rewind failed", failed);
     return NextResponse.json({ error: "Could not load everything for this report. Try again." }, { status: 500 });
   }
 

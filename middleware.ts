@@ -4,6 +4,8 @@ import {
   withSessionCookies,
 } from "@/lib/supabase/middleware";
 import { isModulePathAllowedForUser } from "@/lib/module-access";
+import { ACTIVE_ORG_COOKIE } from "@/lib/active-org-cookie";
+import { idOrNull, LOG_ORG_HEADER, LOG_USER_HEADER, newRequestId, REQUEST_ID_HEADER } from "@/lib/request-id";
 
 function isPublicPath(pathname: string): boolean {
   return (
@@ -43,8 +45,22 @@ function isPublicPath(pathname: string): boolean {
   );
 }
 
-/** The Supabase session decides who is signed in. */
+/** Gives the request its code, for the log and the response. Replaces anything the browser sent under these names. */
 export default async function middleware(request: NextRequest) {
+  const id = newRequestId();
+  const org = idOrNull(request.nextUrl.searchParams.get("org_id")) ?? idOrNull(request.cookies.get(ACTIVE_ORG_COOKIE)?.value);
+  request.headers.set(REQUEST_ID_HEADER, id);
+  request.headers.delete(LOG_USER_HEADER);
+  if (org) request.headers.set(LOG_ORG_HEADER, org);
+  else request.headers.delete(LOG_ORG_HEADER);
+
+  const response = await decide(request);
+  response.headers.set(REQUEST_ID_HEADER, id);
+  return response;
+}
+
+/** The Supabase session decides who is signed in. */
+async function decide(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
   const { response: supabaseResponse, latestCookies, user } =

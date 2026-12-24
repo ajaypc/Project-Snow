@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_IMPORT_ROWS, normalizeImportRows, type ImportPlan } from "@/components/roster/roster-import-plan";
+import { logError } from "@/lib/api/errors";
 
 /**
  * Roster import. Send { orgId, rows, commit: false } to see what would change,
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
     if (error.code === "42501") {
       return NextResponse.json({ error: "Only officers who manage the roster can import members." }, { status: 403 });
     }
-    console.error("[roster import] failed", error.message);
+    logError("roster import: failed", error);
     return NextResponse.json({ error: "The import did not save. Nothing was changed. Try again." }, { status: 500 });
   }
 

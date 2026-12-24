@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { activeOrgCookieHeader } from "@/lib/active-org-cookie";
 import { homePathForOrgType } from "@/lib/resolve-home";
+import { logError } from "@/lib/api/errors";
 
 const ERRORS: Record<string, { status: number; message: string }> = {
   join_link_invalid: { status: 404, message: "This code does not work. Ask an officer for the current one." },
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
   const { data, error } = await supabase.rpc("join_org_by_link", { p_token: token });
   if (error) {
     const known = Object.entries(ERRORS).find(([key]) => error.message.includes(key));
-    if (!known) console.error("[join night] failed", error.message);
+    if (!known) logError("join night: failed", error);
     const { status, message } = known?.[1] ?? { status: 500, message: "Could not join right now. Try again." };
     return NextResponse.json({ error: message }, { status });
   }

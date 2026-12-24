@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/api-org-role";
 import { getProductId } from "@/lib/org-product";
 import { getPointsEligibilityMin } from "@/lib/attendance-points";
 import { computeTravelReadiness } from "@/lib/sports-travel-readiness";
+import { logError } from "@/lib/api/errors";
 
 export async function GET(
   request: Request,
@@ -52,7 +53,7 @@ export async function GET(
 
   // Missing points or waivers would mark players as not cleared to travel.
   if (waiversRes.error || pointsRes.error) {
-    console.error("[travel] eligibility read failed", (waiversRes.error ?? pointsRes.error)?.message);
+    logError("travel: eligibility read failed", waiversRes.error ?? pointsRes.error);
     return NextResponse.json({ error: "Could not check who is cleared to travel. Try again." }, { status: 500 });
   }
 

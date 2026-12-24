@@ -8,12 +8,13 @@ import {
   Activity, Building, DollarSign, Eye,
   Shield, TrendingUp, Users, Zap,
 } from "lucide-react";
-import { formatCurrency, formatDate, timeAgo, orgTypeLabel } from "@/lib/utils";
+import { formatCurrency, formatDate, orgTypeLabel } from "@/lib/utils";
 import { loadFinanceSnapshot } from "@/lib/metrics/finance";
 import { loadOrgMetrics } from "@/lib/metrics/org";
 import { EVENT_STATUS_COLOR, EVENT_STATUS_LABEL, eventStatus } from "@/lib/status";
 import { isAnthropicReady } from "@/lib/anthropic";
 import { isTwilioConfigured } from "@/lib/integrations";
+import { AuditLogList } from "@/components/admin/audit-log-list";
 import { AccountRequestsOwner } from "@/components/account/account-requests-owner";
 import Link from "next/link";
 
@@ -53,10 +54,9 @@ export default async function AdminPage() {
 
   // Every number here comes from the shared metrics layer, the same one
   // Home, Dues and Health read.
-  const [membersRes, eventsRes, auditRes, finance, metrics, aiReady] = await Promise.all([
+  const [membersRes, eventsRes, finance, metrics, aiReady] = await Promise.all([
     supabase.from("member_profiles").select("id, full_name, membership_status, payment_status, role, created_at").eq("org_id", orgId).not("membership_status", "in", "(pending_invite,removed)").order("full_name"),
     supabase.from("events").select("id, title, starts_at, ends_at, status, type").eq("org_id", orgId).order("starts_at", { ascending: false }).limit(5),
-    supabase.from("audit_logs").select("*").eq("org_id", orgId).order("created_at", { ascending: false }).limit(20),
     loadFinanceSnapshot(supabase, orgId),
     loadOrgMetrics(supabase, orgId),
     isAnthropicReady(),
@@ -65,7 +65,6 @@ export default async function AdminPage() {
 
   const members = membersRes.data ?? [];
   const events = eventsRes.data ?? [];
-  const auditLogs = auditRes.data ?? [];
 
   const totalCollected = finance.summary.collected;
   const totalExpected = finance.summary.charged;
@@ -78,18 +77,6 @@ export default async function AdminPage() {
     acc[s] = (acc[s] ?? 0) + 1;
     return acc;
   }, {});
-
-  const AUDIT_ACTION_COLOR: Record<string, string> = {
-    member_created: "blue",
-    member_invited: "blue",
-    event_created: "green",
-    charge_created: "yellow",
-    payment_received: "green",
-    mass_sms_sent: "orange",
-    reimbursement_submitted: "yellow",
-    reimbursement_approved: "green",
-    reimbursement_paid: "green",
-  };
 
   return (
     <div className="space-y-6">
@@ -233,27 +220,8 @@ export default async function AdminPage() {
 
       {/* Audit log */}
       <Card>
-        <CardHeader title="Audit log" description="Sensitive actions tracked for compliance" icon={<Eye size={16} />} />
-        <div className="space-y-1">
-          {auditLogs.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-4">No audit log entries yet.</p>
-          ) : (
-            auditLogs.map((log: Record<string, unknown>) => (
-              <div key={String(log.id)} className="flex items-center gap-3 py-2 border-b border-border last:border-0">
-                <div className="w-2 h-2 rounded-full flex-shrink-0" style={{
-                  background: AUDIT_ACTION_COLOR[String(log.action)] === "green" ? "#22c55e" :
-                    AUDIT_ACTION_COLOR[String(log.action)] === "blue" ? "#3b82f6" :
-                    AUDIT_ACTION_COLOR[String(log.action)] === "orange" ? "#f97316" : "#eab308",
-                }} />
-                <div className="flex-1 min-w-0">
-                  <span className="text-xs font-mono text-foreground">{String(log.action)}</span>
-                  {Boolean(log.actor_name) && <span className="text-xs text-muted-foreground ml-2">by {String(log.actor_name)}</span>}
-                </div>
-                <span className="text-xs text-muted-foreground flex-shrink-0">{timeAgo(String(log.created_at))}</span>
-              </div>
-            ))
-          )}
-        </div>
+        <CardHeader title="Activity log" description="Money, roster, event and settings changes, and who made them" icon={<Eye size={16} />} />
+        <AuditLogList orgId={orgId} />
       </Card>
     </div>
   );

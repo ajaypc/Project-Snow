@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { logError } from "@/lib/api/errors";
 
 /** Undo a roster import from the last 7 days (undo_roster_import, migration 212). */
 export async function POST(request: Request) {
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
         : error.code === "42501"
           ? "Only officers who manage the roster can undo an import."
           : "Could not undo the import. Nothing was changed. Try again.";
-    if (!["42501", "22023"].includes(String(error.code))) console.error("[roster import undo] failed", error.message);
+    if (!["42501", "22023"].includes(String(error.code))) logError("roster import undo: failed", error);
     return NextResponse.json({ error: message }, { status: error.code === "42501" ? 403 : 400 });
   }
 

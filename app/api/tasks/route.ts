@@ -13,6 +13,7 @@ import { notifyTaskAssigneesViaSms } from "@/lib/task-sms";
 import { insertTaskRow, updateTaskRow } from "@/lib/tasks-db";
 import { loadPositionTitles, resolvePositionAssignee } from "@/lib/positions-db";
 import { positionTitleForKey } from "@/lib/positions";
+import { logError } from "@/lib/api/errors";
 
 /** Texting assignees costs money and reaches phones, so it needs the mass-text permission. */
 async function maySendTaskSms(supabase: Awaited<ReturnType<typeof createClient>>, orgId: string) {
@@ -73,7 +74,7 @@ async function awardTaskPointReward(
       task_id: opts.taskId,
     });
     // Finishing a reopened task again pays nothing more.
-    if (error && !isRepeatAward(error)) console.error("[tasks] points not awarded", error.message);
+    if (error && !isRepeatAward(error)) logError("tasks: points not awarded", error);
   }
 }
 

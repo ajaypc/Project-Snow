@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getMemberRole, requirePermission } from "@/lib/api-org-role";
+import { logError } from "@/lib/api/errors";
 
 async function attachUploaderNames(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -163,7 +164,7 @@ export async function DELETE(request: Request) {
   const path = String(doc.storage_path ?? "").replace(/^storage:/, "");
   if (path.startsWith(`${doc.org_id}/`) || path.startsWith(`documents/${doc.org_id}/`)) {
     const { error: fileError } = await supabase.storage.from("documents").remove([path]);
-    if (fileError) console.error("[documents] file not removed", fileError.message);
+    if (fileError) logError("documents: file not removed", fileError);
   }
   return NextResponse.json({ success: true });
 }

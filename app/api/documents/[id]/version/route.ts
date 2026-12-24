@@ -6,6 +6,7 @@ import { openFile } from "@/lib/api/open-file";
 import { jsonError, orgRoute, uuid } from "@/lib/api/org-route";
 import { canViewDocument } from "@/lib/document-access";
 import { createPrivateFileLink } from "@/lib/supabase/private-files";
+import { logError } from "@/lib/api/errors";
 
 /** Opens an earlier version of a document, for anyone who may open the document. */
 export const GET = orgRoute(
@@ -69,7 +70,7 @@ export async function POST(
   });
   // Without this row the file being replaced could never be found again.
   if (historyError) {
-    console.error("[documents] version history not saved", historyError.message);
+    logError("documents: version history not saved", historyError);
     return NextResponse.json({ error: "Couldn't keep the earlier version, so nothing was changed. Try again." }, { status: 500 });
   }
 

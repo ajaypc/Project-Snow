@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/paging";
 import { requireAnyPermission } from "@/lib/api-org-role";
 import { POINT_MANAGERS } from "@/lib/point-access";
+import { logError } from "@/lib/api/errors";
 
 function lastName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/);
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
       .eq("org_id", orgId)),
   ]);
   if (membersError || entriesError) {
-    console.error("[member-points] export failed", (membersError ?? entriesError)?.message);
+    logError("member-points: export failed", membersError ?? entriesError);
     return NextResponse.json({ error: "Could not load the points. Try again." }, { status: 500 });
   }
 

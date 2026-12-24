@@ -5,6 +5,7 @@ import {
   validateSupabaseServerConfig,
 } from "@/lib/supabase/public-config";
 import { createSupabaseRouteHandlerClient } from "@/lib/supabase/route-handler";
+import { logError } from "@/lib/api/errors";
 
 export async function POST(request: Request) {
   const config = validateSupabaseServerConfig();
@@ -70,7 +71,7 @@ export async function POST(request: Request) {
       needsEmailConfirmation: !data.session,
     });
   } catch (e) {
-    console.error("[api/auth/signup]", e);
+    logError("api/auth/signup", e);
     return NextResponse.json(
       { error: "Could not create account. Check server Supabase environment variables." },
       { status: 500 },

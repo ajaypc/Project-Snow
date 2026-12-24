@@ -6,6 +6,7 @@ import { applyEventBlueprint } from "@/lib/event-hub";
 import { loadOrgTimeZone } from "@/lib/org-time-zone";
 import { riskTier } from "@/lib/risk-model";
 import { MAX_WEEKLY_REPEATS, weeklyOccurrences } from "@/lib/event-time";
+import { logError } from "@/lib/api/errors";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -127,7 +128,7 @@ export async function POST(request: Request) {
       : await supabase.from("events")
         .insert(times.map((t) => ({ ...row, starts_at: t.starts_at, ends_at: t.ends_at, series_id: data.id })))
         .select();
-    if (copyError) console.error("[events] weekly repeats not created", copyError.code, copyError.message);
+    if (copyError) logError("events: weekly repeats not created", copyError);
     for (const copy of copies ?? []) {
       if (copy.status !== "draft" || copy.awaiting_risk_approval) {
         await applyEventBlueprint(supabase, copy, { actorId: user.id, timeZone });

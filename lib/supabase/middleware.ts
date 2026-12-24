@@ -6,6 +6,7 @@ import {
   getSupabaseUrlForServer,
   isSupabaseConfigured,
 } from "@/lib/supabase/public-config";
+import { LOG_USER_HEADER } from "@/lib/request-id";
 
 type CookieToSet = { name: string; value: string; options?: Record<string, unknown> };
 
@@ -55,6 +56,12 @@ export async function updateSupabaseSession(request: NextRequest): Promise<{
   try {
     const { data } = await supabase.auth.getUser();
     user = data.user;
+    if (user) {
+      // For the request log. Headers are copied when the response is made, so make it again.
+      request.headers.set(LOG_USER_HEADER, user.id);
+      supabaseResponse = NextResponse.next({ request });
+      applyCookies(supabaseResponse, latestCookies);
+    }
   } catch (error) {
     console.error("[middleware] supabase.auth.getUser failed:", error);
   }

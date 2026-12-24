@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { logError } from "@/lib/api/errors";
 
 /** Approve or decline someone who joined without a roster match: { requestId, approve, memberId? }. */
 export async function POST(request: Request) {
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
             ? "Only officers who manage the roster can approve people."
             : "Could not save that. Try again.";
     if (!/request_already_decided|roster_entry_taken|membership_removed/.test(error.message) && error.code !== "42501") {
-      console.error("[join requests] failed", error.message);
+      logError("join requests: failed", error);
     }
     return NextResponse.json({ error: message }, { status: error.code === "42501" ? 403 : 409 });
   }

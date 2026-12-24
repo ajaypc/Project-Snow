@@ -41,6 +41,7 @@ const CASES: Case[] = [
   ["alumni", "POST", ["manage_alumni", "edit_roster"]],
   ["alumni/campaigns", "POST", ["manage_alumni"]],
   ["alumni/import", "POST", ["manage_alumni", "edit_roster"]],
+  ["org/audit-log", "GET", ["manage_org_settings"]],
   ["attendance-point-rules", "PUT", ["manage_events", "edit_roster", "manage_org_settings"]],
   ["attendance-points/award", "POST", ["manage_events"]],
   ["big-little/matches", "POST", ["edit_roster", "manage_recruitment"]],

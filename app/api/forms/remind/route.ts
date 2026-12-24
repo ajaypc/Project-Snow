@@ -4,6 +4,7 @@ import { fetchAllRows } from "@/lib/supabase/paging";
 import { requireAnyPermission } from "@/lib/api-org-role";
 import { createNotification } from "@/lib/notifications";
 import { FORM_MANAGERS } from "@/lib/travel-access";
+import { logError } from "@/lib/api/errors";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
   ]);
   // Without every response, people who already signed would be reminded.
   if (responsesError) {
-    console.error("[forms] reminder read failed", responsesError.message);
+    logError("forms: reminder read failed", responsesError);
     return NextResponse.json({ error: "Could not check who has signed, so nobody was reminded. Try again." }, { status: 500 });
   }
 

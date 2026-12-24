@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/api-org-role";
 import { MEMBER_PUBLIC_COLUMNS } from "@/lib/member-filters";
+import { logError } from "@/lib/api/errors";
 
 export async function PATCH(
   request: Request,
@@ -55,7 +56,7 @@ export async function PATCH(
   const { data, error } = await query.select(MEMBER_PUBLIC_COLUMNS).maybeSingle();
 
   if (error) {
-    console.error("[members] update failed", error.message);
+    logError("members: update failed", error);
     return NextResponse.json({ error: "Could not save these changes. Try again." }, { status: 500 });
   }
   if (!data) {

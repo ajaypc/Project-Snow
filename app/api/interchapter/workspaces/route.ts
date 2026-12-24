@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { loadCan } from "@/lib/api-org-role";
 import { interchapterThreadId } from "@/lib/interchapter-thread";
+import { logError } from "@/lib/api/errors";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -115,7 +116,7 @@ export async function PATCH(request: Request) {
         recipient_org_id: from === orgA ? orgB : orgA,
         audience: "interchapter",
       });
-      if (messageError) console.error("[workspaces] chat not copied to messages", messageError.message);
+      if (messageError) logError("workspaces: chat not copied to messages", messageError);
     }
   }
   if (task) {

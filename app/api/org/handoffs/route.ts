@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { logError } from "@/lib/api/errors";
 
 /**
  * Handoff night (migration 215): seats, who holds them, the members who can
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
   ]);
   const failed = seats.error ?? holders.error ?? members.error ?? handoffs.error;
   if (failed) {
-    console.error("[handoffs] read failed", failed.message);
+    logError("handoffs: read failed", failed);
     return NextResponse.json({ error: "Could not load seats. Try again." }, { status: 500 });
   }
   return NextResponse.json({ seats: seats.data, holders: holders.data, members: members.data, handoffs: handoffs.data });
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
       ["handoff_would_leave_no_owner", "The chapter would be left without an owner. Hand the owner seat to someone else first."],
     ];
     const match = known.find(([key]) => error.message.includes(key));
-    if (!match && error.code !== "42501") console.error("[handoffs] schedule failed", error.message);
+    if (!match && error.code !== "42501") logError("handoffs: schedule failed", error);
     return NextResponse.json(
       { error: match?.[1] ?? (error.code === "42501" ? "Only the president or an owner can hand off seats." : "Could not save the handoff. Nothing was changed.") },
       { status: error.code === "42501" ? 403 : 400 },
@@ -92,7 +93,7 @@ export async function DELETE(request: Request) {
   if (!id) return NextResponse.json({ error: "Choose a handoff." }, { status: 400 });
   const { error } = await supabase.rpc("cancel_seat_handoff", { p_handoff_id: id });
   if (error) {
-    if (error.code !== "42501") console.error("[handoffs] cancel failed", error.message);
+    if (error.code !== "42501") logError("handoffs: cancel failed", error);
     return NextResponse.json({ error: "Could not cancel the handoff. Try again." }, { status: error.code === "42501" ? 403 : 500 });
   }
   return NextResponse.json({ ok: true });
