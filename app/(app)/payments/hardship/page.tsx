@@ -54,7 +54,7 @@ export default function HardshipRequestPage() {
         </div>
         <h2 className="text-xl font-bold text-foreground">Request submitted</h2>
         <p className="text-muted-foreground text-sm">
-          Your request went to the treasurer and president. They will contact you privately.
+          Your request went to the owner, president and treasurer. They will contact you privately.
         </p>
         <Button onClick={() => router.push("/payments")}>Back to payments</Button>
       </div>
@@ -70,7 +70,7 @@ export default function HardshipRequestPage() {
         <PageHeader title="Help with dues" description="Ask for more time, a payment plan or lower dues" />
       </div>
 
-      <Alert type="info" title="This request is confidential" description="Only the treasurer, president, and advisor will see your request. Other members can't see it." />
+      <Alert type="info" title="This request is confidential" description="Only the owner, president and treasurer can see it. No other member or officer can." />
 
       <Card>
         <div className="space-y-4">

@@ -266,7 +266,7 @@ export default function DocumentsPage() {
         <EmptyState
           icon={<Folder size={24} />}
           title="No documents"
-          description="Upload bylaws, risk forms, waivers, and anything else members need."
+          description={canManageDocs ? "Upload bylaws, risk forms, waivers, and anything else members need." : "Bylaws, forms and other files show here once an officer adds them."}
           action={canManageDocs ? <Button size="sm" icon={<Upload size={14} />} onClick={() => setUploadOpen(true)}>Upload document</Button> : undefined}
         />
       ) : (

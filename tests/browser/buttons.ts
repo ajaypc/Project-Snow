@@ -12,13 +12,14 @@ interface MainButton { path: string; name: string; needs: Permission[]; only?: G
  */
 export const BUTTONS: MainButton[] = [
   { path: "/alumni", name: "Add alumni", needs: ["manage_alumni", "edit_roster"] },
-  { path: "/attendance-points", name: "Award", needs: ["manage_events"] },
+  { path: "/attendance-points", name: "Award", needs: ["manage_events", "edit_roster"] },
   { path: "/big-little", name: "Create match", needs: ["edit_roster", "manage_recruitment"] },
   { path: "/club/elections", name: "New election", needs: ["manage_org_settings"] },
   { path: "/club/membership", name: "Add applicant", needs: ["edit_roster"] },
   { path: "/comms", name: "Announcement", needs: ["send_announcements"] },
   { path: "/comms", name: "Email members", needs: ["send_mass_texts"] },
   { path: "/documents", name: "Upload", needs: ["manage_documents"] },
+  { path: "/engagement", name: "New brotherhood event", needs: ["manage_events"] },
   { path: "/equipment", name: "Add item", needs: ["manage_equipment", "admin"] },
   { path: "/forms", name: "New form", needs: ["manage_forms"] },
   { path: "/governance", name: "New vote", needs: ["manage_org_settings"] },
@@ -33,6 +34,7 @@ export const BUTTONS: MainButton[] = [
   { path: "/roster", name: "Invite members", needs: ["edit_roster"] },
   { path: "/social-calendar", name: "Schedule post", needs: ["manage_events", "edit_roster"] },
   { path: "/social-collab", name: "New collab", needs: ["manage_social"] },
+  { path: "/social-assets", name: "Add to library", needs: ["manage_social"] },
   { path: "/standards", name: "New case", needs: ["manage_standards"] },
   { path: "/standings", name: "Log game", needs: ["manage_events"] },
   { path: "/tournaments", name: "Add a game", needs: ["manage_events"] },

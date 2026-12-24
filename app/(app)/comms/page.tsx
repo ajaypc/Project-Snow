@@ -456,7 +456,7 @@ export default function CommsPage() {
         </div>
       </Modal>
 
-      {resendLive === false && (
+      {resendLive === false && canSchedule && (
         <Alert
           type="info"
           title="Email is not set up yet"

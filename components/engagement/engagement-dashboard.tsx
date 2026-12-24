@@ -30,10 +30,11 @@ interface EngagementDashboardProps {
   semesterGoal: number;
   orgLabel: string;
   orgType: string;
+  canCreate: boolean;
 }
 
 export function EngagementDashboard({
-  members, events, semesterGoal, orgLabel, orgType,
+  members, events, semesterGoal, orgLabel, orgType, canCreate,
 }: EngagementDashboardProps) {
   const [filter, setFilter] = useState<EventFilter>("all");
   const now = Date.now();
@@ -63,13 +64,13 @@ export function EngagementDashboard({
 
   return (
     <div className="ds-page-stack">
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <Link href={createHref}>
-          <Button size="sm" variant="secondary">
-            Create {orgLabel} event
-          </Button>
-        </Link>
-      </div>
+      {canCreate && (
+        <div>
+          <Link href={createHref}>
+            <Button size="sm" variant="secondary">New {orgLabel.toLowerCase()} event</Button>
+          </Link>
+        </div>
+      )}
 
       <div className="ds-segment-group">
         {filterOptions.map((f) => (
@@ -88,13 +89,13 @@ export function EngagementDashboard({
       {filteredEvents.length === 0 ? (
         <EmptyState
           icon={<Users size={32} />}
-          title="No engagement events yet"
-          description={`Create your first ${orgLabel.toLowerCase()} event to get started.`}
-          action={
+          title={`No ${orgLabel.toLowerCase()} events yet`}
+          description={canCreate ? "Add one and you can see who comes." : "They show here once an officer adds one."}
+          action={canCreate && (
             <Link href={createHref}>
-              <Button size="sm">Create event</Button>
+              <Button size="sm">New event</Button>
             </Link>
-          }
+          )}
         />
       ) : (
         <div className="ds-card" style={{ padding: 0, overflow: "hidden" }}>

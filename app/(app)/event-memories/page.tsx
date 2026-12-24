@@ -51,7 +51,7 @@ export default async function EventMemoriesPage() {
         <EmptyState
           icon={<Camera size={24} />}
           title="No past events yet"
-          description="Your event memories will appear here after you host events."
+          description="Photos from your events show here afterward."
         />
       ) : (
         <EventMemoriesTimeline orgId={membership.orgId} events={timelineEvents} />

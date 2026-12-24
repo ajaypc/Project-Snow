@@ -22,7 +22,7 @@ export default async function NmePage() {
     <div className="ds-page-stack">
       <PageHeader
         title="New members"
-        description="Lessons and quizzes for new members, and who has finished them"
+        description="Lessons and quizzes for new members"
         action={<NmeSeedButton orgId={membership.orgId} moduleCount={count ?? 0} />}
       />
       <NmeLearningClient orgId={membership.orgId} />

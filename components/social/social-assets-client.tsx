@@ -64,7 +64,7 @@ const ASSET_TYPES = [
   { value: "logo", label: "Brand note" },
 ];
 
-export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBrand }) {
+export function SocialAssetsClient({ orgId, org, canManage }: { orgId: string; org: OrgBrand; canManage: boolean }) {
   const router = useRouter();
   const [tab, setTab] = useState("library");
   const [assets, setAssets] = useState<SocialAsset[]>([]);
@@ -117,7 +117,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error ?? "Could not save asset");
+        toast.error(data.error ?? "Couldn't save it. Try again.");
         return;
       }
       toast.success("Saved to library");
@@ -202,11 +202,13 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
 
       {tab === "templates" && (
         <div className="space-y-4">
-          <div className="flex justify-end">
-            <Button size="sm" icon={<Plus size={14} />} onClick={() => setSaveOpen(true)}>
-              Save custom asset
-            </Button>
-          </div>
+          {canManage && (
+            <div className="flex justify-end">
+              <Button size="sm" icon={<Plus size={14} />} onClick={() => setSaveOpen(true)}>
+                Write your own
+              </Button>
+            </div>
+          )}
           <div className="grid sm:grid-cols-2 gap-4">
             {TEMPLATE_CATEGORIES.map((cat) => (
               <Card key={cat.label} padding="sm">
@@ -235,19 +237,21 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
 
       {tab === "library" && (
         <div className="space-y-4">
-          <div className="flex justify-end">
-            <Button size="sm" icon={<Plus size={14} />} onClick={() => setSaveOpen(true)}>
-              Add to library
-            </Button>
-          </div>
+          {canManage && (
+            <div className="flex justify-end">
+              <Button size="sm" icon={<Plus size={14} />} onClick={() => setSaveOpen(true)}>
+                Add to library
+              </Button>
+            </div>
+          )}
           {loading ? (
             <div className="space-y-2">{[1, 2].map((i) => <Card key={i} className="h-20 animate-pulse bg-surface-2 border-0">&nbsp;</Card>)}</div>
           ) : assets.length === 0 ? (
             <EmptyState
               icon={<Brush size={24} />}
-              title="No saved assets yet"
-              description="Save captions, story ideas and design notes to use again."
-              action={<Button size="sm" onClick={() => setSaveOpen(true)}>Add first asset</Button>}
+              title="Nothing saved yet"
+              description={canManage ? "Save captions, story ideas and design notes to use again." : "Captions and designs your officers save show here."}
+              action={canManage && <Button size="sm" onClick={() => setSaveOpen(true)}>Add to library</Button>}
             />
           ) : (
             <div className="space-y-3">
@@ -275,7 +279,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
                           Use
                         </Button>
                       )}
-                      <Button size="sm" variant="secondary" icon={<Trash2 size={12} />} onClick={() => deleteAsset(a.id)} />
+                      {canManage && <Button size="sm" variant="secondary" icon={<Trash2 size={12} />} aria-label={`Delete ${a.title}`} onClick={() => deleteAsset(a.id)} />}
                     </div>
                   </div>
                 </Card>

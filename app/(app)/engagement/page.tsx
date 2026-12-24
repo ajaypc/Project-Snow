@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { orgTerms } from "@/lib/terminology";
 import { useOrg } from "@/hooks/use-org";
+import { usePermissions } from "@/hooks/use-permissions";
 import { PageHeader } from "@/components/ui";
 import { EngagementDashboard, type EngagementMember, type EngagementEvent } from "@/components/engagement/engagement-dashboard";
 import { isGreekOrg } from "@/lib/utils";
@@ -12,6 +13,7 @@ const SEMESTER_GOAL = 4;
 
 export default function EngagementPage() {
   const { orgId, orgType } = useOrg();
+  const { can } = usePermissions();
   const [members, setMembers] = useState<EngagementMember[]>([]);
   const [events, setEvents] = useState<EngagementEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -96,7 +98,7 @@ export default function EngagementPage() {
     return (
       <div className="ds-page-stack">
         <PageHeader title="Engagement" description="For fraternities and sororities" />
-        <p className="text-sm text-muted-foreground">Engagement tracking is available for fraternity and sorority organizations.</p>
+        <p className="text-sm text-muted-foreground">This page is for fraternities and sororities.</p>
       </div>
     );
   }
@@ -104,7 +106,7 @@ export default function EngagementPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title={`${orgLabel} Engagement`}
+        title="Engagement"
         description="Who comes to bonding events, and your goal for the semester"
       />
       {loading ? (
@@ -116,6 +118,7 @@ export default function EngagementPage() {
           semesterGoal={SEMESTER_GOAL}
           orgLabel={orgLabel}
           orgType={orgType ?? "fraternity"}
+          canCreate={can("manage_events")}
         />
       )}
     </div>

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { totalPoints } from "@/lib/points-total";
 
 /** Total earned points for a member (all categories). */
 export async function sumMemberPoints(
@@ -12,10 +13,7 @@ export async function sumMemberPoints(
     .eq("org_id", orgId)
     .eq("member_id", memberId);
 
-  return (data ?? []).reduce((sum, row) => {
-    const pts = Number(row.points ?? 0);
-    return sum + (row.entry_type === "deduction" ? -pts : pts);
-  }, 0);
+  return totalPoints(data ?? []);
 }
 
 /** Points in one category (or all if category omitted). */
@@ -37,10 +35,7 @@ export async function sumMemberPointsInCategory(
 
   const { data } = await query;
 
-  return (data ?? []).reduce((sum, row) => {
-    const pts = Number(row.points ?? 0);
-    return sum + (row.entry_type === "deduction" ? -pts : pts);
-  }, 0);
+  return totalPoints(data ?? []);
 }
 
 export interface PointGateResult {

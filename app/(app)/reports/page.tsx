@@ -8,7 +8,7 @@ import {
 import {
   Badge, Button, Card, CardHeader, PageHeader, Select, Tabs,
 } from "@/components/ui";
-import { downloadCsv, formatDate, orgTypeLabel } from "@/lib/utils";
+import { downloadCsv, formatDate } from "@/lib/utils";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 import { Alert } from "@/components/ui";
@@ -247,16 +247,21 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
 
   const canViewReports = !permLoading && can("view_reports");
 
+  if (!canViewReports && !permLoading) {
+    return (
+      <div className="ds-page-stack">
+        <PageHeader title="Reports" />
+        <Alert type="info" title="For officers and advisors" description="They can download the roster, dues and attendance here. Your own details are in Profile & account." />
+      </div>
+    );
+  }
+
   return (
     <div className="ds-page-stack">
       <PageHeader
         title="Reports"
-        description={"Download your records as spreadsheets (CSV)"}
+        description="Download your records as spreadsheets (CSV)"
       />
-
-      {!canViewReports && !permLoading && (
-        <Alert type="warning" title="For officers and advisors" description="Officers and advisors can download reports. Your own details are in Profile & account." />
-      )}
 
       {canViewReports && (
         <div className="grid sm:grid-cols-3 gap-3">

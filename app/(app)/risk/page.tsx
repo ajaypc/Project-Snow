@@ -41,7 +41,7 @@ interface RiskChecklist {
 }
 
 export default function RiskPage() {
-  const { can, loading: permLoading } = usePermissions();
+  const { can } = usePermissions();
   const [checklists, setChecklists] = useState<RiskChecklist[]>([]);
   const [loading, setLoading] = useState(true);
   const { orgId } = useOrg();
@@ -179,9 +179,11 @@ export default function RiskPage() {
         title="Risk management"
         description="Risk checklists for events, and incident reports"
         action={
-          <Button size="sm" icon={<Plus size={14} />} onClick={() => setPlanOpen(true)} disabled={permLoading || !can("manage_incidents")}>
-            Event checklist
-          </Button>
+          can("manage_incidents") && (
+            <Button size="sm" icon={<Plus size={14} />} onClick={() => setPlanOpen(true)}>
+              Event checklist
+            </Button>
+          )
         }
       />
 
@@ -240,8 +242,8 @@ export default function RiskPage() {
         <EmptyState
           icon={<Shield size={24} />}
           title="No risk checklists"
-          description="Create a risk checklist before your next social event."
-          action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setPlanOpen(true)} disabled={permLoading || !can("manage_incidents")}>Create checklist</Button>}
+          description={can("manage_incidents") ? "Create a risk checklist before your next social event." : "Checklists for upcoming events show here."}
+          action={can("manage_incidents") && <Button size="sm" icon={<Plus size={14} />} onClick={() => setPlanOpen(true)}>Create checklist</Button>}
         />
       ) : (
         <div className="space-y-3">

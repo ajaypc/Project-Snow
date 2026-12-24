@@ -9,7 +9,6 @@ import { YearbookExportButton } from "@/components/yearbook/yearbook-export-butt
 import { YearbookPrintTrigger } from "@/components/yearbook/yearbook-print-trigger";
 import { YearbookPageExtras } from "@/components/yearbook/yearbook-page-extras";
 import { attachPhotoDisplayUrls } from "@/lib/photo-access";
-import type { YearbookExportData } from "@/lib/yearbook-export";
 
 export const metadata = { title: "Yearbook" };
 export const dynamic = "force-dynamic";

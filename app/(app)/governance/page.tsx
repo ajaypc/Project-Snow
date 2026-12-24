@@ -49,7 +49,9 @@ interface MemberOption {
 
 export default function GovernancePage() {
   const { orgId, userId, loading: orgLoading } = useOrg();
-  const { can, loading: permLoading } = usePermissions();
+  const { can } = usePermissions();
+  const canVote = can("manage_org_settings");
+  const canSchedule = can("manage_governance") || canVote;
   const [tab, setTab] = useState("meetings");
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [votes, setVotes] = useState<Vote[]>([]);
@@ -215,8 +217,8 @@ export default function GovernancePage() {
         description="Agendas, minutes, who should come, and chapter votes"
         action={
           <div className="flex gap-2">
-            <Button size="sm" variant="secondary" icon={<Gavel size={14} />} onClick={() => setVoteOpen(true)} disabled={permLoading || !can("manage_org_settings")}>New vote</Button>
-            <Button size="sm" icon={<Plus size={14} />} onClick={() => setMeetingOpen(true)} disabled={permLoading || !(can("manage_governance") || can("manage_org_settings"))}>Schedule meeting</Button>
+            {canVote && <Button size="sm" variant="secondary" icon={<Gavel size={14} />} onClick={() => setVoteOpen(true)}>New vote</Button>}
+            {canSchedule && <Button size="sm" icon={<Plus size={14} />} onClick={() => setMeetingOpen(true)}>Schedule meeting</Button>}
           </div>
         }
       />
@@ -228,7 +230,7 @@ export default function GovernancePage() {
 
       {tab === "meetings" && (
         meetings.length === 0 ? (
-          <EmptyState icon={<Users size={24} />} title="No meetings scheduled" description="Schedule chapter meetings, standards hearings, or officer elections." action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setMeetingOpen(true)} disabled={permLoading || !(can("manage_governance") || can("manage_org_settings"))}>Schedule meeting</Button>} />
+          <EmptyState icon={<Users size={24} />} title="No meetings scheduled" description={canSchedule ? "Schedule chapter meetings, standards hearings, or officer elections." : "Meetings show here once an officer schedules one."} action={canSchedule && <Button size="sm" icon={<Plus size={14} />} onClick={() => setMeetingOpen(true)}>Schedule meeting</Button>} />
         ) : (
           <div className="space-y-3">
             {meetings.map((m) => (
@@ -262,7 +264,7 @@ export default function GovernancePage() {
 
       {tab === "votes" && (
         votes.length === 0 ? (
-          <EmptyState icon={<Gavel size={24} />} title="No active votes" action={<Button size="sm" onClick={() => setVoteOpen(true)} disabled={permLoading || !can("manage_org_settings")}>Create vote</Button>} />
+          <EmptyState icon={<Gavel size={24} />} title="No votes yet" description={canVote ? undefined : "When there is a vote, you can cast yours here."} action={canVote && <Button size="sm" onClick={() => setVoteOpen(true)}>New vote</Button>} />
         ) : (
           <div className="space-y-3">
             {votes.map((v) => {
