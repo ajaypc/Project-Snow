@@ -137,8 +137,8 @@ SELECT throws_ok(
 SELECT set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
 SELECT is(is_org_finance_officer('bbbbbbbb-0000-0000-0000-000000000000'), false, 'A pending invite is not a finance officer');
 SELECT is(is_org_budget_editor('bbbbbbbb-0000-0000-0000-000000000000'), false, 'A pending invite is not a budget editor');
-SELECT is((SELECT count(*) FROM storage.objects WHERE bucket_id IN ('documents','receipts','photos')), 4::bigint,
-  'A member of chapter A can see chapter A''s files (all three path layouts)');
+SELECT is((SELECT count(*) FROM storage.objects WHERE bucket_id IN ('documents','receipts','photos')), 3::bigint,
+  'A member of chapter A can see chapter A''s shared files, but not a receipt they didn''t upload');
 SELECT is((SELECT count(*) FROM events), 2::bigint, 'A member of chapter A can see chapter A''s events');
 
 -- ── 2. Anonymous visitors ────────────────────────────────────
@@ -197,10 +197,10 @@ SELECT throws_ok(
   $$ INSERT INTO member_profiles (org_id, user_id, full_name, email)
      VALUES ('aaaaaaaa-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000001', 'Planted', 'x@test.local') $$,
   '42501', NULL, 'An officer cannot link a roster entry to a user outside the chapter');
-SELECT lives_ok(
+SELECT throws_ok(
   $$ INSERT INTO member_profiles (org_id, full_name, email)
      VALUES ('aaaaaaaa-0000-0000-0000-000000000000', 'Invited Later', 'invited@test.local') $$,
-  'An officer can still add an unlinked roster entry');
+  '42501', NULL, 'An officer who doesn''t edit the roster cannot add a roster entry');
 DELETE FROM org_members WHERE id = 'a1000000-0000-0000-0000-000000000004';
 SELECT is((SELECT count(*) FROM org_members WHERE id = 'a1000000-0000-0000-0000-000000000004'), 1::bigint,
   'Membership rows cannot be deleted from a user session');

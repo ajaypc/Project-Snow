@@ -43,21 +43,16 @@ export async function POST(request: Request) {
     if (!mp) return NextResponse.json({ error: "Member profile not found" }, { status: 404 });
     targetMemberId = mp.id;
   } else {
-    const { data: caller } = await supabase
-      .from("org_members")
-      .select("role")
-      .eq("org_id", orgId)
-      .eq("user_id", user.id)
-      .single();
-    const officerRoles = ["owner", "president", "vice_president", "treasurer", "secretary", "risk_manager", "captain", "coach"];
-    const isSelf = await supabase
+    const { data: own } = await supabase
       .from("member_profiles")
       .select("id")
       .eq("id", targetMemberId)
+      .eq("org_id", orgId)
       .eq("user_id", user.id)
       .maybeSingle();
-    if (!caller || (!officerRoles.includes(caller.role) && !isSelf.data)) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!own) {
+      const denied = await requireAnyPermission(supabase, orgId, ["manage_waivers", "edit_roster", "manage_forms"]);
+      if (denied) return denied;
     }
   }
 

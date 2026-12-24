@@ -60,7 +60,6 @@ export function TaskDetailPanel({ task, orgId, userName, twilioLive, onClose, on
       body: JSON.stringify({
         taskId: task.id,
         body: commentText.trim(),
-        authorName: userName,
       }),
     });
     if (!res.ok) {

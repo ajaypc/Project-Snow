@@ -46,6 +46,28 @@ describe("picking people for a task", () => {
     expect(db.tables.tasks[0]).toMatchObject({ assigned_to: "user-smith2", assignee_name: "Jake Smith +1 more" });
   });
 
+  it("someone doing the task can save it, but not hand it to someone else", async () => {
+    db.tables.org_members[0].role = "general_member";
+    db.tables.task_assignees = [{ task_id: "t1", user_id: "u1", member_id: "jones" }];
+    expect((await PATCH(json({ id: "t1", title: "Set up chairs", assigneeMemberIds: ["jones"], assignedPosition: null }))).status).toBe(200);
+    expect(db.tables.tasks[0].title).toBe("Set up chairs");
+    for (const change of [{ assigneeMemberIds: ["maria"] }, { assigneeMemberIds: [] }, { assigneeNames: ["Mia"] }, { assignedPosition: "president" }]) {
+      expect((await PATCH(json({ id: "t1", ...change }))).status).toBe(403);
+    }
+    expect(assignees()).toEqual(["jones"]);
+
+    db.tables.tasks[0].created_by = "u1";
+    expect((await PATCH(json({ id: "t1", assigneeMemberIds: ["maria"] }))).status).toBe(200);
+    expect(assignees()).toEqual(["maria"]);
+  });
+
+  it("an edit can't move a task to another chapter or change who created it", async () => {
+    await PATCH(json({ id: "t1", title: "Moved", org_id: "other", created_by: "u9", completed_by: "u9" }));
+    expect(db.tables.tasks[0]).toMatchObject({ title: "Moved", org_id: ORG });
+    expect(db.tables.tasks[0]).not.toHaveProperty("created_by");
+    expect(db.tables.tasks[0]).not.toHaveProperty("completed_by");
+  });
+
   it("someone without an account is named on the task, and another chapter's member is not", async () => {
     await POST(json({ orgId: ORG, title: "New", assigneeMemberIds: ["new"] }));
     expect(db.tables.tasks[1]).toMatchObject({ assigned_to: null, assignee_name: "Sam Lee" });

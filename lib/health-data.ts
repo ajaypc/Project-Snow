@@ -12,12 +12,18 @@ export async function loadHealthScoreForOrg(
   const { data: org } = await supabase.from("organizations").select("type").eq("id", orgId).single();
   if (!org) return { error: "Org not found" as const };
 
+  // Officers get the same score whether or not they may open the recruits'
+  // records, so the server counts those for them (statuses only).
+  const { data: officer } = await supabase.rpc("is_org_officer", { p_org_id: orgId });
+  const isOfficer = officer === true;
+  const recruits = isOfficer ? await createServiceClient() : supabase;
+
   const [
     membersRes, paymentsRes, pnmRes, eventsRes, tasksRes, reimbsRes, budgetsRes, finance,
   ] = await Promise.all([
     supabase.from("member_profiles").select("membership_status, payment_status, attendance_rate, forms_completed, forms_required").eq("org_id", orgId).not("membership_status", "in", "(pending_invite,removed)"),
     fetchAllRows(() => supabase.from("payments").select("id, amount, paid_amount, status").eq("org_id", orgId)),
-    fetchAllRows(() => supabase.from("pnm_leads").select("id, status").eq("org_id", orgId)),
+    fetchAllRows(() => recruits.from("pnm_leads").select("id, status").eq("org_id", orgId)),
     supabase.from("events").select("id").eq("org_id", orgId),
     fetchAllRows(() => supabase.from("tasks").select("id, status").eq("org_id", orgId)),
     fetchAllRows(() => supabase.from("reimbursements").select("id, status, created_at").eq("org_id", orgId)),
@@ -70,8 +76,7 @@ export async function loadHealthScoreForOrg(
     // an officer's view: a member's reads are narrower, so their score would be
     // wrong. The snapshot is a convenience, so a failed write is logged and the
     // page still loads.
-    const { data: isOfficer } = await supabase.rpc("is_org_officer", { p_org_id: orgId });
-    if (isOfficer === true) {
+    if (isOfficer) {
       try {
         const service = await createServiceClient();
         const { error } = await service.from("org_health_scores").upsert({

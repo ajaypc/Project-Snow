@@ -66,16 +66,30 @@ export async function POST(request: Request) {
   if (!(await isClubMember(supabase, user.id, orgId))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  const can = await loadCan(supabase, orgId);
+  const editsRoster = (await loadCan(supabase, orgId))("edit_roster");
+
+  // Members log their own hours; whoever edits the roster logs anyone's.
+  let forMember = memberId || null;
+  let forName = memberName || null;
+  if (!editsRoster) {
+    const { data: me } = await supabase
+      .from("member_profiles").select("id, full_name").eq("org_id", orgId).eq("user_id", user.id).maybeSingle();
+    if (!me) return NextResponse.json({ error: "Your member profile isn't set up yet" }, { status: 403 });
+    if (forMember && forMember !== me.id) {
+      return NextResponse.json({ error: "You can only log your own hours" }, { status: 403 });
+    }
+    forMember = me.id;
+    forName = me.full_name;
+  }
 
   const row: Record<string, unknown> = {
     org_id: orgId,
-    member_id: memberId || null,
-    member_name: memberName || null,
+    member_id: forMember,
+    member_name: forName,
     hours: Number(hours),
     activity: activityText,
     event_date: eventDate || null,
-    verified: can("edit_roster"),
+    verified: editsRoster,
     organization_served: orgServed,
     service_type: type || null,
   };

@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   }).select().single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  if (isRequired) await syncFormsRequiredCount(supabase, orgId);
+  if (isRequired) await syncFormsRequiredCount(orgId);
   return NextResponse.json(data, { status: 201 });
 }
 
@@ -66,7 +66,7 @@ export async function PATCH(request: Request) {
   const { data, error } = await supabase.from("forms").update(updates).eq("id", id).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (existing?.org_id && isRequired !== undefined) {
-    await syncFormsRequiredCount(supabase, String(existing.org_id));
+    await syncFormsRequiredCount(String(existing.org_id));
   }
   return NextResponse.json(data);
 }
@@ -84,7 +84,7 @@ export async function DELETE(request: Request) {
   const { error } = await supabase.from("forms").delete().eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (existing?.org_id && existing.is_required) {
-    await syncFormsRequiredCount(supabase, String(existing.org_id));
+    await syncFormsRequiredCount(String(existing.org_id));
   }
   return NextResponse.json({ success: true });
 }

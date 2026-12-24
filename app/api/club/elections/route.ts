@@ -32,28 +32,30 @@ export async function GET(request: Request) {
 
   const ids = (elections ?? []).map((e) => e.id);
   let candidates: Array<Record<string, unknown>> = [];
-  let votes: Array<{ election_id: string; candidate_id: string }> = [];
+  let totals: Array<{ election_id: string; candidate_id: string | null; votes: number }> = [];
 
   if (ids.length > 0) {
     const [cRes, vRes] = await Promise.all([
       supabase.from("club_election_candidates").select("*").in("election_id", ids),
-      supabase.from("club_election_votes").select("election_id, candidate_id").in("election_id", ids),
+      supabase.rpc("club_election_totals", { p_org_id: orgId }),
     ]);
     candidates = cRes.data ?? [];
-    votes = vRes.data ?? [];
+    if (vRes.error) return NextResponse.json({ error: "Could not load the votes" }, { status: 500 });
+    totals = vRes.data ?? [];
   }
 
-  const voteCounts = new Map<string, number>();
-  for (const v of votes) {
-    voteCounts.set(v.candidate_id, (voteCounts.get(v.candidate_id) ?? 0) + 1);
-  }
+  // Votes are private. While voting is open only the turnout is known, so a
+  // candidate's count is null until the election closes.
+  const isOpen = (e: { status: string; closes_at: string | null }) =>
+    e.status === "open" && !(e.closes_at && new Date(e.closes_at) <= new Date());
+  const votesFor = (candidateId: string) => Number(totals.find((t) => t.candidate_id === candidateId)?.votes ?? 0);
 
   const enriched = (elections ?? []).map((e) => ({
     ...e,
     candidates: candidates
       .filter((c) => c.election_id === e.id)
-      .map((c) => ({ ...c, votes: voteCounts.get(String(c.id)) ?? 0 })),
-    myVote: votes.find((v) => v.election_id === e.id && false) ?? null,
+      .map((c) => ({ ...c, votes: isOpen(e) ? null : votesFor(String(c.id)) })),
+    totalVotes: totals.filter((t) => t.election_id === e.id).reduce((sum, t) => sum + Number(t.votes), 0),
   }));
 
   const { data: myVotes } = await supabase
@@ -133,7 +135,11 @@ export async function PATCH(request: Request) {
 
   const updates: Record<string, unknown> = { status };
   if (status === "closed") updates.closes_at = new Date().toISOString();
-  if (status === "open") updates.opens_at = new Date().toISOString();
+  if (status === "open") {
+    updates.opens_at = new Date().toISOString();
+    // Reopened: the old closing time would keep every vote out.
+    updates.closes_at = null;
+  }
 
   const { data, error } = await supabase
     .from("club_elections")

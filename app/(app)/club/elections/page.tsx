@@ -28,7 +28,8 @@ interface Candidate {
   display_name: string;
   statement: string | null;
   member_id: string | null;
-  votes: number;
+  /** null while voting is open: only the turnout is shown until it closes. */
+  votes: number | null;
 }
 
 interface Election {
@@ -39,6 +40,7 @@ interface Election {
   status: string;
   candidates: Candidate[];
   myVoteCandidateId: string | null;
+  totalVotes: number;
 }
 
 export default function ClubElectionsPage() {
@@ -217,6 +219,10 @@ export default function ClubElectionsPage() {
                 </div>
               </div>
               {e.description && <p className="text-sm text-muted-foreground mb-3">{e.description}</p>}
+              <p className="text-xs text-muted-foreground mb-3">
+                {e.totalVotes} vote{e.totalVotes !== 1 ? "s" : ""} cast.
+                {e.status === "open" ? " Votes are private, and you can change yours until voting closes. Results show then." : ""}
+              </p>
               {e.candidates.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No candidates yet.</p>
               ) : (
@@ -226,7 +232,7 @@ export default function ClubElectionsPage() {
                       <div className="min-w-0">
                         <p className="font-medium text-sm text-foreground">{c.display_name}</p>
                         {c.statement && <p className="text-xs text-muted-foreground mt-1">{c.statement}</p>}
-                        <p className="text-xs text-muted-foreground mt-1">{c.votes} vote{c.votes !== 1 ? "s" : ""}</p>
+                        {c.votes !== null && <p className="text-xs text-muted-foreground mt-1">{c.votes} vote{c.votes !== 1 ? "s" : ""}</p>}
                       </div>
                       {e.status === "open" && (
                         <Button

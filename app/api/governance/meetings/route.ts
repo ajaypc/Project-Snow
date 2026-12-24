@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { requirePermission } from "@/lib/api-org-role";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import { GOVERNANCE_MEETING_OPTIONAL_COLUMNS, insertRowWithOptionalColumns } from "@/lib/db-optional-columns";
+import type { Permission } from "@/lib/permissions";
+
+/** Who schedules meetings and writes their minutes. */
+const MINUTES_EDITORS: readonly Permission[] = ["manage_governance", "manage_org_settings"];
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -42,7 +46,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "orgId and title required" }, { status: 400 });
   }
 
-  const denied = await requirePermission(supabase, orgId, "manage_org_settings");
+  const denied = await requireAnyPermission(supabase, orgId, MINUTES_EDITORS);
   if (denied) return denied;
 
   const insert: Record<string, unknown> = {
@@ -78,6 +82,9 @@ export async function PATCH(request: Request) {
   if (!id || !orgId) {
     return NextResponse.json({ error: "id and orgId required" }, { status: 400 });
   }
+
+  const denied = await requireAnyPermission(supabase, orgId, MINUTES_EDITORS);
+  if (denied) return denied;
 
   const updates: Record<string, unknown> = {};
   if (minutes !== undefined) updates.minutes = minutes;

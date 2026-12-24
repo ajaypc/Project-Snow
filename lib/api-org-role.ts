@@ -60,6 +60,22 @@ export async function requireAnyPermission(
 }
 
 /**
+ * The same check when the request only names a record: the chapter comes from
+ * the record, never from the browser.
+ */
+export async function requireRecordPermission(
+  supabase: SupabaseClient,
+  table: string,
+  id: string,
+  permissions: readonly Permission[],
+): Promise<NextResponse | null> {
+  const { data, error } = await supabase.from(table).select("org_id").eq("id", id).maybeSingle();
+  if (error) return checkFailed();
+  if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  return requireAnyPermission(supabase, String(data.org_id), permissions);
+}
+
+/**
  * For answers that vary with access (what to include, which buttons to show)
  * instead of refusing. Every answer is no when access can't be looked up.
  */

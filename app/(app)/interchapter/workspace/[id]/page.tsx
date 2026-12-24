@@ -73,7 +73,7 @@ export default function SharedWorkspacePage() {
     const res = await fetch("/api/interchapter/workspaces", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: workspaceId, senderName: userName, ...body }),
+      body: JSON.stringify({ id: workspaceId, ...body }),
     });
     if (res.ok) {
       const { workspace } = await res.json();

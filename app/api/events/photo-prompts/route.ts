@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import { EVENT_PHOTO_PROMPTS } from "@/lib/event-photo-prompts";
 import { createNotification } from "@/lib/notifications";
 
@@ -53,6 +54,9 @@ export async function POST(request: Request) {
   if (!orgId || !eventId) {
     return NextResponse.json({ error: "orgId and eventId required" }, { status: 400 });
   }
+
+  const denied = await requireAnyPermission(supabase, orgId, ["manage_events", "manage_social"]);
+  if (denied) return denied;
 
   const keys: string[] = Array.isArray(promptKeys) && promptKeys.length > 0
     ? promptKeys

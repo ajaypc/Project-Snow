@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadActiveMembershipServer } from "@/lib/active-org-membership-server";
 import { loadDashboardData } from "@/lib/dashboard-data";
 import { isDashboardOfficer } from "@/lib/dashboard-roles";
+import { loadCan } from "@/lib/api-org-role";
 import {
   StatCard, Card, CardHeader, Badge, ProgressBar,
   EmptyState, Alert, Avatar, Button, Section,
@@ -83,6 +84,8 @@ export default async function DashboardPage() {
   } = data;
 
   const { breakdown, composite } = health;
+  const can = await loadCan(supabase, orgId);
+  const seesRecruits = can("view_recruitment") || can("manage_recruitment");
   const {
     activeCount, alumniCount, totalCollected, collectionRate,
     overdueCount, pendingReimbs, pendingReimbAmount,
@@ -322,8 +325,8 @@ export default async function DashboardPage() {
               <Card>
                 <CardHeader title="Chapter dashboard" icon={<Zap size={16} />} />
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-                  <StatCard title="PNM pipeline" value={pnmLeads.filter((p) => !["accepted", "declined", "removed"].includes(p.status)).length} icon={<Zap size={16} />} />
-                  <StatCard title="Bids extended" value={pnmLeads.filter((p) => p.status === "bid_extended").length} icon={<Heart size={16} />} />
+                  {seesRecruits && <StatCard title="PNM pipeline" value={pnmLeads.filter((p) => !["accepted", "declined", "removed"].includes(p.status)).length} icon={<Zap size={16} />} />}
+                  {seesRecruits && <StatCard title="Bids extended" value={pnmLeads.filter((p) => p.status === "bid_extended").length} icon={<Heart size={16} />} />}
                   <StatCard title="Engagement" value={`${avgAttendance}%`} icon={<TrendingUp size={16} />} />
                   <StatCard title="Members" value={activeCount} icon={<Users size={16} />} />
                 </div>

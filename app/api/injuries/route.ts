@@ -1,11 +1,22 @@
 import { normalizeInjurySeverity } from "@/lib/injury-guidance";
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { requireAnyPermission } from "@/lib/api-org-role";
 import type { Permission } from "@/lib/permissions";
 
 /** Any of these lets someone file and update injury reports. */
 const INJURY_EDITORS: readonly Permission[] = ["view_injuries", "manage_injuries"];
+
+/**
+ * The roster shows who is injured. A safety officer records injuries without
+ * being able to edit the roster, so the server sets this one field.
+ */
+async function markInjured(orgId: string, memberId: string, injured: boolean) {
+  const service = await createServiceClient();
+  const { error } = await service
+    .from("member_profiles").update({ is_injured: injured }).eq("id", memberId).eq("org_id", orgId);
+  if (error) console.error("[injuries] roster flag not updated", error.message);
+}
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -39,7 +50,7 @@ export async function POST(request: Request) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  await supabase.from("member_profiles").update({ is_injured: true }).eq("id", memberId);
+  await markInjured(orgId, memberId, true);
 
   return NextResponse.json({ injury: data }, { status: 201 });
 }
@@ -84,7 +95,7 @@ export async function PATCH(request: Request) {
       .eq("is_cleared", false);
 
     if ((count ?? 0) === 0) {
-      await supabase.from("member_profiles").update({ is_injured: false }).eq("id", injury.member_id);
+      await markInjured(injury.org_id, injury.member_id, false);
     }
   }
 

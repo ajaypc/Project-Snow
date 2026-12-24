@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { attachPhotoDisplayUrls } from "@/lib/photo-access";
 import { createClient } from "@/lib/supabase/server";
 import { createNotification } from "@/lib/notifications";
-import { getMemberRole, loadCan } from "@/lib/api-org-role";
+import { getMemberRole, loadCan, requireRecordPermission } from "@/lib/api-org-role";
 import {
   canUploadPhotos,
   getOrgPhotoPermissions,
@@ -70,7 +70,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Your chapter restricts photo uploads to officers or the PR team" }, { status: 403 });
   }
 
-  const status = initialPhotoStatus(perms);
+  const { data: album } = albumId
+    ? await supabase.from("photo_albums").select("require_upload_approval").eq("id", albumId).maybeSingle()
+    : { data: null };
+  const status = album?.require_upload_approval ? "pending" : initialPhotoStatus(perms);
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -104,6 +107,10 @@ export async function PATCH(request: Request) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { photoId, status, isInstagramReady, isOfficerOnly, doNotPost, alcoholFlagged } = await request.json();
+  if (!photoId) return NextResponse.json({ error: "photoId required" }, { status: 400 });
+
+  const denied = await requireRecordPermission(supabase, "photos", photoId, ["approve_photos", "manage_events"]);
+  if (denied) return denied;
 
   const { data: before } = await supabase.from("photos").select("status, uploaded_by, org_id, caption").eq("id", photoId).single();
   const perms = before?.org_id

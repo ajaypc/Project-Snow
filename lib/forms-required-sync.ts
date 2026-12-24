@@ -1,7 +1,12 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createServiceClient } from "@/lib/supabase/server";
 
-/** Keep member_profiles.forms_required aligned with count of required forms. */
-export async function syncFormsRequiredCount(supabase: SupabaseClient, orgId: string) {
+/**
+ * Keep member_profiles.forms_required aligned with count of required forms.
+ * Written by the server: whoever manages forms may not be able to edit the
+ * roster. Check the caller's access before calling this.
+ */
+export async function syncFormsRequiredCount(orgId: string) {
+  const supabase = await createServiceClient();
   const { count } = await supabase
     .from("forms")
     .select("id", { count: "exact", head: true })

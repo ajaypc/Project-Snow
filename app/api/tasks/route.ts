@@ -19,6 +19,12 @@ async function maySendTaskSms(supabase: Awaited<ReturnType<typeof createClient>>
   return (await loadCan(supabase, orgId))("send_mass_texts");
 }
 
+/** What a request may set directly; everything else is worked out here. */
+const EDITABLE_FIELDS = [
+  "title", "description", "priority", "due_date", "tags", "attachment_urls",
+  "point_reward", "point_reward_recipient", "point_reward_open", "custom_reward_text",
+] as const;
+
 function parsePositionKey(value: unknown): string | null | undefined {
   if (value === undefined) return undefined;
   if (value === null || value === "") return null;
@@ -271,42 +277,65 @@ export async function PATCH(request: Request) {
   const {
     id,
     status,
-    assignee_name: assigneeName,
-    assigneeNames,
-    assigneeMemberIds,
-    org_id: orgIdFromBody,
+    assignee_name: requestedName,
+    assigneeNames: requestedNames,
+    assigneeMemberIds: requestedMemberIds,
+    org_id: _ignoredOrgId,
     notifyViaSms,
     is_recurring: isRecurringSnake,
     isRecurring: isRecurringCamel,
-    assignedPosition,
+    assignedPosition: requestedPosition,
     ...rest
   } = body;
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
 
   const { data: existing } = await supabase
     .from("tasks")
-    .select("org_id, title, due_date, priority, status, point_reward, point_reward_recipient, point_reward_open")
+    .select("org_id, title, due_date, priority, status, assigned_position, point_reward, point_reward_recipient, point_reward_open")
     .eq("id", id)
     .single();
   if (!existing) return NextResponse.json({ error: "Task not found" }, { status: 404 });
 
-  const orgId = orgIdFromBody ?? existing.org_id;
-  const updates: Record<string, unknown> = { ...rest };
+  // The chapter is the task's own, never one named by the browser.
+  const orgId = String(existing.org_id);
+
+  // Only the task's creator and people who manage tasks choose who does it. The
+  // edit form always sends the assignees along, so sending the same ones is fine.
+  let reassigns = [requestedPosition, requestedMemberIds, requestedNames, requestedName].some((v) => v !== undefined);
+  if (reassigns) {
+    const { data: mayAssign, error: assignError } = await supabase.rpc("can_assign_task", { p_task_id: id });
+    if (assignError) return NextResponse.json({ error: "Couldn't check your access. Try again." }, { status: 503 });
+    if (mayAssign !== true) {
+      const { data: current } = await supabase.from("task_assignees").select("member_id").eq("task_id", id);
+      const ids = (list: unknown[]) => list.map(String).sort().join();
+      const same = requestedNames === undefined && requestedName === undefined
+        && (requestedPosition === undefined || (requestedPosition || null) === (existing.assigned_position ?? null))
+        && (requestedMemberIds === undefined
+          || (Array.isArray(requestedMemberIds) && ids(requestedMemberIds) === ids((current ?? []).map((a) => a.member_id))));
+      if (!same) {
+        return NextResponse.json({ error: "Only the person who created this task, or someone who manages tasks, can reassign it." }, { status: 403 });
+      }
+      reassigns = false;
+    }
+  }
+  const assignedPosition = reassigns ? requestedPosition : undefined;
+  const assigneeMemberIds = reassigns ? requestedMemberIds : undefined;
+  const assigneeNames = reassigns ? requestedNames : undefined;
+  const assigneeName = reassigns ? requestedName : undefined;
+
+  const updates: Record<string, unknown> = {};
+  for (const field of EDITABLE_FIELDS) if (rest[field] !== undefined) updates[field] = rest[field];
   if (rest.pointReward !== undefined) {
     updates.point_reward = Math.max(0, Number(rest.pointReward) || 0);
-    delete updates.pointReward;
   }
   if (rest.pointRewardRecipient === "assignees" || rest.pointRewardRecipient === "completer") {
     updates.point_reward_recipient = rest.pointRewardRecipient;
-    delete updates.pointRewardRecipient;
   }
   if (rest.pointRewardOpen !== undefined) {
     updates.point_reward_open = Boolean(rest.pointRewardOpen);
-    delete updates.pointRewardOpen;
   }
   if (rest.customRewardText !== undefined) {
     updates.custom_reward_text = rest.customRewardText ? String(rest.customRewardText).trim() : null;
-    delete updates.customRewardText;
   }
   const before = { point_reward: existing.point_reward ?? 0, point_reward_recipient: existing.point_reward_recipient ?? "completer", point_reward_open: existing.point_reward_open ?? false };
   const after = { ...before, ...updates };
@@ -388,6 +417,9 @@ export async function PATCH(request: Request) {
   if (positionKey === null) updates.assigned_position = null;
 
   const { data, error } = await updateTaskRow(supabase, id, updates);
+  if (error?.code === "PGRST116" || error?.code === "42501") {
+    return NextResponse.json({ error: "You can only change tasks you created or that are assigned to you." }, { status: 403 });
+  }
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   if (status && status !== existing.status && orgId) {

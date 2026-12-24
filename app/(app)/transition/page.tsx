@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { BookOpen, Download, Plus, Save } from "lucide-react";
 import toast from "react-hot-toast";
 import { useOrg } from "@/hooks/use-org";
+import { usePermissions } from "@/hooks/use-permissions";
 import {
   Button, Card, CardHeader, EmptyState, Modal,
   PageHeader, Select, Tabs, Textarea,
@@ -20,6 +21,7 @@ const BINDER_ROLES = [
 
 export default function TransitionPage() {
   const { orgId, orgName, role } = useOrg();
+  const { can, loading: permLoading } = usePermissions();
   const [binders, setBinders] = useState<TransitionBinder[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("view");
@@ -84,6 +86,15 @@ export default function TransitionPage() {
     { key: "budgetNotes", label: "Budget notes", placeholder: "Account info, budget context, recurring expenses..." },
     { key: "recommendations", label: "Recommendations for successor", placeholder: "Your top 3-5 recommendations for the next person in this role..." },
   ];
+
+  if (!permLoading && !can("manage_tasks")) {
+    return (
+      <div className="ds-page-stack">
+        <PageHeader title="Officer Transition Binder" description="Institutional knowledge for seamless officer handoffs" />
+        <EmptyState icon={<BookOpen size={24} />} title="For officers only" description="Handover binders hold budget notes and contacts for the next officer." />
+      </div>
+    );
+  }
 
   return (
     <div className="ds-page-stack">

@@ -246,12 +246,12 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"sub":"c5000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
 INSERT INTO messages (id, org_id, sender_id, sender_name, body, audience) VALUES
-  ('c5800000-0000-0000-0000-000000000001', 'c5cccccc-0000-0000-0000-000000000000', 'c5000000-0000-0000-0000-000000000001', 'The President', 'pretending', 'interchapter');
+  ('c5800000-0000-0000-0000-000000000001', 'c5cccccc-0000-0000-0000-000000000000', 'c5000000-0000-0000-0000-000000000001', 'The President', 'pretending', 'chapter');
 SELECT is((SELECT sender_id FROM messages WHERE id = 'c5800000-0000-0000-0000-000000000001'), 'c5000000-0000-0000-0000-000000000004'::uuid,
   'a member cannot post as someone else: the sender is always the signed-in person');
 SELECT is((SELECT sender_name FROM messages WHERE id = 'c5800000-0000-0000-0000-000000000001'), 'Real Member',
   'and the name comes from their profile, not the browser');
-SELECT throws_ok($$INSERT INTO messages (org_id, body, audience) VALUES ('c5dddddd-0000-0000-0000-000000000000', 'x', 'interchapter')$$,
+SELECT throws_ok($$INSERT INTO messages (org_id, body, audience) VALUES ('c5dddddd-0000-0000-0000-000000000000', 'x', 'chapter')$$,
   '42501', NULL, 'and cannot post in another chapter');
 RESET ROLE;
 

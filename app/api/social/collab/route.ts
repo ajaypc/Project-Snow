@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 
 const DEFAULT_CHECKLIST = [
   "Agree on post date with partner chapter",
@@ -36,6 +37,9 @@ export async function POST(request: Request) {
   if (!orgId || !partnerOrgName || !title) {
     return NextResponse.json({ error: "orgId, partnerOrgName, and title required" }, { status: 400 });
   }
+
+  const denied = await requirePermission(supabase, orgId, "manage_social");
+  if (denied) return denied;
 
   const { data, error } = await supabase
     .from("collab_posts")
@@ -77,6 +81,9 @@ export async function PATCH(request: Request) {
 
   const { id, orgId, status, captionDraft, scheduledDate, checklist, our_pr_approved, partner_pr_approved, photoIds } = await request.json();
   if (!id || !orgId) return NextResponse.json({ error: "id and orgId required" }, { status: 400 });
+
+  const denied = await requirePermission(supabase, orgId, "manage_social");
+  if (denied) return denied;
 
   const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (status !== undefined) updates.status = status;
