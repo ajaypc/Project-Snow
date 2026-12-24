@@ -90,10 +90,10 @@ export function PnmVotingPanel({ orgId, leads }: Props) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Failed to submit");
+      toast.error((data as { error?: string }).error ?? "Your evaluation wasn't saved. Try again.");
       return;
     }
-    toast.success("Evaluation submitted");
+    toast.success("Evaluation saved");
     setEvaluations((prev) => [...prev, data as Evaluation]);
     setSelectedPnm(null);
     setScores({});
@@ -109,16 +109,15 @@ export function PnmVotingPanel({ orgId, leads }: Props) {
     <div className="space-y-4">
       <Card padding="sm">
         <p className="text-sm text-muted-foreground">
-          Values-based voting for bid decisions. Evaluations can be anonymous per chapter policy.
-          Only officers with recruitment access can view individual ballots.
+          Rate recruits on your chapter&apos;s values. Only officers who run recruitment can see who said what.
         </p>
       </Card>
 
       {bidCandidates.length === 0 ? (
-        <EmptyState icon={<Gavel size={24} />} title="No PNMs to evaluate" description="Add PNMs to the pipeline first." />
+        <EmptyState icon={<Gavel size={24} />} title="Nobody to evaluate" description="Add recruits first." />
       ) : (
         <div className="space-y-2">
-          <p className="text-sm font-semibold">Bid list builder (by avg score)</p>
+          <p className="text-sm font-semibold">Bid list, highest average first</p>
           {bidCandidates.map(({ lead, avg }, i) => (
             <Card key={lead.id} padding="sm" className="flex items-center gap-3">
               <span className="w-6 text-center font-bold text-muted-foreground">{i + 1}</span>
@@ -147,7 +146,7 @@ export function PnmVotingPanel({ orgId, leads }: Props) {
         footer={
           <>
             <Button variant="secondary" onClick={() => setSelectedPnm(null)}>Cancel</Button>
-            <Button onClick={submitEvaluation}>Submit vote</Button>
+            <Button onClick={submitEvaluation}>Save</Button>
           </>
         }
       >

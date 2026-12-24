@@ -164,10 +164,10 @@ export default function InterchapterPage() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Failed");
+      toast.error((data as { error?: string }).error ?? "Couldn't send the proposal. Try again.");
       return;
     }
-    toast.success("Proposal sent!");
+    toast.success("Proposal sent");
     setProposeOpen(false);
     setProposedDates([""]);
     load(orgId);
@@ -189,10 +189,10 @@ export default function InterchapterPage() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Failed");
+      toast.error((data as { error?: string }).error ?? "Couldn't send the proposal. Try again.");
       return;
     }
-    toast.success("Idea posted!");
+    toast.success("Idea posted");
     setIdeaOpen(false);
     setIdeaForm({ title: "", description: "", ideaType: "mixer", estimatedCost: "", riskLevel: "low" });
     load(orgId);
@@ -208,7 +208,7 @@ export default function InterchapterPage() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Update failed");
+      toast.error((data as { error?: string }).error ?? "Couldn't save that. Try again.");
       return;
     }
     setProposals((prev) => prev.map((p) => p.id === id ? { ...p, status } : p));
@@ -223,12 +223,12 @@ export default function InterchapterPage() {
       });
       if (res.ok) {
         const { workspace } = await res.json();
-        toast.success("Workspace created!");
+        toast.success("Workspace ready");
         if (workspace?.id) window.location.href = `/interchapter/workspace/${workspace.id}`;
         return;
       }
     }
-    toast.success(`Proposal ${status}`);
+    toast.success(status === "accepted" ? "Proposal accepted" : status === "declined" ? "Proposal declined" : "Proposal updated");
     setSelectedProposal(null);
   }
 
@@ -260,8 +260,8 @@ export default function InterchapterPage() {
   if (!isGreek) {
     return (
       <div className="ds-page-stack">
-        <PageHeader title="Interchapter" description="Interchapter coordination for Greek organizations" />
-        <Alert type="info" title="Interchapter is for Greek organizations" description="This feature is available for fraternities and sororities to coordinate events with other chapters." />
+        <PageHeader title="Interchapter" description="For fraternities and sororities" />
+        <Alert type="info" title="Interchapter is for Greek organizations" description="Fraternities and sororities use it to plan events together." />
       </div>
     );
   }
@@ -270,8 +270,8 @@ export default function InterchapterPage() {
     <div className="ds-page-stack">
       <PageHeader
         breadcrumb="Interchapter"
-        title="Chapter exchange"
-        description="Coordinate mixers, philanthropy, and events with other chapters"
+        title="Interchapter"
+        description="Plan events with other chapters"
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" icon={<Lightbulb size={14} />} onClick={() => setIdeaOpen(true)}>Post idea</Button>
@@ -305,9 +305,9 @@ export default function InterchapterPage() {
       <Tabs
         tabs={[
           { id: "proposals", label: "Proposals", count: proposals.length },
-          { id: "ideas", label: "Idea marketplace", count: ideas.length },
+          { id: "ideas", label: "Ideas", count: ideas.length },
           { id: "availability", label: "Availability", count: availability.length },
-          { id: "budget", label: "Budget split" },
+          { id: "budget", label: "Split costs" },
           { id: "messages", label: "Messages", count: partnerOrgs.length || undefined },
           { id: "directory", label: "Chapter directory" },
         ]}
@@ -410,7 +410,7 @@ export default function InterchapterPage() {
         footer={<><Button variant="secondary" onClick={() => setProposeOpen(false)}>Cancel</Button><Button onClick={submitProposal} disabled={!proposalForm.eventName}>Send proposal</Button></>}
       >
         <div className="space-y-4">
-          <Alert type="info" title="Your proposal will be sent to the target chapter's exec board for review." />
+          <Alert type="info" title="Their officers will get your proposal and can accept or decline it." />
           {orgId && (
             <GreekChapterPicker
               orgId={orgId}
@@ -420,7 +420,7 @@ export default function InterchapterPage() {
             />
           )}
           <div className="grid sm:grid-cols-2 gap-3">
-            <Input label="Event name *" placeholder="Spring Mixer 2025" value={proposalForm.eventName} onChange={(e) => setProposalForm({ ...proposalForm, eventName: e.target.value })} />
+            <Input label="Event name *" placeholder="Spring mixer" value={proposalForm.eventName} onChange={(e) => setProposalForm({ ...proposalForm, eventName: e.target.value })} />
             <Select label="Event type" value={proposalForm.eventType} onChange={(e) => setProposalForm({ ...proposalForm, eventType: e.target.value })} options={[
               { value: "mixer", label: "Mixer" }, { value: "philanthropy", label: "Philanthropy" },
               { value: "formal", label: "Formal" }, { value: "tailgate", label: "Tailgate" },
@@ -468,7 +468,7 @@ export default function InterchapterPage() {
       </Modal>
 
       {/* Post idea modal */}
-      <Modal open={ideaOpen} onClose={() => setIdeaOpen(false)} title="Post idea to marketplace"
+      <Modal open={ideaOpen} onClose={() => setIdeaOpen(false)} title="Post an idea"
         footer={<><Button variant="secondary" onClick={() => setIdeaOpen(false)}>Cancel</Button><Button onClick={postIdea} disabled={!ideaForm.title}>Post idea</Button></>}
       >
         <div className="space-y-4">

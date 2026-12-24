@@ -82,7 +82,7 @@ export function VendorsClient() {
       if (orgId) load(orgId);
     } else {
       const err = await res.json();
-      toast.error(err.error ?? "Failed");
+      toast.error(err.error ?? "Couldn't save that. Try again.");
     }
   }
 
@@ -110,7 +110,7 @@ export function VendorsClient() {
       load(orgId);
     } else {
       const err = await res.json();
-      toast.error(err.error ?? "Failed");
+      toast.error(err.error ?? "Couldn't save that. Try again.");
     }
   }
 
@@ -122,8 +122,8 @@ export function VendorsClient() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Vendor Memory"
-        description="Institutional knowledge of venues, DJs, caterers, and service providers"
+        title="Vendors"
+        description="Venues, DJs and caterers you've used, and whether you'd use them again"
         action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>Add vendor</Button>}
       />
 
@@ -131,7 +131,7 @@ export function VendorsClient() {
         <EmptyState
           icon={<Building size={24} />}
           title="No vendors yet"
-          description="Add vendors so future officers never lose contact info."
+          description="Add the ones you use so the next officers can find them."
           action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>Add first vendor</Button>}
         />
       ) : (

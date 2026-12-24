@@ -59,7 +59,7 @@ export function FormCompletionGrid({ orgId }: { orgId: string }) {
       <EmptyState
         icon={<ClipboardList size={24} />}
         title="No required forms"
-        description="Mark forms as required to track completion across the roster."
+        description="Mark a form as required to see who still has to fill it in."
       />
     );
   }

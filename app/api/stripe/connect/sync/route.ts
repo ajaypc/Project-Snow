@@ -6,12 +6,12 @@ import { syncOrgStripeConnectSettings } from "@/lib/stripe-connect-sync";
 
 export async function POST(request: Request) {
   if (!isStripeConnectEnabled()) {
-    return NextResponse.json({ error: "Stripe Connect not enabled" }, { status: 503 });
+    return NextResponse.json({ error: "Card payments aren't available yet." }, { status: 503 });
   }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId } = await request.json();
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     .neq("status", "removed")
     .maybeSingle();
   if (!membership || !canManageStripeConnect(String(membership.role))) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const { data: org } = await supabase
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     .single();
 
   if (!org?.stripe_account_id) {
-    return NextResponse.json({ error: "No Stripe account linked" }, { status: 400 });
+    return NextResponse.json({ error: "Connect a Stripe account first." }, { status: 400 });
   }
 
   const status = // Stripe status in settings is protected from user sessions by a database

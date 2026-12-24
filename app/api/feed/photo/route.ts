@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, url, storagePath, caption } = await request.json();
   if (!orgId || !storagePath) {
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
 
   const role = String(membership?.role ?? "");
   if (!membership || !isDashboardOfficer(role)) {
-    return NextResponse.json({ error: "Officer access required" }, { status: 403 });
+    return NextResponse.json({ error: "Only officers can do this." }, { status: 403 });
   }
 
   const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();

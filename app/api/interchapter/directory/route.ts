@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   const {
     data: { user },
   } = await auth.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const supabase = await createServiceClient();
 

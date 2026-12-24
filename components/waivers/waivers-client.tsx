@@ -73,8 +73,8 @@ export function WaiversClient() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Waivers & Compliance"
-        description="Complete required waiver forms — officers can edit templates in Forms"
+        title="Waivers"
+        description="Forms every player signs before playing"
         action={
           canManageForms ? (
             <Link href="/forms">
@@ -88,9 +88,9 @@ export function WaiversClient() {
 
       {myMemberId && myMissing.length > 0 && (
         <Card className="border-amber-200 bg-amber-50/50">
-          <CardHeader title="Your pending waivers" icon={<AlertTriangle size={16} />} />
+          <CardHeader title="Waivers you need to sign" icon={<AlertTriangle size={16} />} />
           <p className="text-sm text-muted-foreground mb-3">
-            Open each form, read it, and sign with your typed signature. One-click sign is disabled for compliance.
+            Open each one, read it and type your name to sign.
           </p>
           <div className="flex flex-col gap-2">
             {myMissing.map((key) => {
@@ -99,7 +99,7 @@ export function WaiversClient() {
               if (!form) {
                 return (
                   <div key={key} className="text-sm text-amber-800">
-                    {label} — no form published yet. Ask an officer to create a form with type &quot;{key}&quot; in Forms.
+                    {label}: there&apos;s no form to sign yet. Ask an officer to add it.
                   </div>
                 );
               }
@@ -116,19 +116,19 @@ export function WaiversClient() {
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard title="Completion rate" value={`${completionRate}%`} deltaType={completionRate === 100 ? "up" : "down"} icon={<CheckCircle2 size={18} />} />
+        <StatCard title="Signed" value={`${completionRate}%`} deltaType={completionRate === 100 ? "up" : "down"} icon={<CheckCircle2 size={18} />} />
         <StatCard title="Completed" value={completed} icon={<CheckCircle2 size={18} />} />
         <StatCard title="Missing" value={totalRequired - completed} icon={<AlertTriangle size={18} />} />
         <StatCard title="Published forms" value={forms.length} icon={<Shield size={18} />} />
       </div>
 
       <Card>
-        <CardHeader title="Waiver templates" />
+        <CardHeader title="Your waivers" />
         {forms.length === 0 ? (
           <EmptyState
             icon={<FileText size={24} />}
             title="No waiver forms yet"
-            description="Officers create editable waiver forms under Forms. Set the form type to match each required waiver (e.g. liability, concussion)."
+            description="Create one in Forms and choose which waiver it is, such as liability or concussion."
             action={canManageForms ? (
               <Link href="/forms"><Button size="sm">Create forms</Button></Link>
             ) : undefined}
@@ -166,12 +166,12 @@ export function WaiversClient() {
       </Card>
 
       <Card>
-        <CardHeader title="Overall waiver completion" />
-        <ProgressBar value={completionRate} color={completionRate === 100 ? "green" : completionRate >= 75 ? "yellow" : "red"} size="md" label={`${completed}/${totalRequired} required waivers complete`} />
+        <CardHeader title="How many are signed" />
+        <ProgressBar value={completionRate} color={completionRate === 100 ? "green" : completionRate >= 75 ? "yellow" : "red"} size="md" label={`${completed}/${totalRequired} required waivers signed`} />
       </Card>
 
       <Card>
-        <CardHeader title="Player compliance status" />
+        <CardHeader title="Who has signed" />
         {loading ? (
           <p className="text-sm text-muted-foreground">Loading...</p>
         ) : members.length === 0 ? (

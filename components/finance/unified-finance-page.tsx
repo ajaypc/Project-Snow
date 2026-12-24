@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { PageHeader, Tabs } from "@/components/ui";
+import { Button, EmptyState, PageHeader, Tabs } from "@/components/ui";
 import { FinanceDashboard } from "@/components/finance/finance-dashboard";
 import { FinanceForecastsSection } from "@/components/finance/finance-forecasts-section";
 import { FinanceSetupWizard } from "@/components/finance/setup-wizard";
@@ -45,13 +46,6 @@ export function UnifiedFinancePage() {
   }, [router, searchParams]);
 
   useEffect(() => {
-    if (orgLoading || permissionsLoading) return;
-    if (!canView) {
-      router.replace("/dashboard");
-    }
-  }, [orgLoading, permissionsLoading, canView, router]);
-
-  useEffect(() => {
     if (!orgId || !isFinanceOfficerRole(role)) return;
     fetch(`/api/finance/setup?org_id=${encodeURIComponent(orgId)}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -67,7 +61,19 @@ export function UnifiedFinancePage() {
       });
   }, [orgId, role, tab]);
 
-  if (orgLoading || permissionsLoading || !orgId || !canView) {
+  if (!orgLoading && !permissionsLoading && orgId && !canView) {
+    return (
+      <div className="ds-page-stack">
+        <PageHeader title="Budget & Finance" />
+        <EmptyState
+          title="For finance officers"
+          description="Ask your treasurer if you have a question about the budget. What you owe is under Dues."
+          action={<Link href="/payments"><Button>See my dues</Button></Link>}
+        />
+      </div>
+    );
+  }
+  if (orgLoading || permissionsLoading || !orgId) {
     return <p className="p-6 text-sm text-muted-foreground">Loading…</p>;
   }
 
@@ -78,7 +84,7 @@ export function UnifiedFinancePage() {
     <div className="ds-page-stack">
       <PageHeader
         title="Budget & Finance"
-        description="Charts, budget lines, bank activity, and dues — all in one place."
+        description="Your budget, bank activity and dues"
         action={isOfficer ? (
           <button
             type="button"
@@ -124,7 +130,7 @@ export function UnifiedFinancePage() {
       {isOfficer && (
         <>
           <p className="text-center text-xs text-muted-foreground">
-            Connect your bank anytime under Settings → Integrations.
+            Connect your bank anytime in Settings, under Integrations.
           </p>
           <FinanceSetupWizard
             orgId={orgId}

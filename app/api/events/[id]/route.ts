@@ -11,7 +11,7 @@ export async function PATCH(
   const { id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId } = body;
@@ -62,7 +62,7 @@ export async function PATCH(
   if (body.pointGateCategory !== undefined) updates.point_gate_category = body.pointGateCategory;
 
   if (Object.keys(updates).length <= 1) {
-    return NextResponse.json({ error: "No updates" }, { status: 400 });
+    return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
   }
 
   const { data: before } = await supabase

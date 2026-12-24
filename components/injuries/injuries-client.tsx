@@ -73,7 +73,7 @@ export function InjuriesClient() {
       load(orgId);
     } else {
       const err = await res.json();
-      toast.error(err.error ?? "Failed");
+      toast.error(err.error ?? "Your report wasn't saved. Try again.");
     }
   }
 
@@ -93,8 +93,8 @@ export function InjuriesClient() {
   if (!allowed) {
     return (
       <div className="space-y-5">
-        <PageHeader title="Injury Reports" />
-        <Alert type="warning" title="Access restricted" description="Only captains, coaches, safety officers, and advisors can view injury data." />
+        <PageHeader title="Injuries" />
+        <Alert type="warning" title="Private" description="Only captains, coaches, safety officers and advisors can see injuries." />
       </div>
     );
   }
@@ -109,15 +109,15 @@ export function InjuriesClient() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Injury Reports"
-        description="Confidential — restricted roles only"
+        title="Injuries"
+        description="Private. Only captains, coaches, safety officers and advisors can see this."
         action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>File report</Button>}
       />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard title="Active" value={active.length} icon={<AlertTriangle size={18} />} />
         <StatCard title="Cleared" value={cleared.length} icon={<CheckCircle2 size={18} />} />
         <StatCard title="Total" value={injuries.length} icon={<AlertTriangle size={18} />} />
-        <StatCard title="Severe+" value={injuries.filter((i) => ["severe", "critical"].includes(i.severity)).length} icon={<AlertTriangle size={18} />} />
+        <StatCard title="Severe or worse" value={injuries.filter((i) => ["severe", "critical"].includes(i.severity)).length} icon={<AlertTriangle size={18} />} />
       </div>
 
       {active.map((injury) => (

@@ -222,7 +222,7 @@ export default async function DashboardPage() {
                 {!complianceOk && (
                   <Alert
                     type="warning"
-                    title="Compliance attention needed"
+                    title="Needs attention"
                     description={[
                       `${formsIncomplete} members with incomplete forms`,
                       ...(financeComplete ? [`${overdueCount} members overdue on dues`] : []),
@@ -248,14 +248,14 @@ export default async function DashboardPage() {
                     )
                   ))}
                   {composite === null && (
-                    <p className="text-xs text-muted-foreground">Add dues, events, or a budget to calculate health score.</p>
+                    <p className="text-xs text-muted-foreground">Add dues, events, or a budget to see a health score.</p>
                   )}
                 </div>
               </Card>
             ),
             compliance: (
               <Card>
-                <CardHeader title="Compliance status" icon={<Shield size={16} />} action={<Link href="/forms" className="text-xs text-greek-600 hover:underline">Forms</Link>} />
+                <CardHeader title="Forms, dues and budget" icon={<Shield size={16} />} action={<Link href="/forms" className="text-xs text-greek-600 hover:underline">Forms</Link>} />
                 <div className="grid grid-cols-2 gap-3">
                   {[
                     { label: "Forms complete", ok: formsIncomplete === 0, detail: formsIncomplete === 0 ? "All members current" : `${formsIncomplete} incomplete` },
@@ -303,9 +303,9 @@ export default async function DashboardPage() {
             ),
             photos: (
               <Card>
-                <CardHeader title="Recent photo activity" icon={<ImageIcon size={16} aria-hidden />} action={<Link href="/social" className="text-xs text-greek-600 hover:underline">Social hub</Link>} />
+                <CardHeader title="Recent photos" icon={<ImageIcon size={16} aria-hidden />} action={<Link href="/social" className="text-xs text-greek-600 hover:underline">Photos & posts</Link>} />
                 {photos.length === 0 ? (
-                  <EmptyState icon={<ImageIcon size={20} aria-hidden />} title="No recent photos" description="Upload event photos from the Social page." />
+                  <EmptyState icon={<ImageIcon size={20} aria-hidden />} title="No recent photos" description="Add some from Photos & posts." />
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {photos.map((p) => (
@@ -323,21 +323,21 @@ export default async function DashboardPage() {
             ),
             chapter_links: isGreekOrg(orgType) ? (
               <Card>
-                <CardHeader title="Chapter dashboard" icon={<Zap size={16} />} />
+                <CardHeader title="Dashboard" icon={<Zap size={16} />} />
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-                  {seesRecruits && <StatCard title="PNM pipeline" value={pnmLeads.filter((p) => !["accepted", "declined", "removed"].includes(p.status)).length} icon={<Zap size={16} />} />}
+                  {seesRecruits && <StatCard title="Recruits" value={pnmLeads.filter((p) => !["accepted", "declined", "removed"].includes(p.status)).length} icon={<Zap size={16} />} />}
                   {seesRecruits && <StatCard title="Bids extended" value={pnmLeads.filter((p) => p.status === "bid_extended").length} icon={<Heart size={16} />} />}
                   <StatCard title="Engagement" value={`${avgAttendance}%`} icon={<TrendingUp size={16} />} />
                   <StatCard title="Members" value={activeCount} icon={<Users size={16} />} />
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
-                    { href: "/pnm", label: "PNM Recruitment" },
+                    { href: "/pnm", label: "Recruitment" },
                     { href: "/social", label: "Photos & posts" },
                     { href: "/risk", label: "Risk" },
                     { href: "/nme", label: "New Members" },
                     { href: "/standards", label: "Standards" },
-                    { href: "/alumni", label: "Alumni CRM" },
+                    { href: "/alumni", label: "Alumni" },
                     { href: "/philanthropy", label: "Philanthropy" },
                   ].map((link) => (
                     <Link key={link.href} href={link.href} className="text-sm font-medium text-greek-600 hover:underline p-2 rounded-lg hover:bg-surface-1">
@@ -368,7 +368,7 @@ export default async function DashboardPage() {
           <CardHeader title="Club snapshot" icon={<Users size={16} />} action={<Link href="/club" className="text-xs text-club-600 hover:underline">Club home</Link>} />
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
             <StatCard title="Active members" value={members.filter((m) => m.membership_status === "active" || m.membership_status === "new_member").length} icon={<Users size={16} />} />
-            <StatCard title="Membership apps" value={clubApplications.filter((a) => a.status === "applied").length} icon={<Zap size={16} />} />
+            <StatCard title="Applications" value={clubApplications.filter((a) => a.status === "applied").length} icon={<Zap size={16} />} />
             <StatCard title="Service hours" value={totalClubHours.toFixed(1)} icon={<Heart size={16} />} />
             {financeComplete && <StatCard title="Collection rate" value={`${collectionRate}%`} icon={<DollarSign size={16} />} />}
           </div>

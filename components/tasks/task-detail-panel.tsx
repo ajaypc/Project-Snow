@@ -64,7 +64,7 @@ export function TaskDetailPanel({ task, orgId, userName, twilioLive, onClose, on
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      toast.error((data as { error?: string }).error ?? "Failed to post comment");
+      toast.error((data as { error?: string }).error ?? "Couldn't post your comment. Try again.");
       return;
     }
     setCommentText("");
@@ -87,7 +87,7 @@ export function TaskDetailPanel({ task, orgId, userName, twilioLive, onClose, on
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error(err.error ?? "Failed to save attachment");
+      toast.error(err.error ?? "Couldn't add the file. Try again.");
       return;
     }
     setAttachments(next);
@@ -106,7 +106,7 @@ export function TaskDetailPanel({ task, orgId, userName, twilioLive, onClose, on
       toast.error(data.message ?? data.error ?? "Could not send texts");
       return;
     }
-    toast.success(data.message ?? `Sent ${data.sent ?? 0} message(s)`);
+    toast.success(data.message ?? `Texts sent: ${data.sent ?? 0}`);
   }
 
   async function removeAttachment(url: string) {
@@ -118,7 +118,7 @@ export function TaskDetailPanel({ task, orgId, userName, twilioLive, onClose, on
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error(err.error ?? "Failed to save attachment");
+      toast.error(err.error ?? "Couldn't add the file. Try again.");
       return;
     }
     setAttachments(next);
@@ -151,7 +151,7 @@ export function TaskDetailPanel({ task, orgId, userName, twilioLive, onClose, on
 
         {twilioLive && task.assignee_name && (
           <Button variant="secondary" size="sm" icon={<MessageSquare size={14} />} onClick={textAssignees}>
-            Text assignees
+            Text them
           </Button>
         )}
 

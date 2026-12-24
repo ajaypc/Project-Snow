@@ -107,7 +107,7 @@ export default function BigLittlePage() {
   async function createMatch() {
     if (!orgId || !selectedBig || !selectedLittle) return;
     if (selectedBig === selectedLittle) {
-      toast.error("A member cannot be matched with themselves");
+      toast.error("Choose two different people");
       return;
     }
     const big = members.find((m) => m.id === selectedBig);
@@ -129,10 +129,10 @@ export default function BigLittlePage() {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to create match");
+      toast.error((err as { error?: string }).error ?? "Couldn't save the match. Try again.");
       return;
     }
-    toast.success("Match created!");
+    toast.success("Match created");
     setMatchOpen(false);
     setSelectedBig("");
     setSelectedLittle("");
@@ -148,11 +148,11 @@ export default function BigLittlePage() {
       body: JSON.stringify({ id, orgId, status }),
     });
     if (!res.ok) {
-      void toastResponseError(res, "Failed to update match");
+      void toastResponseError(res, "Couldn't update the match. Try again.");
       return;
     }
     setMatches((prev) => prev.map((m) => (m.id === id ? { ...m, status } : m)));
-    toast.success(`Match ${status}!`);
+    toast.success(status === "revealed" ? "Match revealed" : "Match confirmed");
   }
 
   const activeMembers = members.filter((m) => m.membership_status === "active" || m.membership_status === "new_member");
@@ -176,8 +176,8 @@ export default function BigLittlePage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Big / Little Matching"
-        description={`${confirmed} pending reveals · ${revealed} revealed · ${unmatched} unmatched`}
+        title="Big/Little"
+        description={`${confirmed} waiting to be revealed · ${revealed} revealed · ${unmatched} unmatched`}
         action={
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" icon={<RefreshCw size={14} />} onClick={() => setSuggestMode(!suggestMode)}>
@@ -377,7 +377,7 @@ export default function BigLittlePage() {
             </select>
           </div>
           {selectedBig && selectedLittle && selectedBig === selectedLittle && (
-            <p className="text-sm text-red-600">A member cannot be matched with themselves.</p>
+            <p className="text-sm text-red-600">Choose two different people.</p>
           )}
           {selectedBig && selectedLittle && selectedBig !== selectedLittle && (
             <div className="p-3 bg-greek-50 dark:bg-greek-950/30 rounded-lg">

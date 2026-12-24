@@ -84,7 +84,7 @@ export const PATCH = orgRoute(
       .select("id, org_id, status, submitted_by, description")
       .eq("id", body.id)
       .maybeSingle();
-    if (!row || row.org_id !== orgId) return jsonError("Request not found", 404);
+    if (!row || row.org_id !== orgId) return jsonError("We couldn't find that request.", 404);
 
     const updates: Record<string, unknown> = {};
     if (body.status && body.status !== row.status) {

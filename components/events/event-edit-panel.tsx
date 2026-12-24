@@ -67,7 +67,7 @@ export function EventEditPanel({
     setCoverUploading(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Upload failed");
+      toast.error(data.error ?? "Couldn't upload that image. Try again.");
       return;
     }
     setCoverUrl(data.url);
@@ -175,7 +175,7 @@ export function EventEditPanel({
           </label>
           {isPointOpportunity && (
             <div className="grid sm:grid-cols-2 gap-3">
-              <Input label="Points to award" type="number" value={pointValue} onChange={(e) => setPointValue(e.target.value)} placeholder="Chapter default" />
+              <Input label="Points to award" type="number" value={pointValue} onChange={(e) => setPointValue(e.target.value)} placeholder="Your usual points" />
               <Input label="Category" value={pointCategory} onChange={(e) => setPointCategory(e.target.value)} placeholder="Philanthropy, service..." />
             </div>
           )}
@@ -188,10 +188,10 @@ export function EventEditPanel({
               placeholder="No minimum"
             />
             <Input
-              label="Points category for gate (optional)"
+              label="Which points count (optional)"
               value={pointGateCategory}
               onChange={(e) => setPointGateCategory(e.target.value)}
-              placeholder="Leave blank for total points"
+              placeholder="All points"
             />
           </div>
           <div className="space-y-2">

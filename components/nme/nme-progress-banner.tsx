@@ -32,11 +32,11 @@ export function NmeProgressBanner({ orgId }: { orgId: string }) {
       <div className="flex items-center gap-2 text-sm">
         <BookOpen size={16} className="text-amber-700" />
         <span>
-          New member education: <strong>{progress}</strong> required modules complete
+          New member education: <strong>{progress}</strong> required lessons finished
         </span>
       </div>
       <Link href="/nme" className="text-sm font-medium text-greek-600 hover:underline">
-        Continue modules →
+        Continue
       </Link>
     </div>
   );

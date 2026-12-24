@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, targetOrgId, eventName, eventType, estimatedAttendance, themeIdeas, venueIdeas, budgetEstimate, costSplitProposal, alcohol, riskLevel, philanthropyBeneficiary, proposedDates } = body;
@@ -69,7 +69,7 @@ export async function PATCH(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, orgId, status, responseMessage } = await request.json();
   if (!id || !orgId || !status) {
@@ -85,9 +85,9 @@ export async function PATCH(request: Request) {
     .eq("id", id)
     .maybeSingle();
 
-  if (!proposal) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!proposal) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
   if (proposal.target_org_id !== orgId && proposal.proposing_org_id !== orgId) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
   // The chapter that was asked accepts; after its counter-proposal, the other one does.
   const answers = proposal.status === "counter_proposed" ? proposal.proposing_org_id : proposal.target_org_id;

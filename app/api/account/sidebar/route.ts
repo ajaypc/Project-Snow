@@ -16,7 +16,7 @@ function parseProduct(value: string | null): ProductId | null {
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const product = parseProduct(new URL(request.url).searchParams.get("product"));
   if (!product) return NextResponse.json({ error: "product required (greek|sports|club)" }, { status: 400 });
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     .eq("id", user.id)
     .single();
 
-  if (error || !profile) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+  if (error || !profile) return NextResponse.json({ error: "We couldn't find that profile." }, { status: 404 });
 
   const map = parseSidebarPreferences(profile.sidebar_preferences);
   return NextResponse.json({
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const product = parseProduct(String(body.product ?? ""));
@@ -56,7 +56,7 @@ export async function PATCH(request: Request) {
     .eq("id", user.id)
     .single();
 
-  if (readErr || !profile) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+  if (readErr || !profile) return NextResponse.json({ error: "We couldn't find that profile." }, { status: 404 });
 
   const map = parseSidebarPreferences(profile.sidebar_preferences);
   const next = mergeSidebarProductPrefs(map, product, {
@@ -84,7 +84,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const product = parseProduct(new URL(request.url).searchParams.get("product"));
   if (!product) return NextResponse.json({ error: "product required" }, { status: 400 });

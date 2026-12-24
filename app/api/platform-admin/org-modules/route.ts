@@ -31,7 +31,7 @@ export async function PATCH(request: Request) {
     .eq("id", orgId)
     .maybeSingle();
   if (loadErr) return NextResponse.json({ error: loadErr.message }, { status: 500 });
-  if (!org) return NextResponse.json({ error: "Organization not found" }, { status: 404 });
+  if (!org) return NextResponse.json({ error: "We couldn't find that chapter, team or club." }, { status: 404 });
 
   const settings = (org.settings && typeof org.settings === "object" ? org.settings : {}) as Record<string, unknown>;
   const stored = settings[ORG_MODULES_SETTINGS_KEY];

@@ -46,7 +46,7 @@ Pass filters only (no order or limit), select `id`, and sort the result yourself
 
 Always read `error`. `const { data } = await ...` turns a failed read into an empty list, and then a total becomes $0, a reminder goes to people who already paid, or a sync writes zeros over a budget. If an answer from part of the data would mislead, stop and say so.
 
-Inside `orgRoute`, `throw error` gives the person a plain sentence and logs the detail. Elsewhere use `dbError` from `lib/api/errors.ts`.
+Inside `orgRoute`, `throw error` gives the person a plain sentence and logs the detail. Elsewhere use `dbError` from `lib/api/errors.ts`, or `logError` when the request carries on. Not `console.error`: both add the request's code, which leads to the person and page (`docs/agents/request-log.md`).
 
 ## Doing something once
 

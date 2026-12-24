@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/paging";
+import { logError } from "@/lib/api/errors";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("orgId");
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
 
   const failed = [paymentsRes, reimbsRes, rsvpsRes, pnmRes, tasksRes, photosRes].find((r) => r.error)?.error;
   if (failed) {
-    console.error("[reports] semester rewind failed", failed.message);
+    logError("reports: semester rewind failed", failed);
     return NextResponse.json({ error: "Could not load everything for this report. Try again." }, { status: 500 });
   }
 

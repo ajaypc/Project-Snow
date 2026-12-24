@@ -59,7 +59,7 @@ export default function DocumentsPage() {
     const res = await fetch(`/api/documents?org_id=${encodeURIComponent(oid)}`);
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error(err.error ?? "Failed to load documents");
+      toast.error(err.error ?? "Couldn't load documents. Reload the page to try again.");
       setLoading(false);
       return;
     }
@@ -91,7 +91,7 @@ export default function DocumentsPage() {
       body: JSON.stringify({ orgId, name: newFolderName.trim() }),
     });
     if (!res.ok) {
-      toast.error((await res.json()).error ?? "Failed");
+      toast.error((await res.json()).error ?? "Couldn't create the folder. Try again.");
       return;
     }
     const created = (await res.json()) as { id: string; name: string };
@@ -136,7 +136,7 @@ export default function DocumentsPage() {
       }
       stored = data;
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : "Upload failed");
+      setUploadError(err instanceof Error ? err.message : "Couldn't upload that file. Try again.");
       setUploading(false);
       return;
     }
@@ -163,7 +163,7 @@ export default function DocumentsPage() {
       if (stored?.path) {
         await supabase.storage.from("documents").remove([stored.path]);
       }
-      setUploadError(data.error ?? "Failed to save document");
+      setUploadError(data.error ?? "Couldn't save the document. Try again.");
       return;
     }
     toast.success("Document saved");
@@ -180,7 +180,7 @@ export default function DocumentsPage() {
     const res = await fetch(`/api/documents?${params}`, { method: "DELETE" });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error(err.error ?? "Delete failed");
+      toast.error(err.error ?? "Couldn't delete the document. Try again.");
       return;
     }
     setDocs((prev) => prev.filter((d) => d.id !== id));
@@ -266,7 +266,7 @@ export default function DocumentsPage() {
         <EmptyState
           icon={<Folder size={24} />}
           title="No documents"
-          description="Upload bylaws, risk forms, waivers, and other chapter documents."
+          description="Upload bylaws, risk forms, waivers, and anything else members need."
           action={canManageDocs ? <Button size="sm" icon={<Upload size={14} />} onClick={() => setUploadOpen(true)}>Upload document</Button> : undefined}
         />
       ) : (
@@ -325,7 +325,7 @@ export default function DocumentsPage() {
             }} />
           </div>
 
-          <Input label="Document title" required value={uploadForm.title} onChange={(e) => setUploadForm({ ...uploadForm, title: e.target.value })} placeholder="e.g. Risk Management Policy 2025" />
+          <Input label="Document title" required value={uploadForm.title} onChange={(e) => setUploadForm({ ...uploadForm, title: e.target.value })} placeholder="e.g. Risk management policy" />
 
           <Select
             label="Category"
@@ -351,7 +351,7 @@ export default function DocumentsPage() {
             <input type="checkbox" className="rounded" checked={uploadForm.isPrivate} onChange={(e) => setUploadForm({ ...uploadForm, isPrivate: e.target.checked })} />
             <div>
               <span className="text-sm font-medium">Private (officers only)</span>
-              <p className="text-xs text-muted-foreground">Only officers and admins can view this document</p>
+              <p className="text-xs text-muted-foreground">Only officers can open it</p>
             </div>
           </label>
         </div>

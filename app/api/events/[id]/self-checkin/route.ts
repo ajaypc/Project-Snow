@@ -12,7 +12,7 @@ export async function POST(
   const { id: eventId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { token } = await request.json();
   if (!token) return NextResponse.json({ error: "token required" }, { status: 400 });
@@ -30,7 +30,7 @@ export async function POST(
     .eq("id", eventId)
     .single();
 
-  if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!event) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
 
   const { data: member } = await supabase
     .from("member_profiles")

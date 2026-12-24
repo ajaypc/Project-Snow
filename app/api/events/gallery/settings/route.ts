@@ -5,7 +5,7 @@ import { requirePermission } from "@/lib/api-org-role";
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, eventId, requireUploadApproval } = await request.json();
   if (!orgId || !eventId) {
@@ -24,7 +24,7 @@ export async function PATCH(request: Request) {
     .maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  if (!data) return NextResponse.json({ error: "Album not found" }, { status: 404 });
+  if (!data) return NextResponse.json({ error: "We couldn't find that album." }, { status: 404 });
 
   return NextResponse.json(data);
 }

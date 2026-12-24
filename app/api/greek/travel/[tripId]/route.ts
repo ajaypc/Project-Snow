@@ -9,7 +9,7 @@ export async function GET(
 ) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { tripId } = await params;
   const orgId = new URL(request.url).searchParams.get("org_id");
@@ -23,7 +23,7 @@ export async function GET(
     .maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  if (!trip) return NextResponse.json({ error: "Trip not found" }, { status: 404 });
+  if (!trip) return NextResponse.json({ error: "We couldn't find that trip." }, { status: 404 });
 
   const [rsvps, legs, budget, checklist, documents, members] = await Promise.all([
     supabase.from("greek_trip_rsvps").select("*, member:member_id(id, full_name, profile_photo_url, user_id)").eq("trip_id", tripId),
@@ -79,7 +79,7 @@ export async function PATCH(
 ) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { tripId } = await params;
   const {
@@ -112,14 +112,14 @@ export async function PATCH(
   if (eventId !== undefined) {
     if (eventId) {
       const { data: ev } = await supabase.from("events").select("id").eq("id", eventId).eq("org_id", orgId).maybeSingle();
-      if (!ev) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+      if (!ev) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
     }
     patch.event_id = eventId || null;
   }
   if (waiverFormId !== undefined) {
     if (waiverFormId) {
       const { data: f } = await supabase.from("forms").select("id").eq("id", waiverFormId).eq("org_id", orgId).maybeSingle();
-      if (!f) return NextResponse.json({ error: "Form not found" }, { status: 404 });
+      if (!f) return NextResponse.json({ error: "We couldn't find that form." }, { status: 404 });
     }
     patch.waiver_form_id = waiverFormId || null;
   }

@@ -64,8 +64,8 @@ export function FeedPageClient({
     <div className="max-w-xl mx-auto">
       <div className="text-center py-2" style={{ marginBottom: 24 }}>
         <div className="inline-flex items-center gap-2 bg-greek-50 dark:bg-greek-950/30 rounded-full px-4 py-1.5">
-          <div className="w-2 h-2 rounded-full bg-greek-500 animate-pulse" />
-          <span className="text-sm font-semibold text-greek-700 dark:text-greek-400">{orgName} · Private Feed</span>
+          <div className="w-2 h-2 rounded-full bg-greek-500" aria-hidden />
+          <h1 className="text-sm font-semibold text-greek-700 dark:text-greek-400">{orgName} feed · members only</h1>
         </div>
       </div>
 
@@ -81,8 +81,8 @@ export function FeedPageClient({
         {timeline.length === 0 && upcomingEvents.length === 0 ? (
           <EmptyState
             icon={<Bell size={24} />}
-            title="Feed is empty"
-            description="Announcements, event reminders, and photo drops will appear here."
+            title="Nothing here yet"
+            description="Announcements, upcoming events and new photos show here."
           />
         ) : (
           timeline.map((item) => {

@@ -6,6 +6,7 @@ import { sendBulkEmail, textToHtml } from "@/lib/email";
 import { sendSms } from "@/lib/twilio";
 import { getOrgSmsDisplayName } from "@/lib/sms-branding";
 import { personalizeReminderMessage } from "@/lib/reminder-personalize";
+import { logError } from "@/lib/api/errors";
 
 type PaymentRow = {
   id: string;
@@ -20,7 +21,7 @@ type PaymentRow = {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const {
     orgId,
@@ -42,7 +43,7 @@ export async function POST(request: Request) {
 
   // A list that didn't load would skip people, or remind people who asked not to be.
   const cannotLoad = (error: { message: string }) => {
-    console.error("[payments] reminder read failed", error.message);
+    logError("payments: reminder read failed", error);
     return NextResponse.json({ error: "Couldn't load the dues list, so nobody was reminded. Try again." }, { status: 500 });
   };
 
@@ -128,7 +129,7 @@ export async function POST(request: Request) {
       .select("id, phone")
       .eq("org_id", orgId)
       .in("id", ids));
-    if (phoneError) console.error("Payment reminders: could not read phone numbers", phoneError.message);
+    if (phoneError) logError("payments: phone numbers not read", phoneError);
     for (const row of (phoneRows ?? []) as Array<{ id: string; phone: string | null }>) {
       if (row.phone?.trim()) phoneByMemberId.set(row.id, row.phone.trim());
     }

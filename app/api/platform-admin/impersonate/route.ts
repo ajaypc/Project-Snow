@@ -15,7 +15,7 @@ async function assertPlatformAdmin() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !isPlatformAdminUser(user)) {
-    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+    return { error: NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 }) };
   }
   if (!isPlatformImpersonationEnabled()) {
     return {
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
 
   const service = await createServiceClient();
   const { data: org } = await service.from("organizations").select("id, name").eq("id", orgId).single();
-  if (!org) return NextResponse.json({ error: "Organization not found" }, { status: 404 });
+  if (!org) return NextResponse.json({ error: "We couldn't find that chapter, team or club." }, { status: 404 });
 
   // One support session at a time: end any earlier one (and anything expired)
   // before starting, so no temporary membership is left behind.
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
   if (sessionErr) {
     // Without a session record the membership could never be cleaned up.
     if (createdMembership && membershipId) await service.from("org_members").delete().eq("id", membershipId);
-    return NextResponse.json({ error: "Could not start a support session" }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't start a support session. Try again." }, { status: 500 });
   }
 
   await service.from("audit_logs").insert({

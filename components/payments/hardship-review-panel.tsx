@@ -58,7 +58,7 @@ export function HardshipReviewPanel({ orgId }: HardshipReviewPanelProps) {
       load();
     } else {
       const err = await res.json();
-      toast.error(err.error ?? "Failed");
+      toast.error(err.error ?? "Couldn't save your decision. Try again.");
     }
   }
 
@@ -69,7 +69,7 @@ export function HardshipReviewPanel({ orgId }: HardshipReviewPanelProps) {
 
   return (
     <Card>
-      <CardHeader title="Hardship requests" description={`${pending.length} pending`} />
+      <CardHeader title="Requests for help with dues" description={`${pending.length} waiting`} />
       <div className="space-y-3">
         {pending.map((r) => (
           <div key={r.id} className="p-3 rounded-lg border border-border space-y-2">
@@ -84,7 +84,7 @@ export function HardshipReviewPanel({ orgId }: HardshipReviewPanelProps) {
             </div>
             <p className="text-sm text-muted-foreground line-clamp-3">{r.reason}</p>
             <Input
-              label="Approved amount due ($)"
+              label="New amount due ($)"
               type="number"
               placeholder={r.requested_amount != null ? String(r.requested_amount) : "0"}
               value={approvedAmounts[r.id] ?? ""}

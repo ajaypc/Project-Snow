@@ -35,9 +35,9 @@ const GENDER_OPTIONS = ["man", "woman", "nonbinary", "prefer not to say"];
 const INTEREST_OPTIONS = ["men", "women", "nonbinary people", "everyone"];
 
 const PRIVACY_OPTS = [
-  { key: "showOrgName" as const, label: "Show org name", description: "Show which Greek org you're in (e.g. 'Kappa Delta')" },
+  { key: "showOrgName" as const, label: "Show my chapter", description: "People see which chapter you're in" },
   { key: "showFullName" as const, label: "Show full name", description: "Show your last name on your profile" },
-  { key: "sameOrgOk" as const, label: "Allow same-org matches", description: "Allow matching with members of your own chapter" },
+  { key: "sameOrgOk" as const, label: "Match with my own chapter", description: "People in your chapter can match with you" },
 ];
 
 export function GreekMatchSettings({
@@ -75,7 +75,7 @@ export function GreekMatchSettings({
           <Alert
             type="info"
             title="How GreekMatch works"
-            description="You'll only be shown to other opted-in Greek students. Your org chapter info is not shared beyond your org name (optional). You can pause or opt out at any time."
+            description="Only other fraternity and sorority members who joined GreekMatch can see you. You choose whether to show your chapter's name. Pause or leave any time."
           />
           <Card>
             <CardHeader title="Set up your GreekMatch profile" description="Only visible to other opted-in Greek members" />

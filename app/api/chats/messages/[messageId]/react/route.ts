@@ -9,7 +9,7 @@ export async function POST(
   const { messageId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { emoji } = await request.json();
   if (!emoji) return NextResponse.json({ error: "emoji required" }, { status: 400 });
@@ -21,7 +21,7 @@ export async function POST(
     .single();
 
   if (!msg || !(await ensureRoomMember(supabase, msg.room_id, user.id))) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const { data, error } = await supabase
@@ -44,7 +44,7 @@ export async function DELETE(
   const { messageId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   await supabase
     .from("chat_message_reactions")

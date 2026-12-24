@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { logError } from "@/lib/api/errors";
 
 /**
  * Join night for roster officers: the current links, people waiting for
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
   ]);
   const failed = links.error ?? requests.error ?? unclaimed.error;
   if (failed) {
-    console.error("[join night] read failed", failed.message);
+    logError("join night: read failed", failed);
     return NextResponse.json({ error: "Could not load join night. Try again." }, { status: 500 });
   }
   return NextResponse.json({ links: links.data, requests: requests.data, unclaimed: unclaimed.data });
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
     p_label: body.label ?? null,
   });
   if (error) {
-    if (error.code !== "42501") console.error("[join night] create failed", error.message);
+    if (error.code !== "42501") logError("join night: create failed", error);
     return NextResponse.json(
       { error: error.code === "42501" ? "Only officers who manage the roster can start join night." : "Could not start join night. Try again." },
       { status: error.code === "42501" ? 403 : 500 },
@@ -68,7 +69,7 @@ export async function PATCH(request: Request) {
 
   const { error } = await supabase.rpc("disable_join_link", { p_link_id: body.linkId });
   if (error) {
-    if (error.code !== "42501") console.error("[join night] disable failed", error.message);
+    if (error.code !== "42501") logError("join night: disable failed", error);
     return NextResponse.json({ error: "Could not turn the code off. Try again." }, { status: error.code === "42501" ? 403 : 500 });
   }
   return NextResponse.json({ ok: true });

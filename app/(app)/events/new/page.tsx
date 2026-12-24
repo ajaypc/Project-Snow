@@ -137,7 +137,7 @@ export default function NewEventPage() {
     setCoverUploading(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Upload failed");
+      toast.error(data.error ?? "Couldn't upload that image. Try again.");
       return;
     }
     setCoverUrl(data.url);
@@ -184,7 +184,7 @@ export default function NewEventPage() {
     setSaving(false);
     if (!res.ok) {
       const err = await res.json();
-      toast.error(err.error ?? "Failed to create event");
+      toast.error(err.error ?? "Couldn't create the event. Try again.");
       return;
     }
 
@@ -249,7 +249,7 @@ export default function NewEventPage() {
             options={[
               { value: "low", label: "Low risk" },
               { value: "medium", label: "Medium risk" },
-              { value: "high", label: "High risk — requires approval" },
+              { value: "high", label: "High risk (needs approval)" },
               { value: "critical", label: "Critical risk" },
             ]}
           />
@@ -278,7 +278,7 @@ export default function NewEventPage() {
             />
             <div>
               <p className="text-sm font-medium">Repeats every week</p>
-              <p className="text-xs text-muted-foreground">Makes one event for each week, such as a weekly chapter meeting. Each one has its own RSVPs and check-in.</p>
+              <p className="text-xs text-muted-foreground">Makes one event for each week, such as a weekly meeting. Each one has its own RSVPs and check-in.</p>
             </div>
           </label>
           {form.repeatWeekly && (
@@ -357,9 +357,9 @@ export default function NewEventPage() {
         <div className="space-y-3">
           {[
             { key: "rsvpEnabled", label: "Enable RSVP", description: "Members can RSVP from the event page" },
-            { key: "waitlistEnabled", label: "Enable waitlist", description: "Members can join a waitlist if capacity is reached" },
+            { key: "waitlistEnabled", label: "Enable waitlist", description: "People can join a waitlist once it's full" },
             { key: "showGuestList", label: "Show guest list", description: "Attendees can see who else is going" },
-            { key: "isPrivate", label: "Private event", description: "Only visible to members in this org" },
+            { key: "isPrivate", label: "Private event", description: "Only your members can see it" },
           ].map((opt) => (
             <label key={opt.key} className="flex items-start gap-3 cursor-pointer">
               <input
@@ -375,7 +375,7 @@ export default function NewEventPage() {
             </label>
           ))}
         </div>
-        <Input label="RSVP capacity (optional)" type="number" placeholder="Leave blank for unlimited" value={form.rsvpLimit} onChange={(e) => setForm({ ...form, rsvpLimit: e.target.value })} />
+        <Input label="Most people allowed (optional)" type="number" placeholder="No limit" value={form.rsvpLimit} onChange={(e) => setForm({ ...form, rsvpLimit: e.target.value })} />
       </div>
 
       {/* Points */}
@@ -398,7 +398,7 @@ export default function NewEventPage() {
             <Input
               label="Points to award (optional)"
               type="number"
-              placeholder="Uses your chapter default if blank"
+              placeholder="Leave blank to use your usual points"
               value={form.pointValue}
               onChange={(e) => setForm({ ...form, pointValue: e.target.value })}
             />
@@ -440,7 +440,7 @@ export default function NewEventPage() {
           />
           <div>
             <p className="text-sm font-medium text-yellow-800 dark:text-yellow-300">Alcohol will be present</p>
-            <p className="text-xs text-yellow-700 dark:text-yellow-400">A risk management checklist will be required before this event can be approved.</p>
+            <p className="text-xs text-yellow-700 dark:text-yellow-400">You&apos;ll need to finish a risk checklist before this event can be approved.</p>
           </div>
         </label>
 

@@ -55,7 +55,7 @@ export function StripeConnectPanel({
     setConnecting(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Could not start Stripe onboarding");
+      toast.error(data.error ?? "Couldn't open Stripe. Try again.");
       return;
     }
     if (data.url) {
@@ -73,20 +73,20 @@ export function StripeConnectPanel({
         <div>
           <p className="font-semibold text-sm flex items-center gap-2">
             <CreditCard size={16} className="text-greek-600" />
-            Stripe Connect
+            Card payments
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            Connect your chapter Stripe account to accept dues and donations directly.
+            Connect a Stripe account so members can pay dues and donate by card. The money goes to your bank.
           </p>
           <div className="flex flex-wrap gap-2 mt-2">
             <Badge
-              label={status.connected ? "Account linked" : "Not connected"}
+              label={status.connected ? "Stripe connected" : "Not connected"}
               color={status.connected ? "blue" : "gray"}
             />
-            {status.chargesEnabled && <Badge label="Charges enabled" color="green" />}
-            {status.detailsSubmitted && <Badge label="Onboarding complete" color="green" />}
+            {status.chargesEnabled && <Badge label="Can take payments" color="green" />}
+            {status.detailsSubmitted && <Badge label="Setup finished" color="green" />}
             {status.connected && !status.chargesEnabled && (
-              <Badge label="Finish onboarding" color="yellow" />
+              <Badge label="Finish setup" color="yellow" />
             )}
           </div>
           {(status.requirementsDue?.length ?? 0) > 0 && (
@@ -108,16 +108,16 @@ export function StripeConnectPanel({
       {!status.connected && (
         <Alert
           type="info"
-          title="Platform payments"
-          description="Online dues and donations are blocked until Connect is complete with charges enabled."
+          title="Card payments are off"
+          description="Members can't pay by card until the Stripe setup is finished."
           className="mt-3"
         />
       )}
       {status.chargesEnabled && (
         <Alert
           type="success"
-          title="Destination charges active"
-          description={`Member dues, parent pay links, and philanthropy donations transfer to this account${status.platformFeePercent ? ` (${status.platformFeePercent}% platform fee)` : ""}.`}
+          title="Card payments are on"
+          description={`Dues and donations go to this account${status.platformFeePercent ? ` (${status.platformFeePercent}% platform fee)` : ""}.`}
           className="mt-3"
         />
       )}

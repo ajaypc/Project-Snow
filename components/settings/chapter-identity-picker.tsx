@@ -121,8 +121,8 @@ export function ChapterIdentityPicker({
         <h3 className="type-h3" style={{ margin: 0 }}>Brand colors</h3>
         <p className="type-small" style={{ color: "var(--color-text-muted)", margin: "4px 0 0" }}>
           {campusOnly
-            ? "Choose your team or club colors. They apply across navigation, buttons, and accents."
-            : "Chapter colors for actions and navigation; campus colors for headers and accents."}
+            ? "Choose your team or club colors. They're used across the app."
+            : "Your colors and your campus colors are used across the app."}
         </p>
       </div>
 
@@ -209,7 +209,7 @@ export function ChapterIdentityPicker({
       {(campusOnly || (value.greekAffiliationId === "custom" && isGreek) || manualColors) && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
           <label className="type-body" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            {campusOnly ? "Primary color" : "Custom org primary"}
+            {campusOnly ? "Primary color" : "Main color"}
             <input
               type="color"
               style={{
@@ -228,7 +228,7 @@ export function ChapterIdentityPicker({
             />
           </label>
           <label className="type-body" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            {campusOnly ? "Secondary color" : "Custom org secondary"}
+            {campusOnly ? "Secondary color" : "Second color"}
             <input
               type="color"
               style={{

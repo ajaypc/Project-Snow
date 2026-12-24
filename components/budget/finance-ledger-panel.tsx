@@ -23,8 +23,8 @@ export function FinanceLedgerPanel({ ledger, loading, showHousing = true }: Fina
   return (
     <Card>
       <CardHeader
-        title="Live finance ledger"
-        description="All collected payments, reimbursements, and philanthropy — synced into your budget lines"
+        title="Money in and out"
+        description="Payments, reimbursements and donations. Your budget updates from these."
         action={
           <div className="flex gap-2 text-xs">
             <Link href="/payments" className="text-greek-600 hover:underline flex items-center gap-1">
@@ -75,7 +75,7 @@ export function FinanceLedgerPanel({ ledger, loading, showHousing = true }: Fina
         <div>
           <p className="text-xs font-medium text-muted-foreground mb-2">Income by source</p>
           {ledger.incomeByLine.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No collections yet — charges appear after members pay.</p>
+            <p className="text-sm text-muted-foreground">Nothing yet. Payments show here once members pay.</p>
           ) : (
             <ul className="space-y-1.5">
               {ledger.incomeByLine.map((row) => (
@@ -90,7 +90,7 @@ export function FinanceLedgerPanel({ ledger, loading, showHousing = true }: Fina
         <div>
           <p className="text-xs font-medium text-muted-foreground mb-2">Expenses (reimbursements)</p>
           {ledger.expenseByLine.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No reimbursement payouts recorded.</p>
+            <p className="text-sm text-muted-foreground">No reimbursements paid yet.</p>
           ) : (
             <ul className="space-y-1.5">
               {ledger.expenseByLine.map((row) => (
@@ -105,7 +105,7 @@ export function FinanceLedgerPanel({ ledger, loading, showHousing = true }: Fina
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <Badge label="Auto-synced to budget" color="green" />
+        <Badge label="Updates your budget" color="green" />
         {ledger.incomeByLine.some((i) => i.line.includes("Housing")) && (
           <Badge label="Includes housing rent" color="blue" />
         )}

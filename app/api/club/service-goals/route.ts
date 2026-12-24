@@ -9,7 +9,7 @@ export async function GET(request: Request) {
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { data: m } = await supabase
     .from("org_members")
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     .single();
 
   if (!m || getProductId(String(((m.organizations as unknown) as Record<string, unknown>)?.type ?? "")) !== "club") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const { data } = await supabase.from("club_service_goals").select("*").eq("org_id", orgId).maybeSingle();
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, semesterLabel, targetHours } = await request.json();
 
@@ -41,7 +41,7 @@ export async function PUT(request: Request) {
     .single();
 
   if (getProductId(String(((m?.organizations as unknown) as Record<string, unknown>)?.type ?? "")) !== "club") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
   const denied = await requirePermission(supabase, orgId, "edit_roster");
   if (denied) return denied;

@@ -25,7 +25,7 @@ export function EngagementTrendChart({ points }: EngagementTrendChartProps) {
 
   return (
     <Card>
-      <CardHeader title="Engagement trend" description="Recent org activity signals" />
+      <CardHeader title="Activity" description="How active members have been" />
       <div className="h-52 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>

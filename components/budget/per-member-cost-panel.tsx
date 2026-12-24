@@ -12,14 +12,14 @@ interface PerMemberCostPanelProps {
 
 export function PerMemberCostPanel({ rows, totalChapterSpend }: PerMemberCostPanelProps) {
   if (rows.length === 0) {
-    return <EmptyState title="No active members" description="Add members to see per-member cost estimates." />;
+    return <EmptyState title="No active members" description="Add members to see this." />;
   }
 
   return (
     <Card>
       <CardHeader
-        title="Per-member cost estimate"
-        description={`Shared chapter spend (~${formatCurrency(totalChapterSpend)}) divided across active members, plus individual dues and reimbursements`}
+        title="What each member costs"
+        description={`Shared spending (~${formatCurrency(totalChapterSpend)}) split between active members, plus their own dues and reimbursements`}
       />
       <div className="overflow-x-auto max-h-96 overflow-y-auto">
         <table className="w-full text-sm">
@@ -28,8 +28,8 @@ export function PerMemberCostPanel({ rows, totalChapterSpend }: PerMemberCostPan
               <th className="py-2 pr-3 font-medium">Member</th>
               <th className="py-2 pr-3 font-medium text-right">Dues paid</th>
               <th className="py-2 pr-3 font-medium text-right">Owed</th>
-              <th className="py-2 pr-3 font-medium text-right">Reimb.</th>
-              <th className="py-2 font-medium text-right">Est. share</th>
+              <th className="py-2 pr-3 font-medium text-right">Paid back</th>
+              <th className="py-2 font-medium text-right">Share</th>
             </tr>
           </thead>
           <tbody>

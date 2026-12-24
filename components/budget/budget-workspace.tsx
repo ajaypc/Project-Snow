@@ -193,7 +193,7 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
     setSyncing(false);
     const data = await res.json();
     if (!res.ok) {
-      if (!opts?.silent) toast.error(data.error ?? "Sync failed");
+      if (!opts?.silent) toast.error(data.error ?? "Couldn't update the budget. Try again.");
       return;
     }
     if (data.budget) {
@@ -205,7 +205,7 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
     const s = data.summary;
     if (!opts?.silent) {
       toast.success(
-        `Synced ${formatCurrency(s?.totalCollected ?? 0)} collected · ${formatCurrency(s?.reimbursementsPaid ?? 0)} reimbursements paid`,
+        `Updated: ${formatCurrency(s?.totalCollected ?? 0)} collected · ${formatCurrency(s?.reimbursementsPaid ?? 0)} reimbursements paid`,
       );
     }
   }, [orgId, selectedBudget?.id]);
@@ -245,7 +245,7 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
       void load(orgId);
     } else {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to create budget");
+      toast.error((err as { error?: string }).error ?? "Couldn't create the budget. Try again.");
     }
   }
 
@@ -267,7 +267,7 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to add line");
+      toast.error((err as { error?: string }).error ?? "Couldn't add the line. Try again.");
       return;
     }
     const newLine = (await res.json()) as BudgetLine;
@@ -420,7 +420,7 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
       netActual,
     });
     downloadBudgetReportHtml(`budget-${selectedBudget.label}.html`, html);
-    toast.success("Budget report downloaded — open in browser and Print to PDF");
+    toast.success("Report downloaded. Open it and print it to save a PDF.");
   }
 
   const lines = selectedBudget?.budget_lines ?? [];
@@ -452,7 +452,7 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
 
   if (!loading && !permissionsLoading && !canViewBudget) {
     return (
-      <Alert type="warning" title="Access restricted" description="You need treasurer or officer budget permissions to view budget lines." />
+      <Alert type="warning" title="For finance officers" description="Ask your treasurer if you need to see the budget." />
     );
   }
 
@@ -475,11 +475,11 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
                     loading={syncing}
                     onClick={() => syncFullBudget()}
                   >
-                    Sync all
+                    Update from dues
                   </Button>
                 )}
                 <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={exportBudget}>CSV</Button>
-                <Button variant="secondary" size="sm" onClick={exportBudgetHtml}>Report (HTML)</Button>
+                <Button variant="secondary" size="sm" onClick={exportBudgetHtml}>Download report</Button>
               </>
             )}
             {canEditBudget && selectedBudget && !selectedBudget.archived_at && (
@@ -574,7 +574,7 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
           description={
             archivedList.length > 0
               ? "Restore an archived budget or create a new one."
-              : "Create your first budget to track chapter finances."
+              : "Create one to plan and track what you spend."
           }
           action={
             canEditBudget ? (
@@ -616,10 +616,10 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
           <Tabs
             tabs={[
               { id: "overview", label: "Overview" },
-              { id: "ledger", label: "Finance ledger" },
+              { id: "ledger", label: "Money in and out" },
               { id: "forecast", label: "Cash flow" },
               { id: "dues", label: "Dues forecast" },
-              { id: "events", label: "Event P&L" },
+              { id: "events", label: "By event" },
               { id: "members", label: "Per member" },
               { id: "income", label: "Income", count: incomeLines.length },
               { id: "expense", label: "Expenses", count: expenseLines.length },
@@ -643,13 +643,13 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
           {canEditBudget && (
             <div className="flex justify-end">
               <Button size="sm" icon={<Plus size={14} />} onClick={() => { setLineForm({ ...lineForm, type: tab === "income" ? "income" : "expense" }); setAddLineOpen(true); }}>
-                Add line item
+                Add line
               </Button>
             </div>
           )}
 
           {(tab === "overview" ? lines : tab === "income" ? incomeLines : expenseLines).length === 0 ? (
-            <EmptyState icon={<DollarSign size={20} />} title="No line items" action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setAddLineOpen(true)}>Add first line</Button>} />
+            <EmptyState icon={<DollarSign size={20} />} title="No budget lines yet" action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setAddLineOpen(true)}>Add first line</Button>} />
           ) : (
             <BudgetLineTable
               lines={tab === "overview" ? lines : tab === "income" ? incomeLines : expenseLines}
@@ -679,7 +679,7 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
         footer={<><Button variant="secondary" onClick={() => setCreateBudgetOpen(false)}>Cancel</Button><Button onClick={createBudget} disabled={!budgetForm.label}>Create</Button></>}
       >
         <div className="space-y-4">
-          <Input label="Budget label *" placeholder="Fall 2025 Chapter Budget" value={budgetForm.label} onChange={(e) => setBudgetForm({ ...budgetForm, label: e.target.value })} />
+          <Input label="Budget label *" placeholder="Fall budget" value={budgetForm.label} onChange={(e) => setBudgetForm({ ...budgetForm, label: e.target.value })} />
           <div className="grid sm:grid-cols-2 gap-3">
             <Select label="Period" value={budgetForm.period} onChange={(e) => setBudgetForm({ ...budgetForm, period: e.target.value })} options={[{ value: "annual", label: "Annual" }, { value: "semester", label: "Semester" }, { value: "event", label: "Event-specific" }]} />
             <Select label="Semester" value={budgetForm.semester} onChange={(e) => setBudgetForm({ ...budgetForm, semester: e.target.value })} options={[{ value: "fall", label: "Fall" }, { value: "spring", label: "Spring" }]} />
@@ -726,7 +726,7 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
         }
       >
         <p className="text-sm text-muted-foreground">
-          <strong>{selectedBudget?.label}</strong> will move to archived budgets. You can restore it later. Line items are kept.
+          <strong>{selectedBudget?.label}</strong> will move to archived budgets. You can restore it later. Nothing in it is deleted.
         </p>
       </Modal>
 
@@ -744,7 +744,7 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
         }
       >
         <p className="text-sm text-muted-foreground">
-          This removes <strong>{selectedBudget?.label}</strong> and all of its line items. This cannot be undone.
+          This removes <strong>{selectedBudget?.label}</strong> and every line in it. This cannot be undone.
         </p>
       </Modal>
     </div>

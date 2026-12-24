@@ -6,7 +6,7 @@ import { getProductId } from "@/lib/org-product";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     .single();
 
   if (!m || getProductId(String(((m.organizations as unknown) as Record<string, unknown>)?.type ?? "")) !== "club") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const denied = await requireAnyPermission(supabase, orgId, ["edit_roster", "manage_org_settings"]);
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, fullName, email, classYear, interests, notes } = body;
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 
   const orgType = String(((m?.organizations as unknown) as Record<string, unknown>)?.type ?? "");
   if (getProductId(orgType) !== "club") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
   const denied = await requirePermission(supabase, orgId, "edit_roster");
   if (denied) return denied;
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, orgId, status, notes } = await request.json();
   if (!id || !orgId) return NextResponse.json({ error: "id and orgId required" }, { status: 400 });
@@ -97,7 +97,7 @@ export async function PATCH(request: Request) {
 
   const orgType = String(((m?.organizations as unknown) as Record<string, unknown>)?.type ?? "");
   if (getProductId(orgType) !== "club") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
   const denied = await requirePermission(supabase, orgId, "edit_roster");
   if (denied) return denied;

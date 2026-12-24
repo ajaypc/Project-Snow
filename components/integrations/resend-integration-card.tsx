@@ -19,7 +19,7 @@ export function ResendIntegrationCard({
             Email (Resend)
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            Comms email blasts, member invites, payment reminders, and alumni campaigns.
+            Emails to members, invites, payment reminders and alumni news.
           </p>
         </div>
         <Badge

@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const taskId = new URL(request.url).searchParams.get("task_id");
   if (!taskId) return NextResponse.json({ error: "task_id required" }, { status: 400 });
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { taskId, body } = await request.json();
   if (!taskId || !body?.trim()) {
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   }
 
   const { data: task } = await supabase.from("tasks").select("org_id").eq("id", taskId).single();
-  if (!task) return NextResponse.json({ error: "Task not found" }, { status: 404 });
+  if (!task) return NextResponse.json({ error: "We couldn't find that task." }, { status: 404 });
 
   const { data: member } = await supabase
     .from("org_members")
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     .neq("status", "removed")
     .maybeSingle();
 
-  if (!member) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!member) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
 
   const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
 

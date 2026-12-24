@@ -184,7 +184,7 @@ export default function AttendancePointsPage() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed");
+      toast.error((err as { error?: string }).error ?? "Couldn't save the points. Try again.");
       return false;
     }
     toast.success(entryType === "deduction" ? "Points deducted" : "Points awarded");
@@ -234,12 +234,12 @@ export default function AttendancePointsPage() {
     setSavingThreshold(false);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Failed to save");
+      toast.error((data as { error?: string }).error ?? "Couldn't save the minimum. Try again.");
       return;
     }
     setEligibilityMin(data.eligibilityMin ?? eligibilityMin);
     setSettingsOpen(false);
-    toast.success("Eligibility threshold updated");
+    toast.success("Minimum points saved");
   }
 
   if (loading) {
@@ -258,8 +258,8 @@ export default function AttendancePointsPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Points System"
-        description="Configure event-type awards, track member standings, and manage eligibility"
+        title="Points"
+        description="See where members stand, award points and set what each event is worth"
         action={
           canManageLocal ? (
             <div className="flex flex-wrap gap-2">
@@ -277,8 +277,8 @@ export default function AttendancePointsPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard title="Members" value={members.length} icon={<Trophy size={18} />} />
         <StatCard title="Eligible" value={`${eligibleCount}/${members.length || 0}`} icon={<Award size={18} />} />
-        <StatCard title="Active event types" value={activeRules} icon={<Zap size={18} />} />
-        <StatCard title="Eligibility min" value={`${eligibilityMin} pts`} icon={<Settings2 size={18} />} />
+        <StatCard title="Event types that earn points" value={activeRules} icon={<Zap size={18} />} />
+        <StatCard title="Minimum to be eligible" value={`${eligibilityMin} pts`} icon={<Settings2 size={18} />} />
       </div>
 
       {canManageLocal && (
@@ -288,7 +288,7 @@ export default function AttendancePointsPage() {
             className="text-xs text-greek-600 hover:underline inline-flex items-center gap-1"
             onClick={() => setSettingsOpen(true)}
           >
-            <Settings2 size={12} /> Edit eligibility threshold
+            <Settings2 size={12} /> Change the minimum
           </button>
         </div>
       )}
@@ -414,7 +414,7 @@ export default function AttendancePointsPage() {
 
       {tab === "activity" && canManageLocal && (
         <Card>
-          <CardHeader title="Point history" description="Last 100 entries for your organization" />
+          <CardHeader title="Point history" description="The last 100 changes" />
           {entries.length === 0 ? (
             <EmptyState icon={<Award size={20} />} title="No activity" description="Check-ins and manual awards appear here." />
           ) : (
@@ -518,7 +518,7 @@ export default function AttendancePointsPage() {
       <Modal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        title="Eligibility threshold"
+        title="Minimum points"
         footer={
           <>
             <Button variant="secondary" onClick={() => setSettingsOpen(false)}>Cancel</Button>
@@ -527,7 +527,7 @@ export default function AttendancePointsPage() {
         }
       >
         <Input
-          label="Minimum points to be eligible"
+          label="Minimum points"
           type="number"
           min={1}
           max={500}
@@ -535,7 +535,7 @@ export default function AttendancePointsPage() {
           onChange={(e) => setThresholdDraft(e.target.value)}
         />
         <p className="text-xs text-muted-foreground mt-2">
-          Members at or above this total show as eligible on the leaderboard.
+          Members with at least this many points show as eligible.
         </p>
       </Modal>
     </div>

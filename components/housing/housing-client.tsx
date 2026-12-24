@@ -137,7 +137,7 @@ export function HousingClient() {
       setContacts((data.contacts ?? []) as HousingContact[]);
       setMyMemberId((data.myMemberId as string | null) ?? null);
     } else {
-      await toastResponseError(housingRes, "Failed to load housing data");
+      await toastResponseError(housingRes, "Couldn't load housing. Reload the page to try again.");
     }
     if (membersRes.ok) {
       const mems = (await membersRes.json()) as Array<{ id: string; full_name: string; membership_status: string }>;
@@ -289,8 +289,8 @@ export function HousingClient() {
     if (!orgId || !contactForm.name.trim()) return;
     const payload = { orgId, ...contactForm, roleLabel: contactForm.roleLabel };
     const r = editContact
-      ? await mutate("/api/housing/contacts", { method: "PATCH", body: { id: editContact.id, ...payload } }, { success: "Contact updated", failure: "Failed to save contact" })
-      : await mutate("/api/housing/contacts", { body: payload }, { success: "Contact added", failure: "Failed to save contact" });
+      ? await mutate("/api/housing/contacts", { method: "PATCH", body: { id: editContact.id, ...payload } }, { success: "Contact updated", failure: "Couldn't save the contact. Try again." })
+      : await mutate("/api/housing/contacts", { body: payload }, { success: "Contact added", failure: "Couldn't save the contact. Try again." });
     if (!r.ok) return;
     setContactOpen(false);
     setEditContact(null);
@@ -325,7 +325,7 @@ export function HousingClient() {
     const r = await mutate<{ planned: PlannedCharge[]; notCharged: SkippedAssignment[]; skipped: number; message: string }>(
       "/api/housing/rent-charges",
       { body: { orgId, term, preview } },
-      { silent: preview, failure: "Failed to create rent charges" },
+      { silent: preview, failure: "Couldn't create the rent charges. Try again." },
     );
     setBusy(false);
     if (!r.ok) {
@@ -358,7 +358,7 @@ export function HousingClient() {
             {canManageHousing && (
               <>
                 <Button size="sm" icon={<Plus size={14} />} onClick={() => { setRentPlan(null); setRentOpen(true); }}>
-                  Generate rent
+                  Charge rent
                 </Button>
                 <Button
                   size="sm"
@@ -380,7 +380,7 @@ export function HousingClient() {
 
       <div className="ds-stat-grid">
         <StatCard title="Beds filled" value={`${occupancy.assigned}/${occupancy.capacity}`} icon={<Users size={18} />} delta={occupancy.upcomingMoveIns > 0 ? `${occupancy.upcomingMoveIns} moving in soon` : undefined} />
-        <StatCard title="Vacancies" value={occupancy.vacancies} icon={<Home size={18} />} />
+        <StatCard title="Empty beds" value={occupancy.vacancies} icon={<Home size={18} />} />
         {canManageHousing && (
           <StatCard title="Members without a room" value={occupancy.membersWithoutRoom.length} icon={<UserX size={18} />} />
         )}
@@ -389,7 +389,7 @@ export function HousingClient() {
 
       {canSetRentSchedule && (
         <Card padding="sm">
-          <CardHeader title="Recurring rent" description="Post each month's rent automatically on the due day (chapter time zone)" />
+          <CardHeader title="Monthly rent" description="Each month's rent is charged on the due day" />
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-4">
             <label className="flex items-center gap-2 cursor-pointer sm:pb-2">
               <input
@@ -398,10 +398,10 @@ export function HousingClient() {
                 checked={rentRecurring.enabled}
                 onChange={(e) => setRentRecurring({ ...rentRecurring, enabled: e.target.checked })}
               />
-              <span className="text-sm">Enable auto-posting</span>
+              <span className="text-sm">Post rent automatically</span>
             </label>
             <Input
-              label="Default due day of month"
+              label="Day of the month rent is due"
               type="number"
               min={1}
               max={28}
@@ -410,7 +410,7 @@ export function HousingClient() {
               onChange={(e) => setRentRecurring({ ...rentRecurring, dueDay: Math.min(28, Math.max(1, Number(e.target.value) || 1)) })}
             />
             <Button size="sm" variant="secondary" loading={savingRentConfig} onClick={saveRentRecurring} className="sm:mb-0.5">
-              Save schedule
+              Save
             </Button>
           </div>
         </Card>
@@ -424,8 +424,8 @@ export function HousingClient() {
           ) : rooms.length === 0 ? (
             <EmptyState
               icon={<Building size={20} />}
-              title="No rooms configured"
-              description="Add your chapter house rooms to start tracking assignments."
+              title="No rooms yet"
+              description="Add the rooms in your house, then put members in them."
               action={canManageHousing ? <Button size="sm" onClick={() => setRoomOpen(true)}>Add room</Button> : undefined}
             />
           ) : (
@@ -742,7 +742,7 @@ export function HousingClient() {
         </div>
       </Modal>
 
-      <Modal open={rentOpen} onClose={() => setRentOpen(false)} title="Generate semester rent" size="md" footer={
+      <Modal open={rentOpen} onClose={() => setRentOpen(false)} title="Charge semester rent" size="md" footer={
         <>
           <Button variant="secondary" onClick={() => setRentOpen(false)}>Cancel</Button>
           <Button variant="secondary" loading={busy} onClick={() => runRent(true)}>Preview</Button>

@@ -71,7 +71,7 @@ export default function PaymentPlansPage() {
       load(orgId);
     } else {
       const err = await res.json();
-      toast.error(err.error ?? "Failed to create plan");
+      toast.error(err.error ?? "Couldn't create the plan. Try again.");
     }
   }
 
@@ -83,7 +83,7 @@ export default function PaymentPlansPage() {
         </Link>
         <PageHeader
           title="Payment plans"
-          description="Split outstanding balances into installment schedules"
+          description="Let a member pay what they owe in parts"
           action={
             <Button size="sm" icon={<CreditCard size={14} />} onClick={() => setCreateOpen(true)} disabled={eligible.length === 0}>
               New plan
@@ -94,8 +94,8 @@ export default function PaymentPlansPage() {
 
       <Alert
         type="info"
-        title="For members who need flexibility"
-        description="Create installment plans for outstanding dues. Schedules are shared with the member and tracked by the treasurer."
+        title="For members who can't pay all at once"
+        description="The member sees each payment and its due date. The treasurer sees what has come in."
       />
 
       {loading ? (
@@ -106,7 +106,7 @@ export default function PaymentPlansPage() {
         <EmptyState
           icon={<Calendar size={24} />}
           title="No payment plans yet"
-          description="Create a plan for a member with an outstanding balance."
+          description="Make one for a member who owes money."
           action={
             eligible.length > 0 ? (
               <Button size="sm" onClick={() => setCreateOpen(true)}>Create first plan</Button>
@@ -149,7 +149,7 @@ export default function PaymentPlansPage() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Create payment plan"
-        description="Split an outstanding balance into monthly installments"
+        description="Split what they owe into monthly payments"
         footer={
           <>
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
@@ -159,17 +159,17 @@ export default function PaymentPlansPage() {
       >
         <div className="space-y-4">
           <Select
-            label="Outstanding payment"
+            label="Charge to split"
             value={selectedPaymentId}
             onChange={(e) => setSelectedPaymentId(e.target.value)}
             options={eligible.map((p) => ({
               value: p.id,
-              label: `${p.member_profiles?.full_name ?? "Member"} — ${formatCurrency(Number(p.amount) - Number(p.paid_amount))} remaining`,
+              label: `${p.member_profiles?.full_name ?? "Member"} — ${formatCurrency(Number(p.amount) - Number(p.paid_amount))} left`,
             }))}
-            placeholder="Select payment"
+            placeholder="Choose a charge"
           />
           <Select
-            label="Number of installments"
+            label="Number of payments"
             value={installments}
             onChange={(e) => setInstallments(e.target.value)}
             options={[

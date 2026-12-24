@@ -48,7 +48,7 @@ export function PlatformBillingPanel() {
     });
     if (!res.ok) {
       const data = await res.json();
-      toast.error(data.error ?? "Update failed");
+      toast.error(data.error ?? "Couldn't save that. Try again.");
       return;
     }
     toast.success("Plan updated");

@@ -3,12 +3,13 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { fetchAllRows, PLATFORM_WIDE } from "@/lib/supabase/paging";
 import { isPlatformAdminUser } from "@/lib/platform-admin";
 import { getStoredFeatureFlags } from "@/lib/platform-feature-flags";
+import { logError } from "@/lib/api/errors";
 
 export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !isPlatformAdminUser(user)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const service = await createServiceClient();
@@ -22,7 +23,7 @@ export async function GET() {
   ]);
 
   if (donationsRes.error || paymentsRes.error) {
-    console.error("[platform-admin] totals failed", (donationsRes.error ?? paymentsRes.error)?.message);
+    logError("platform-admin: totals failed", donationsRes.error ?? paymentsRes.error);
     return NextResponse.json({ error: "Could not load the totals" }, { status: 500 });
   }
 

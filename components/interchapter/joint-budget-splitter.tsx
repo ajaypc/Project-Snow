@@ -41,20 +41,20 @@ export function JointBudgetSplitter({
   return (
     <Card>
       <CardHeader
-        title="Joint event budget splitter"
-        description="Estimate cost shares before sending an interchapter proposal"
+        title="Split the cost"
+        description="Work out what each chapter pays before you send a proposal"
         icon={<DollarSign size={16} />}
       />
       <div className="space-y-4">
         <Input
-          label="Estimated total event cost ($)"
+          label="What the event will cost ($)"
           type="number"
           value={total}
           onChange={(e) => setTotal(e.target.value)}
           placeholder="2500"
         />
         <Select
-          label="Split model"
+          label="How to split it"
           value={split}
           onChange={(e) => setSplit(e.target.value)}
           options={SPLIT_PRESETS}
@@ -92,7 +92,7 @@ export function JointBudgetSplitter({
           }}
           disabled={totalNum <= 0}
         >
-          Copy split summary
+          Copy
         </Button>
       </div>
     </Card>

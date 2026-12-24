@@ -92,7 +92,7 @@ export function AccountSettings({ section }: { section: AccountSection }) {
       const err = await syncRes.json().catch(() => ({}));
       toast.error(
         (err as { error?: string }).error
-          ?? "Email updated in sign-in, but chapter roster email could not be synced.",
+          ?? "You can sign in with the new email, but the roster still shows the old one. Ask an officer to update it.",
       );
       return;
     }
@@ -132,7 +132,7 @@ export function AccountSettings({ section }: { section: AccountSection }) {
     });
     setSaving(false);
     if (!res.ok) {
-      void toastResponseError(res, "Failed to save preferences");
+      void toastResponseError(res, "Couldn't save your choices. Try again.");
       return;
     }
     toast.success("Notification preferences saved");
@@ -149,18 +149,18 @@ export function AccountSettings({ section }: { section: AccountSection }) {
   }
 
   async function leaveOrg(membershipId: string) {
-    if (!confirm("Leave this organization? You can rejoin with an invite code.")) return;
+    if (!confirm("Leave? You can come back with an invite code.")) return;
     const res = await fetch("/api/account", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ leaveMembershipId: membershipId }),
     });
     if (!res.ok) {
-      void toastResponseError(res, "Failed to leave org");
+      void toastResponseError(res, "Couldn't leave. Try again.");
       return;
     }
     setOrgMemberships((prev) => prev.filter((m) => m.id !== membershipId));
-    toast.success("Left organization");
+    toast.success("You left");
   }
 
 
@@ -225,7 +225,7 @@ export function AccountSettings({ section }: { section: AccountSection }) {
         <div className="space-y-3">
           {orgMemberships.length === 0 ? (
             <Card>
-              <p className="text-center text-muted-foreground py-6">Not a member of any organizations yet.</p>
+              <p className="text-center text-muted-foreground py-6">You haven&apos;t joined a chapter, team or club yet.</p>
             </Card>
           ) : (
             orgMemberships.map((m) => (
@@ -242,7 +242,7 @@ export function AccountSettings({ section }: { section: AccountSection }) {
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <div className={`w-2 h-2 rounded-full ${m.status === "active" ? "bg-green-500" : "bg-yellow-500"}`} />
-                    <button aria-label="Leave organization"
+                    <button aria-label="Leave"
                       onClick={() => leaveOrg(m.id)}
                       className="p-1 text-muted-foreground hover:text-red-500"
                     >
@@ -254,8 +254,8 @@ export function AccountSettings({ section }: { section: AccountSection }) {
             ))
           )}
           <p className="text-xs text-center text-muted-foreground">
-            To join another organization, go to{" "}
-            <a href="/onboarding" className="text-greek-600 hover:underline">Onboarding</a> and enter an invite code.
+            To join another one, open the{" "}
+            <a href="/onboarding" className="text-greek-600 hover:underline">Onboarding</a> and enter your invite code.
           </p>
         </div>
       )}

@@ -96,22 +96,22 @@ export function PointsRulesEditor({
     setNewLabel("");
     setNewPoints("2");
     setAddOpen(false);
-    toast.success("Event type added — save to apply");
+    toast.success("Added. Save to use it.");
   }
 
   function addFromCatalog() {
     const merged = mergeRulesWithCatalog(rules, catalog);
     if (merged.length === rules.length) {
-      toast("All catalog event types are already listed");
+      toast("Every event type is already here");
       return;
     }
     markDirty(merged);
-    toast.success("Added missing event types from your org catalog");
+    toast.success("Added the missing event types");
   }
 
   function loadDefaults() {
     markDirty(mergeRulesWithCatalog(DEFAULT_POINT_RULES, catalog));
-    toast.success("Loaded suggested defaults — save to apply");
+    toast.success("Suggested points filled in. Save to use them.");
   }
 
   async function save() {
@@ -125,11 +125,11 @@ export function PointsRulesEditor({
     setSaving(false);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Failed to save rules");
+      toast.error((data as { error?: string }).error ?? "Couldn't save the points. Try again.");
       return;
     }
     setDirty(false);
-    toast.success("Point rules saved");
+    toast.success("Points saved");
     onSaved();
   }
 
@@ -139,25 +139,25 @@ export function PointsRulesEditor({
     <div className="space-y-4">
       <Card>
         <CardHeader
-          title="Event type points"
+          title="Points for each kind of event"
           description={
             canManage
-              ? "Set how many points members earn per event type on QR check-in. Use 0 to disable auto-award for a type."
-              : "Officers configure these values. Points apply automatically when members check in to matching events."
+              ? "Members get these points when they check in. Use 0 for none."
+              : "You get these points when you check in."
           }
           action={
             canManage ? (
               <div className="flex flex-wrap gap-2">
                 {!persisted && (
                   <Button size="sm" variant="secondary" icon={<Sparkles size={12} />} onClick={loadDefaults}>
-                    Suggested defaults
+                    Use our suggestions
                   </Button>
                 )}
                 <Button size="sm" variant="secondary" icon={<Plus size={12} />} onClick={addFromCatalog}>
-                  Add catalog types
+                  Add missing types
                 </Button>
                 <Button size="sm" icon={<Plus size={12} />} onClick={() => setAddOpen(true)}>
-                  Custom type
+                  Add your own
                 </Button>
               </div>
             ) : undefined
@@ -166,7 +166,7 @@ export function PointsRulesEditor({
 
         {!persisted && canManage && (
           <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-3">
-            No saved rules yet for this chapter. Adjust values below and click Save — or start from suggested defaults.
+            Nothing saved yet. Change the points below, then save.
           </p>
         )}
 
@@ -256,7 +256,7 @@ export function PointsRulesEditor({
               disabled={!dirty}
               onClick={save}
             >
-              Save point rules
+              Save
             </Button>
             {dirty && (
               <Button
@@ -278,7 +278,7 @@ export function PointsRulesEditor({
       <Modal
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title="Add custom event type"
+        title="Add an event type"
         footer={
           <>
             <Button variant="secondary" onClick={() => setAddOpen(false)}>Cancel</Button>

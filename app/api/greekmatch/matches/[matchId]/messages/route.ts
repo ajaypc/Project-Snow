@@ -12,7 +12,7 @@ async function userInMatch(
     .eq("id", matchId)
     .single();
 
-  if (!match) return { ok: false as const, status: 404, error: "Match not found" };
+  if (!match) return { ok: false as const, status: 404, error: "We couldn't find that match." };
   if (match.user_a_id !== userId && match.user_b_id !== userId) {
     return { ok: false as const, status: 403, error: "Not in this match" };
   }
@@ -30,7 +30,7 @@ export async function GET(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { matchId } = await params;
   const check = await userInMatch(supabase, user.id, matchId);
@@ -54,7 +54,7 @@ export async function POST(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { matchId } = await params;
   const { body } = await request.json();

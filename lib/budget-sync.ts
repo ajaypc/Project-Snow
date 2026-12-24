@@ -225,7 +225,7 @@ export async function applyBudgetSync(
     .eq("org_id", orgId)
     .single();
 
-  if (!budget) throw new Error("Budget not found");
+  if (!budget) throw new Error("We couldn't find that budget.");
 
   const [paymentsRes, campaignsRes, reimbsRes] = await Promise.all([
     fetchAllRows(() => supabase.from("payments").select(PAYMENT_SELECT).eq("org_id", orgId)),

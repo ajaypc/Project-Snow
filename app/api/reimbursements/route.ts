@@ -61,7 +61,7 @@ async function decorate(supabase: Awaited<ReturnType<typeof createClient>>, rows
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -82,7 +82,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, amount, category, description, eventId, receiptUrl, budgetLineId } = body;
@@ -100,7 +100,7 @@ export async function POST(request: Request) {
   if (budgetLineId) {
     const line = await loadBudgetLine(supabase, String(budgetLineId));
     if (!line || !budgetLineAllowed(line, { orgId: String(orgId), eventId: eventId || null })) {
-      return NextResponse.json({ error: "Pick an expense line from this event's budget or the chapter budget." }, { status: 400 });
+      return NextResponse.json({ error: "Pick an expense line from this event's budget or your main budget." }, { status: 400 });
     }
     lineId = String(budgetLineId);
   }
@@ -167,13 +167,13 @@ function dbError(message: string, code?: string) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = (await request.json().catch(() => ({}))) as PatchBody;
   const id = body.id;
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
   const action = actionFromBody(body);
-  if (!action) return NextResponse.json({ error: "No valid updates" }, { status: 400 });
+  if (!action) return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
 
   const { data: existing, error: fetchErr } = await supabase
     .from("reimbursements")
@@ -182,7 +182,7 @@ export async function PATCH(request: Request) {
     .single();
 
   if (fetchErr || !existing) {
-    return NextResponse.json({ error: "Reimbursement not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that reimbursement." }, { status: 404 });
   }
 
   const orgId = String(existing.org_id);
@@ -221,7 +221,7 @@ export async function PATCH(request: Request) {
         const line = await loadBudgetLine(supabase, body.budgetLineId);
         if (!line || !budgetLineAllowed(line, { orgId, eventId: (existing.event_id as string | null) ?? null })) {
           return NextResponse.json(
-            { error: "Pick an expense line from this event's budget or the chapter budget." },
+            { error: "Pick an expense line from this event's budget or your main budget." },
             { status: 400 },
           );
         }
@@ -323,7 +323,7 @@ async function loadBudgetLine(supabase: Awaited<ReturnType<typeof createClient>>
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
@@ -340,7 +340,7 @@ export async function DELETE(request: Request) {
     .eq("org_id", orgId)
     .maybeSingle();
 
-  if (!existing) return NextResponse.json({ error: "Reimbursement not found" }, { status: 404 });
+  if (!existing) return NextResponse.json({ error: "We couldn't find that reimbursement." }, { status: 404 });
 
   const { error } = await supabase.from("reimbursements").delete().eq("id", id).eq("org_id", orgId);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

@@ -21,14 +21,14 @@ export function OfficerQuickActions({
 
   const links = [
     { href: "/events/new", label: "New event", icon: <Calendar size={16} /> },
-    { href: "/payments", label: "Payments", icon: <DollarSign size={16} /> },
+    { href: "/payments", label: "Dues", icon: <DollarSign size={16} /> },
     { href: "/comms", label: "Announce", icon: <Megaphone size={16} /> },
     { href: "/roster", label: "Roster", icon: <Users size={16} /> },
   ];
 
   if (product === "greek") {
     links.push({ href: "/risk", label: "Risk", icon: <Shield size={16} /> });
-    links.push({ href: "/pnm", label: "PNM", icon: <UserPlus size={16} /> });
+    links.push({ href: "/pnm", label: "Recruits", icon: <UserPlus size={16} /> });
   }
 
   if (product === "sports") {
@@ -39,7 +39,7 @@ export function OfficerQuickActions({
 
   if (product === "club") {
     links.push({ href: "/club/membership", label: "Membership", icon: <UserPlus size={16} /> });
-    links.push({ href: "/club/service-hours", label: "Service hrs", icon: <HandHeart size={16} /> });
+    links.push({ href: "/club/service-hours", label: "Service hours", icon: <HandHeart size={16} /> });
     links.push({ href: "/club/committees", label: "Committees", icon: <Users size={16} /> });
   }
 

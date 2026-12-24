@@ -25,7 +25,7 @@ export const POST = orgRoute(
       .eq("id", body.eventId)
       .eq("org_id", orgId)
       .maybeSingle();
-    if (!event) return jsonError("Event not found", 404);
+    if (!event) return jsonError("We couldn't find that event.", 404);
 
     const { data: existing } = await supabase
       .from("greek_travel_trips")

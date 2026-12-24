@@ -31,12 +31,12 @@ export async function POST(request: Request) {
       const status = await getConnectAccountStatus(org.stripe_account_id);
       if (!status.chargesEnabled || !status.detailsSubmitted) {
         return NextResponse.json({
-          error: "Complete Stripe Connect onboarding before collecting dues",
+          error: "Finish setting up card payments first.",
           stripeIncomplete: true,
         }, { status: 400 });
       }
     } catch {
-      return NextResponse.json({ error: "Stripe account unavailable" }, { status: 503 });
+      return NextResponse.json({ error: "We couldn't reach your Stripe account. Try again." }, { status: 503 });
     }
   }
 

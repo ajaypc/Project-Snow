@@ -43,7 +43,7 @@ export function AvailabilityMatcher({
       await onSave(dates, notes);
       toast.success("Availability updated");
     } catch {
-      toast.error("Failed to save");
+      toast.error("Couldn't save your dates. Try again.");
     }
     setSaving(false);
   }
@@ -63,7 +63,7 @@ export function AvailabilityMatcher({
       <Card>
         <CardHeader
           title="Your availability"
-          description="Add dates when your chapter is free for joint events"
+          description="Dates your chapter is free"
         />
         <div className="space-y-3">
           <div className="flex gap-2">
@@ -94,7 +94,7 @@ export function AvailabilityMatcher({
 
       {hotDates.length > 0 && (
         <Card>
-          <CardHeader title="Best overlap dates" description="Dates when most chapters are available" />
+          <CardHeader title="Dates that work best" description="When the most chapters are free" />
           <div className="space-y-2">
             {hotDates.map(([date, count]) => (
               <div key={date} className="flex items-center justify-between p-2 rounded-lg border border-border">
@@ -109,9 +109,9 @@ export function AvailabilityMatcher({
       )}
 
       <Card>
-        <CardHeader title="Chapter availability board" />
+        <CardHeader title="When each chapter is free" />
         {entries.length === 0 ? (
-          <EmptyState icon={<Calendar size={20} />} title="No availability submitted" description={`Be the first — ${memberName || "your chapter"} can post open dates here.`} />
+          <EmptyState icon={<Calendar size={20} />} title="No dates yet" description={`Be the first — ${memberName || "your chapter"} can post open dates here.`} />
         ) : (
           <div className="space-y-2">
             {entries.map((e) => (

@@ -14,8 +14,8 @@ export function EventPnlPanel({ rows }: EventPnlPanelProps) {
   if (rows.length === 0) {
     return (
       <EmptyState
-        title="No event-linked finances yet"
-        description="Link payment items or reimbursements to events to see profit and loss by event."
+        title="No money linked to events yet"
+        description="Link charges or reimbursements to an event to see what it made or cost."
       />
     );
   }
@@ -23,8 +23,8 @@ export function EventPnlPanel({ rows }: EventPnlPanelProps) {
   return (
     <Card>
       <CardHeader
-        title="Event profit & loss"
-        description="Income from event-linked payments minus reimbursements"
+        title="What each event made or cost"
+        description="Payments linked to the event, minus reimbursements"
       />
       <div className="overflow-x-auto">
         <table className="w-full text-sm">

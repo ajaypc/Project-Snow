@@ -86,7 +86,7 @@ export default function RiskPage() {
   function exportIncidents() {
     if (!orgId) return;
     window.open(`/api/incidents/export?org_id=${encodeURIComponent(orgId)}`, "_blank");
-    toast.success("Downloading incident report CSV");
+    toast.success("Downloading incident reports");
   }
 
   async function fileIncident() {
@@ -104,7 +104,7 @@ export default function RiskPage() {
       }),
     });
     if (!res.ok) {
-      toast.error((await res.json()).error ?? "Failed to file report");
+      toast.error((await res.json()).error ?? "Your report wasn't sent. Try again.");
       return;
     }
     toast.success("Incident report filed");
@@ -163,7 +163,7 @@ export default function RiskPage() {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      toast.error(body.error ?? "Failed to approve");
+      toast.error(body.error ?? "Couldn't approve the checklist. Try again.");
       return;
     }
     setChecklists((prev) => prev.map((c) => (c.id === id ? { ...c, approved: true } : c)));
@@ -177,7 +177,7 @@ export default function RiskPage() {
     <div className="ds-page-stack">
       <PageHeader
         title="Risk Management"
-        description="Event risk checklists, incident reports, and approval workflows"
+        description="Risk checklists for events, and incident reports"
         action={
           <Button size="sm" icon={<Plus size={14} />} onClick={() => setPlanOpen(true)} disabled={permLoading || !can("manage_incidents")}>
             Event checklist
@@ -189,14 +189,14 @@ export default function RiskPage() {
         <StatCard title="Total checklists" value={checklists.length} icon={<Shield size={18} />} />
         <StatCard title="Approved" value={approved} deltaType="up" icon={<CheckCircle2 size={18} />} />
         <StatCard title="Pending approval" value={pending} deltaType={pending > 0 ? "down" : "neutral"} icon={<AlertTriangle size={18} />} />
-        <StatCard title="High risk events" value={checklists.filter((c) => (c.risk_score ?? 0) < 60).length} icon={<AlertTriangle size={18} />} />
+        <StatCard title="High-risk events" value={checklists.filter((c) => (c.risk_score ?? 0) < 60).length} icon={<AlertTriangle size={18} />} />
       </div>
 
       {events.length > 0 && (
         <Card>
           <CardHeader
-            title="Live event dashboard"
-            description="Upcoming events — link checklists before doors open"
+            title="Upcoming events"
+            description="Check that each one has an approved checklist"
             icon={<Calendar size={16} />}
           />
           <div className="space-y-2">
@@ -318,7 +318,7 @@ export default function RiskPage() {
       <Card>
         <CardHeader
           title="Incident reports"
-          description="File and track risk incidents"
+          description="What happened, and what was done about it"
           icon={<AlertTriangle size={16} />}
           action={
             <div className="flex flex-wrap gap-2">
@@ -428,7 +428,7 @@ export default function RiskPage() {
         open={planOpen}
         onClose={() => setPlanOpen(false)}
         title="Risk checklist for an event"
-        description="Checklists belong to events: pick one and its checklist is built from what the event involves (alcohol, guests, off campus)."
+        description="Choose an event. We build its checklist from what it involves, such as alcohol, guests or being off campus."
         footer={
           <>
             <Button variant="secondary" onClick={() => setPlanOpen(false)}>Cancel</Button>

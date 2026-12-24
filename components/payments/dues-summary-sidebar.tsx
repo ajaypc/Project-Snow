@@ -22,8 +22,8 @@ export function DuesSummarySidebar({ payments }: DuesSummarySidebarProps) {
 
   const segments = [
     { label: "Overdue", count: overdueCount, color: "var(--color-error)" },
-    { label: "Pending", count: pendingCount, color: "var(--color-warning)" },
-    { label: "Partial", count: partialCount, color: "var(--color-info)" },
+    { label: "Due", count: pendingCount, color: "var(--color-warning)" },
+    { label: "Part paid", count: partialCount, color: "var(--color-info)" },
     { label: "Paid", count: paidCount, color: "var(--color-success)" },
   ];
 
@@ -32,15 +32,15 @@ export function DuesSummarySidebar({ payments }: DuesSummarySidebarProps) {
       <CardHeader title="Summary" />
       <div className="ds-page-stack" style={{ gap: 16 }}>
         <div>
-          <p className="type-label" style={{ marginBottom: 4 }}>Total outstanding</p>
+          <p className="type-label" style={{ marginBottom: 4 }}>Still owed</p>
           <p className="type-display" style={{ fontSize: 28, margin: 0 }}>{formatCurrency(totalOutstanding)}</p>
         </div>
         <div>
-          <p className="type-label" style={{ marginBottom: 4 }}>Total collected</p>
+          <p className="type-label" style={{ marginBottom: 4 }}>Collected</p>
           <p className="type-display" style={{ fontSize: 28, margin: 0 }}>{formatCurrency(totalCollected)}</p>
         </div>
         <div>
-          <p className="type-label" style={{ marginBottom: 4 }}>Overdue count</p>
+          <p className="type-label" style={{ marginBottom: 4 }}>Overdue charges</p>
           <p className="type-display" style={{ fontSize: 28, margin: 0 }}>{overdueCount}</p>
         </div>
         <div>

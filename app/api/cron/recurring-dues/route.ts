@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 import { createClient } from "@supabase/supabase-js";
 import { fetchAllRows, PLATFORM_WIDE } from "@/lib/supabase/paging";
+import { logError } from "@/lib/api/errors";
 
 function getServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -29,7 +30,7 @@ function isCycleDue(interval: string | null, lastBilledIso: string | null, now =
 
 export async function GET(request: Request) {
   if (!isAuthorizedCronRequest(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
   }
 
   const supabase = getServiceClient();
@@ -72,7 +73,7 @@ export async function GET(request: Request) {
       .in("membership_status", ["active", "new_member"]));
     if (membersError) {
       await giveBack();
-      console.error("[cron:recurring-dues]", item.id, membersError.message);
+      logError(`cron:recurring-dues ${item.id}`, membersError);
       continue;
     }
 
@@ -94,7 +95,7 @@ export async function GET(request: Request) {
     const { error: insertErr } = await supabase.from("payments").insert(rows);
     if (insertErr) {
       await giveBack();
-      console.error("[cron:recurring-dues]", item.id, insertErr.message);
+      logError(`cron:recurring-dues ${item.id}`, insertErr);
       continue;
     }
 

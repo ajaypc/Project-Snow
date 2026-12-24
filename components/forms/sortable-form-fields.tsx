@@ -82,7 +82,7 @@ function SortableFieldRow({
           />
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">Field type</label>
+              <label className="text-sm font-medium">Kind of answer</label>
               <select
                 className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 value={field.type}
@@ -115,7 +115,7 @@ function SortableFieldRow({
               onChange={(e) => onUpdate(field.id, { page: Math.max(1, parseInt(e.target.value, 10) || 1) })}
             />
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">Visibility</label>
+              <label className="text-sm font-medium">When to show it</label>
               <select
                 className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 value={field.showWhen?.fieldId ?? ""}
@@ -133,7 +133,7 @@ function SortableFieldRow({
             </div>
           </div>
         </div>
-        <button aria-label="Remove field" type="button" onClick={() => onRemove(field.id)} className="mt-2 text-muted-foreground hover:text-red-500 flex-shrink-0">
+        <button aria-label="Remove question" type="button" onClick={() => onRemove(field.id)} className="mt-2 text-muted-foreground hover:text-red-500 flex-shrink-0">
           <Trash2 size={14} />
         </button>
       </div>
@@ -175,12 +175,12 @@ export function SortableFormFields({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold">Form fields</p>
-        <Button size="sm" variant="secondary" icon={<Plus size={12} />} onClick={onAdd}>Add field</Button>
+        <p className="text-sm font-semibold">Questions</p>
+        <Button size="sm" variant="secondary" icon={<Plus size={12} />} onClick={onAdd}>Add question</Button>
       </div>
       {fields.length === 0 ? (
         <div className="border-2 border-dashed border-border rounded-xl p-6 text-center text-sm text-muted-foreground">
-          No fields yet. Add your first field.
+          No questions yet.
         </div>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>

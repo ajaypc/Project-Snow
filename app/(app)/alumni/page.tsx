@@ -55,7 +55,7 @@ export default function AlumniPage() {
         setImportRows(result.data.slice(0, 500));
         setImportOpen(true);
       },
-      error: () => toast.error("Could not parse CSV"),
+      error: () => toast.error("Couldn't read that file. Save it as a CSV and try again."),
     });
   }
 
@@ -70,7 +70,7 @@ export default function AlumniPage() {
     setImporting(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Import failed");
+      toast.error((data as { error?: string }).error ?? "Couldn't import those alumni. Try again.");
       return;
     }
     toast.success(`Imported ${(data as { imported?: number }).imported ?? 0} alumni`);
@@ -101,7 +101,7 @@ export default function AlumniPage() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to add alumni");
+      toast.error((err as { error?: string }).error ?? "Couldn't add this person. Try again.");
       return;
     }
     toast.success("Alumni added");
@@ -125,8 +125,8 @@ export default function AlumniPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Alumni / Alumnae CRM"
-        description={`${alumni.length} alumni in database · ${mentors.length} mentorship volunteers`}
+        title="Alumni"
+        description={`${alumni.length} alumni · ${mentors.length} available to mentor`}
         action={
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={() => downloadCsv("alumni.csv", alumni.map((a) => ({ Name: a.full_name, Email: a.email ?? "", "Grad Year": a.graduation_year ?? "", City: a.city ?? "", "Career Field": a.career_field ?? "", Employer: a.employer ?? "" })))}>Export</Button>
@@ -140,8 +140,8 @@ export default function AlumniPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard title="Total alumni" value={alumni.length} icon={<GraduationCap size={18} />} />
         <StatCard title="Mentors available" value={mentors.length} deltaType="up" icon={<Heart size={18} />} />
-        <StatCard title="Total giving" value={totalGiving > 0 ? `$${totalGiving.toLocaleString()}` : "—"} icon={<Users size={18} />} />
-        <StatCard title="Graduation classes" value={topClasses.length} icon={<GraduationCap size={18} />} />
+        <StatCard title="Total given" value={totalGiving > 0 ? `$${totalGiving.toLocaleString()}` : "—"} icon={<Users size={18} />} />
+        <StatCard title="Class years" value={topClasses.length} icon={<GraduationCap size={18} />} />
       </div>
 
       <Tabs
@@ -165,13 +165,13 @@ export default function AlumniPage() {
         <EmptyState
           icon={<GraduationCap size={24} />}
           title={tab === "mentors" ? "No mentors available" : "No alumni found"}
-          description="Add alumni to build your chapter's network."
+          description="Add former members to keep in touch."
           action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add alumni</Button>}
         />
       ) : (
         tab === "careers" ? (
           <Card>
-            <CardHeader title="Career breakdown" description="Industries where your alumni work" />
+            <CardHeader title="Careers" description="Industries where your alumni work" />
             <div className="space-y-3">
               {Object.entries(
                 (tab === "careers" ? filtered : filtered).reduce<Record<string, number>>((acc, a) => {
@@ -191,7 +191,7 @@ export default function AlumniPage() {
                 if (a.career_field) acc[a.career_field] = (acc[a.career_field] ?? 0) + 1;
                 return acc;
               }, {})).length === 0 && (
-                <p className="text-sm text-muted-foreground">No career data yet. Add alumni with career info.</p>
+                <p className="text-sm text-muted-foreground">No career data yet. Add a career field to alumni and it shows here.</p>
               )}
             </div>
           </Card>
@@ -255,7 +255,7 @@ export default function AlumniPage() {
                 { label: "Location", value: [selected.city, selected.state].filter(Boolean).join(", ") || "—" },
                 { label: "Career field", value: selected.career_field ?? "—" },
                 { label: "Employer", value: selected.employer ?? "—" },
-                { label: "Contact pref.", value: selected.contact_preference ?? "Email" },
+                { label: "Prefers", value: selected.contact_preference ?? "Email" },
               ].map((item) => (
                 <div key={item.label} className="p-3 rounded-lg bg-surface-1">
                   <p className="text-xs text-muted-foreground">{item.label}</p>

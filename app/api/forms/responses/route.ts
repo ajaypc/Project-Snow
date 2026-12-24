@@ -10,7 +10,7 @@ import { responsesCsvRows } from "@/lib/form-signers";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
       .eq("org_id", orgId)
       .single();
 
-    if (!form) return NextResponse.json({ error: "Form not found" }, { status: 404 });
+    if (!form) return NextResponse.json({ error: "We couldn't find that form." }, { status: 404 });
 
     const { data, error } = await fetchAllRows(() => supabase
       .from("form_responses")
@@ -89,7 +89,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { formId, responses, signature } = body as {
@@ -103,7 +103,7 @@ export async function POST(request: Request) {
   }
 
   const { data: form } = await supabase.from("forms").select("id, org_id, is_required, type, title").eq("id", formId).single();
-  if (!form) return NextResponse.json({ error: "Form not found" }, { status: 404 });
+  if (!form) return NextResponse.json({ error: "We couldn't find that form." }, { status: 404 });
 
   const { data: member, error: memberErr } = await supabase
     .from("member_profiles")
@@ -113,7 +113,7 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (memberErr || !member) {
-    return NextResponse.json({ error: "Not a member of this organization" }, { status: 403 });
+    return NextResponse.json({ error: "You aren't a member here." }, { status: 403 });
   }
 
   const { data: existing } = await supabase

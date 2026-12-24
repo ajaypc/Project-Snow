@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getMemberRole, requirePermission } from "@/lib/api-org-role";
+import { logError } from "@/lib/api/errors";
 
 async function attachUploaderNames(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -33,7 +34,7 @@ async function attachUploaderNames(
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -60,7 +61,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, title, category, storagePath, url, fileSizeBytes, mimeType, isPrivate, folderId } = body;
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
   }
 
   const role = await getMemberRole(supabase, user.id, String(orgId));
-  if (!role) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!role) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
 
   const resolvedUrl = url ?? (storagePath ? `storage:${storagePath}` : null);
 
@@ -120,7 +121,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, orgId, folderId } = await request.json();
   if (!id || !orgId) return NextResponse.json({ error: "id and orgId required" }, { status: 400 });
@@ -143,14 +144,14 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
 
   const { data: doc } = await supabase.from("documents").select("org_id, storage_path").eq("id", id).maybeSingle();
-  if (!doc) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!doc) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
 
   const denied = await requirePermission(supabase, String(doc.org_id), "manage_documents");
   if (denied) return denied;
@@ -163,7 +164,7 @@ export async function DELETE(request: Request) {
   const path = String(doc.storage_path ?? "").replace(/^storage:/, "");
   if (path.startsWith(`${doc.org_id}/`) || path.startsWith(`documents/${doc.org_id}/`)) {
     const { error: fileError } = await supabase.storage.from("documents").remove([path]);
-    if (fileError) console.error("[documents] file not removed", fileError.message);
+    if (fileError) logError("documents: file not removed", fileError);
   }
   return NextResponse.json({ success: true });
 }

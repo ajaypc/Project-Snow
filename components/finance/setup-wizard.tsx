@@ -54,7 +54,7 @@ export function FinanceSetupWizard({
   const steps = useMemo(() => {
     if (!path) return ["Choose setup"];
     if (path === "manual") return ["Choose setup", "Budget structure"];
-    if (path === "stripe") return ["Choose setup", "Stripe Connect", "Budget structure"];
+    if (path === "stripe") return ["Choose setup", "Card payments", "Budget structure"];
     if (path === "plaid") return ["Choose setup", "Bank (Plaid)", "Review transactions", "Budget structure"];
     return ["Choose setup", "Stripe & bank", "Review transactions", "Budget structure"];
   }, [path]);
@@ -84,7 +84,7 @@ export function FinanceSetupWizard({
     setSaving(false);
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error(err.error ?? "Setup save failed");
+      toast.error(err.error ?? "Couldn't save the setup. Try again.");
       return false;
     }
     return true;
@@ -98,12 +98,12 @@ export function FinanceSetupWizard({
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error(data.error ?? "Stripe Connect unavailable");
+      toast.error(data.error ?? "Card payments aren't available right now. Try again later.");
       return;
     }
     if (data.url) {
       window.open(data.url, "_blank", "noopener,noreferrer");
-      toast.success("Complete Stripe in the new tab, then click “Check status”.");
+      toast.success("Finish the Stripe steps in the new tab, then choose “Check status”.");
     }
   }
 
@@ -112,9 +112,9 @@ export function FinanceSetupWizard({
     const data = await res.json().catch(() => ({}));
     if (data.chargesEnabled && data.detailsSubmitted) {
       setStripeDone(true);
-      toast.success("Stripe Connect is ready.");
+      toast.success("Card payments are ready.");
     } else {
-      toast.error("Stripe onboarding is not complete yet.");
+      toast.error("Stripe still needs something from you. Finish the steps in the Stripe tab.");
     }
   }
 
@@ -123,7 +123,7 @@ export function FinanceSetupWizard({
       return (
         <div className="space-y-3">
           {([
-            { id: "plaid" as const, title: "Connect chapter bank account", desc: "Fastest start — balances & transactions in ~2 minutes (recommended)." },
+            { id: "plaid" as const, title: "Connect your bank account", desc: "Fastest start — balances & transactions in ~2 minutes (recommended)." },
             { id: "both" as const, title: "Bank + collect dues", desc: "Plaid for your checking account and Stripe for member payments." },
             { id: "stripe" as const, title: "Collect dues only", desc: "Stripe Connect — money goes directly to your chapter account." },
             { id: "manual" as const, title: "Set up manually", desc: "Classic budget editor without bank or Stripe automation." },
@@ -176,18 +176,18 @@ export function FinanceSetupWizard({
           )}
           {needsStripe && (
             <div className="space-y-2">
-              <Alert type="info" title="Stripe Connect" description="TouseOS never holds chapter funds. Optional platform fee may apply per deployment." />
+              <Alert type="info" title="Card payments" description="Money goes straight to your account. TouseOS never holds it. A fee may apply." />
               <div className="flex flex-wrap gap-2">
-                <Button onClick={startStripeOnboarding}>Start onboarding</Button>
+                <Button onClick={startStripeOnboarding}>Set up with Stripe</Button>
                 <Button variant="secondary" onClick={refreshStripeStatus}>Check status</Button>
               </div>
-              {stripeDone && <p className="text-sm text-green-600 dark:text-green-400">Stripe ready.</p>}
+              {stripeDone && <p className="text-sm text-green-600 dark:text-green-400">Card payments are ready.</p>}
             </div>
           )}
           {needsStripe && (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={importRoster} onChange={(e) => setImportRoster(e.target.checked)} />
-              Pre-assign semester dues to active roster when finishing
+              Charge every active member these dues when I finish
             </label>
           )}
         </div>
@@ -213,10 +213,10 @@ export function FinanceSetupWizard({
     if (step === budgetStep) {
       return (
         <div className="space-y-3">
-          <Input label="Semester label" value={form.semesterLabel} onChange={(e) => setForm((f) => ({ ...f, semesterLabel: e.target.value }))} />
+          <Input label="Semester" value={form.semesterLabel} onChange={(e) => setForm((f) => ({ ...f, semesterLabel: e.target.value }))} />
           <Input label="Dues per member ($)" type="number" value={form.semesterDuesAmount} onChange={(e) => setForm((f) => ({ ...f, semesterDuesAmount: e.target.value }))} />
           <Input label="Due date" type="date" value={form.semesterDuesDueDate} onChange={(e) => setForm((f) => ({ ...f, semesterDuesDueDate: e.target.value }))} />
-          <Input label="Semester budget target ($)" type="number" value={form.totalBudgetTarget} onChange={(e) => setForm((f) => ({ ...f, totalBudgetTarget: e.target.value }))} />
+          <Input label="Budget for the semester ($)" type="number" value={form.totalBudgetTarget} onChange={(e) => setForm((f) => ({ ...f, totalBudgetTarget: e.target.value }))} />
           <p className="text-xs text-muted-foreground">
             Categories: {DEFAULT_BUDGET_CATEGORIES.map((c) => c.label).join(", ")}
           </p>
@@ -250,7 +250,7 @@ export function FinanceSetupWizard({
     const last = steps.length - 1;
     if (step < last) {
       if (path === "stripe" && step === 1 && !stripeDone) {
-        toast.error("Complete Stripe onboarding first");
+        toast.error("Finish the Stripe steps first");
         return;
       }
       if (path === "plaid" && step === 1 && !plaidDone) {
@@ -258,7 +258,7 @@ export function FinanceSetupWizard({
         return;
       }
       if (path === "both" && step === 1 && (!stripeDone || !plaidDone)) {
-        toast.error("Complete Stripe and Plaid first");
+        toast.error("Finish the Stripe and bank steps first");
         return;
       }
       setStep(step + 1);
@@ -288,7 +288,7 @@ export function FinanceSetupWizard({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Chapter finance setup" size="lg">
+    <Modal open={open} onClose={onClose} title="Finance setup" size="lg">
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
           Step {step + 1} of {steps.length}: {steps[step]}

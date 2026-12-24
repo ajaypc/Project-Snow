@@ -7,7 +7,7 @@ export async function GET() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { data, error } = await supabase
     .from("interchapter_ideas")
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, title, description, ideaType, estimatedCost, riskLevel } = body;
@@ -61,13 +61,13 @@ export async function PATCH(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, orgId } = await request.json();
   if (!id || !orgId) return NextResponse.json({ error: "id and orgId required" }, { status: 400 });
 
   const { data: idea } = await supabase.from("interchapter_ideas").select("upvotes").eq("id", id).single();
-  if (!idea) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!idea) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
 
   const { data, error } = await supabase
     .from("interchapter_ideas")

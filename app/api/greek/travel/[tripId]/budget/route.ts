@@ -8,7 +8,7 @@ export async function POST(
 ) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { tripId } = await params;
   const { orgId, category, description, estCost, actualCost, paidBy, reimbursementStatus } = await request.json();
@@ -24,7 +24,7 @@ export async function POST(
     .eq("org_id", orgId)
     .maybeSingle();
 
-  if (!trip) return NextResponse.json({ error: "Trip not found" }, { status: 404 });
+  if (!trip) return NextResponse.json({ error: "We couldn't find that trip." }, { status: 404 });
 
   const { data, error } = await supabase
     .from("greek_trip_budget_items")

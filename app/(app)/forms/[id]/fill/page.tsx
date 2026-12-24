@@ -135,10 +135,10 @@ export default function FillFormPage() {
 
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Submission failed");
+      toast.error(data.error ?? "Your form wasn't sent. Try again.");
       return;
     }
-    toast.success("Form submitted successfully");
+    toast.success("Form sent");
     router.push("/forms");
     router.refresh();
   }
@@ -169,7 +169,7 @@ export default function FillFormPage() {
           <ArrowLeft size={14} /> Back to forms
         </Link>
         <Card>
-          <p className="font-semibold">Already submitted</p>
+          <p className="font-semibold">You already sent this form</p>
           <p className="text-sm text-muted-foreground mt-1">You have already completed &quot;{form.title}&quot;.</p>
         </Card>
       </div>
@@ -183,7 +183,7 @@ export default function FillFormPage() {
       </Link>
       <PageHeader
         title={form.title}
-        description={form.description ?? "Complete all required fields and submit."}
+        description={form.description ?? "Answer every required question, then submit."}
       />
       {form.due_date && (
         <p className={`text-sm ${isPastDateKey(form.due_date.slice(0, 10), orgTimeZone) ? "text-red-600 font-medium" : "text-muted-foreground"}`}>

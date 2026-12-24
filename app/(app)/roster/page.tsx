@@ -244,7 +244,7 @@ export default function RosterPage() {
       setSendInviteSms(false);
       loadMembers(orgId);
     } else {
-      toast.error((data as { error?: string }).error ?? "Failed to send invite");
+      toast.error((data as { error?: string }).error ?? "Couldn't send the invite. Try again.");
     }
   }
 
@@ -393,7 +393,7 @@ export default function RosterPage() {
             onChange={(e) => setInviteEmail(e.target.value)}
           />
           <Input
-            label="Phone (optional — for SMS invite)"
+            label="Phone (optional, to text the invite)"
             type="tel"
             placeholder="+1 (555) 000-0000"
             value={invitePhone}
@@ -404,7 +404,7 @@ export default function RosterPage() {
           </p>
           {twilioLive === false && (
             <p className="type-small" style={{ color: "var(--color-text-tertiary)" }}>
-              Configure Twilio in Settings → Integrations to text invite links.
+              Texting isn&apos;t set up yet. You can set it up in Settings, under Integrations.
             </p>
           )}
           {twilioLive && (
@@ -415,7 +415,7 @@ export default function RosterPage() {
                 onChange={(e) => setSendInviteSms(e.target.checked)}
                 disabled={!invitePhone.trim()}
               />
-              Also text invite link via Twilio
+              Text them the link too
             </label>
           )}
         </div>
@@ -425,7 +425,7 @@ export default function RosterPage() {
         open={massInviteOpen}
         onClose={() => setMassInviteOpen(false)}
         title="Invite members"
-        description="Share your chapter link or paste multiple emails at once."
+        description="Share the link, or paste a list of emails."
         size="md"
         footer={
           <>
@@ -478,7 +478,7 @@ export default function RosterPage() {
                 checked={sendInviteSms}
                 onChange={(e) => setSendInviteSms(e.target.checked)}
               />
-              Text invite link via Twilio when phone numbers are included
+              Also text the link to people with a phone number
             </label>
           )}
         </div>

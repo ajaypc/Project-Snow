@@ -48,7 +48,7 @@ const CAPTION_TEMPLATES = [
   { label: "Philanthropy", text: "So proud of our chapter for raising $[amount] for [cause] 🙌 Every dollar makes a difference. Thank you to everyone who contributed! 💚" },
   { label: "Senior spotlight", text: "We are so proud to spotlight [Name] 🌟 [Name] has been an incredible member of our chapter and will go on to do amazing things. We love you! 💚" },
   { label: "Bid day", text: "Welcome to the family 🎉 We are SO excited to welcome [names] to our chapter! Your story starts now 💚 #BidDay #NewMembers" },
-  { label: "Recruitment", text: "🌟 Recruitment is OPEN! If you&apos;ve been thinking about Greek life, now is your chance. DM us or visit the link in bio to learn more 💚" },
+  { label: "Recruitment", text: "🌟 Recruitment is OPEN! If you've been thinking about Greek life, now is your chance. DM us or visit the link in bio to learn more 💚" },
   { label: "Event announcement", text: "📣 Mark your calendars! [Event name] is coming up on [date] at [location]. RSVP in the app! 💚" },
 ];
 
@@ -116,10 +116,10 @@ export default function SocialCalendarPage() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to create post");
+      toast.error((err as { error?: string }).error ?? "Couldn't save the post. Try again.");
       return;
     }
-    toast.success("Post scheduled!");
+    toast.success("Post added to the calendar");
     setCreateOpen(false);
     setForm({ title: "", caption: "", scheduledDate: "", postType: "feed", status: "draft", photoIds: [] });
     load(orgId);
@@ -133,7 +133,7 @@ export default function SocialCalendarPage() {
       body: JSON.stringify({ id: postId, orgId, scheduledDate: newDate, status: "scheduled" }),
     });
     if (!res.ok) {
-      void toastResponseError(res, "Failed to reschedule");
+      void toastResponseError(res, "Couldn't move the post. Try again.");
       return;
     }
     toast.success("Post rescheduled");
@@ -148,11 +148,11 @@ export default function SocialCalendarPage() {
       body: JSON.stringify({ id, orgId, status }),
     });
     if (!res.ok) {
-      void toastResponseError(res, "Failed to update");
+      void toastResponseError(res, "Couldn't save that. Try again.");
       return;
     }
     setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)));
-    toast.success(`Post ${status}`);
+    toast.success(status === "posted" ? "Marked as posted" : status === "approved" ? "Post approved" : "Post updated");
   }
 
   const upcoming = posts.filter((p) => p.status !== "posted" && p.scheduled_date && new Date(p.scheduled_date) >= new Date());
@@ -225,8 +225,8 @@ export default function SocialCalendarPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Social Media Calendar"
-        description="Plan, draft, and schedule Instagram content"
+        title="Social calendar"
+        description="Plan and write posts, and see when each one goes out"
         action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>}
       />
 
@@ -372,7 +372,7 @@ export default function SocialCalendarPage() {
           </div>
           <Textarea
             label="Caption"
-            placeholder="Write your caption... Use templates above for inspiration."
+            placeholder="Write your caption, or start from a template above."
             value={form.caption}
             onChange={(e) => setForm({ ...form, caption: e.target.value })}
             className="min-h-[100px]"
@@ -382,7 +382,7 @@ export default function SocialCalendarPage() {
           </p>
           {photos.length > 0 && (
             <div>
-              <p className="text-sm font-medium mb-2">Link photos from chapter library</p>
+              <p className="text-sm font-medium mb-2">Add photos from your albums</p>
               <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-48 overflow-y-auto">
                 {photos.map((photo) => {
                   const selected = form.photoIds.includes(photo.id);

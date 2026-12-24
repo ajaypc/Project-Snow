@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { loadCan } from "@/lib/api-org-role";
 import { interchapterThreadId } from "@/lib/interchapter-thread";
+import { logError } from "@/lib/api/errors";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -16,7 +17,7 @@ async function requireWorkspaceAccess(supabase: Client, proposalId: string, orgI
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { proposalId, title } = await request.json();
   if (!proposalId) return NextResponse.json({ error: "proposalId required" }, { status: 400 });
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
   // The two chapters come from the proposal, not from the browser.
   const { data: proposal } = await supabase
     .from("interchapter_proposals").select("proposing_org_id, target_org_id").eq("id", proposalId).maybeSingle();
-  if (!proposal) return NextResponse.json({ error: "Proposal not found" }, { status: 404 });
+  if (!proposal) return NextResponse.json({ error: "We couldn't find that proposal." }, { status: 404 });
   const orgIds = [proposal.proposing_org_id, proposal.target_org_id];
   const denied = await requireWorkspaceAccess(supabase, proposalId, orgIds);
   if (denied) return denied;
@@ -74,13 +75,13 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, chatMessage, task, taskToggle, budgetLine, guest, riskItem, sharedDocument } = await request.json();
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
 
   const { data: ws } = await supabase.from("interchapter_workspaces").select("*").eq("id", id).single();
-  if (!ws) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!ws) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
   const denied = await requireWorkspaceAccess(supabase, ws.proposal_id, ws.org_ids);
   if (denied) return denied;
 
@@ -115,7 +116,7 @@ export async function PATCH(request: Request) {
         recipient_org_id: from === orgA ? orgB : orgA,
         audience: "interchapter",
       });
-      if (messageError) console.error("[workspaces] chat not copied to messages", messageError.message);
+      if (messageError) logError("workspaces: chat not copied to messages", messageError);
     }
   }
   if (task) {

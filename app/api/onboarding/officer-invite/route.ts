@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { activeOrgCookieHeader } from "@/lib/active-org-cookie";
 import { homePathForOrgType } from "@/lib/resolve-home";
+import { logError } from "@/lib/api/errors";
 
 const ERRORS: Record<string, { status: number; message: string }> = {
   invite_invalid: { status: 404, message: "This invite does not work. Ask the president to send a new one." },
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
   const { data, error } = await supabase.rpc("accept_officer_invite", { p_token: token });
   if (error) {
     const known = Object.entries(ERRORS).find(([key]) => error.message.includes(key));
-    if (!known) console.error("[officer invite] failed", error.message);
+    if (!known) logError("officer invite: failed", error);
     const { status, message } = known?.[1] ?? { status: 500, message: "Could not accept the invite right now. Try again." };
     return NextResponse.json({ error: message }, { status });
   }

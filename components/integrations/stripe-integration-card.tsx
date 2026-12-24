@@ -49,7 +49,7 @@ export function StripeIntegrationCard({
               dot
             />
             <Badge
-              label={chapterConnected ? "Chapter connected" : "Chapter not connected"}
+              label={chapterConnected ? "Connected" : "Not connected"}
               color={chapterConnected ? "green" : "gray"}
               dot
             />
@@ -82,7 +82,7 @@ export function StripeIntegrationCard({
             Stripe webhook dashboard <ExternalLink size={12} />
           </a>
           <Link href="/payments" className="text-xs text-foreground underline">
-            Chapter payments →
+            Payments
           </Link>
         </div>
       </Card>

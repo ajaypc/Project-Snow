@@ -98,7 +98,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
         const uploadRes = await fetch("/api/social-assets/upload", { method: "POST", body: fd });
         const uploadData = await uploadRes.json();
         if (!uploadRes.ok) {
-          toast.error(uploadData.error ?? "Upload failed");
+          toast.error(uploadData.error ?? "Couldn't upload that file. Try again.");
           return;
         }
         fileUrl = uploadData.fileUrl as string;
@@ -135,7 +135,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
       await navigator.clipboard.writeText(content);
       toast.success("Copied to clipboard");
     } catch {
-      toast.error("Could not copy — copy manually from the preview");
+      toast.error("Couldn't copy. Select the text and copy it.");
     }
     router.push(`/social-calendar?caption=${encodeURIComponent(content.slice(0, 200))}&title=${encodeURIComponent(title)}`);
   }
@@ -147,7 +147,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
     );
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      toast.error((data as { error?: string }).error ?? "Delete failed");
+      toast.error((data as { error?: string }).error ?? "Couldn't delete it. Try again.");
       return;
     }
     toast.success("Removed");
@@ -186,7 +186,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
               </div>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-2">Chapter logo</p>
+              <p className="text-xs text-muted-foreground mb-2">Logo</p>
               {org.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={org.logo_url} alt="Logo" className="w-16 h-16 object-contain rounded-lg border border-border" />
@@ -246,7 +246,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
             <EmptyState
               icon={<Brush size={24} />}
               title="No saved assets yet"
-              description="Save captions, story scripts, and Canva notes for your social chairs."
+              description="Save captions, story ideas and design notes to use again."
               action={<Button size="sm" onClick={() => setSaveOpen(true)}>Add first asset</Button>}
             />
           ) : (
@@ -286,7 +286,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
       )}
 
       <Card>
-        <CardHeader title="Design tools" description="External tools for creating chapter content" icon={<Link size={16} />} />
+        <CardHeader title="Design tools" description="Other websites for making posts" icon={<Link size={16} />} />
         <div className="grid sm:grid-cols-3 gap-3">
           {[
             { name: "Canva", url: "https://canva.com" },

@@ -8,7 +8,7 @@ import {
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
 
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   ]);
 
   const profile = profileRes.data;
-  if (!profile) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+  if (!profile) return NextResponse.json({ error: "We couldn't find that profile." }, { status: 404 });
 
   return NextResponse.json({
     userId: user.id,
@@ -56,7 +56,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
@@ -78,7 +78,7 @@ export async function PATCH(request: Request) {
       .eq("id", leaveMembershipId)
       .eq("user_id", user.id)
       .maybeSingle();
-    if (!row) return NextResponse.json({ error: "Membership not found" }, { status: 404 });
+    if (!row) return NextResponse.json({ error: "We couldn't find that member." }, { status: 404 });
 
     if (row.role === "owner") {
       const { count } = await supabase
@@ -141,7 +141,7 @@ export async function PATCH(request: Request) {
   }
 
   if (Object.keys(updates).length === 0) {
-    return NextResponse.json({ error: "No updates" }, { status: 400 });
+    return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
   }
 
   const { data, error } = await supabase

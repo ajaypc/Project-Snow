@@ -59,7 +59,7 @@ export function InterchapterMessagesPanel({
     setLoading(false);
     if (!res.ok) {
       const data = await res.json();
-      toast.error(data.error ?? "Send failed");
+      toast.error(data.error ?? "Your message wasn't sent. Try again.");
       return;
     }
     setBody("");
@@ -71,7 +71,7 @@ export function InterchapterMessagesPanel({
       <EmptyState
         icon={<MessageSquare size={24} />}
         title="No partner chapters yet"
-        description="Send or accept an interchapter proposal to open a direct message thread."
+        description="Once you or they accept a proposal, you can message each other here."
       />
     );
   }

@@ -53,13 +53,16 @@ export default function CommsPage() {
   const [twilioLive, setTwilioLive] = useState<boolean | null>(null);
   const [resendLive, setResendLive] = useState<boolean | null>(null);
 
+  const canSchedule = canManageComms || (!permissions.loading && permissions.can("send_announcements"));
   const loadScheduled = useCallback(async (oid: string) => {
+    if (!canSchedule) return;
     const res = await fetch(`/api/comms/schedule?orgId=${oid}`);
     if (res.ok) {
       const { messages } = await res.json();
       setScheduledMessages(messages ?? []);
     }
-    // Push this chapter's due messages along (officers who send chapter messages only).
+    if (!canManageComms) return;
+    // Push this chapter's due messages along.
     await fetch("/api/comms/process-scheduled", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -70,7 +73,7 @@ export default function CommsPage() {
       const { messages } = await res2.json();
       setScheduledMessages(messages ?? []);
     }
-  }, []);
+  }, [canSchedule, canManageComms]);
 
   const loadAnnouncements = useCallback(async (oid: string) => {
     setLoading(true);
@@ -100,8 +103,11 @@ export default function CommsPage() {
       return;
     }
     loadAnnouncements(orgId);
-    loadScheduled(orgId);
-  }, [orgId, orgLoading, loadAnnouncements, loadScheduled]);
+  }, [orgId, orgLoading, loadAnnouncements]);
+
+  useEffect(() => {
+    if (orgId) void loadScheduled(orgId);
+  }, [orgId, loadScheduled]);
 
   async function postAnnouncement() {
     if (!orgId || !draft.title || !draft.body) return;
@@ -140,7 +146,7 @@ export default function CommsPage() {
       setScheduleOpen(false);
       setScheduleDraft({ channel: "announcement", title: "", body: "", audience: "all", scheduledFor: "" });
       loadScheduled(orgId);
-    } else void toastResponseError(res, "Failed to schedule");
+    } else void toastResponseError(res, "Couldn't schedule the message. Try again.");
   }
 
   async function cancelScheduled(id: string) {
@@ -228,7 +234,7 @@ export default function CommsPage() {
     <div className="ds-page-stack">
       <PageHeader
         title="Communications"
-        description="Announcements, email blasts, and message templates"
+        description="Announcements, texts and emails to your members"
         action={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -239,10 +245,10 @@ export default function CommsPage() {
               disabled={twilioLive === false}
               title={twilioLive === false ? "Texting is not set up yet" : undefined}
             >
-              Text the chapter
+              Text members
             </Button>
             <Button variant="secondary" size="sm" className="officer-touch" icon={<Mail size={14} />} onClick={() => setEmailBlastOpen(true)}>
-              Email blast
+              Email members
             </Button>
             <Button size="sm" className="officer-touch" icon={<Plus size={14} />} onClick={() => setComposeOpen(true)}>
               Announcement
@@ -253,7 +259,7 @@ export default function CommsPage() {
 
       <Tabs
         tabs={[
-          { id: "analytics", label: "Analytics" },
+          { id: "analytics", label: "Numbers" },
           { id: "announcements", label: "Announcements", count: announcements.length },
           { id: "templates", label: "Templates" },
           { id: "schedule", label: "Scheduled" },
@@ -286,11 +292,11 @@ export default function CommsPage() {
         <div className="grid sm:grid-cols-2 gap-3">
           {[
             { name: "Event reminder", body: "Reminder: [Event Name] is tomorrow at [Time] at [Location]. Please RSVP if you haven't yet!" },
-            { name: "Payment reminder", body: "Friendly reminder that [Dues Description] of $[Amount] is due by [Date]. Please pay via the Dues tab." },
-            { name: "Meeting agenda", body: "Chapter meeting this [Day] at [Time] in [Location].\n\nAgenda:\n1. Officer reports\n2. [Item]\n3. [Item]\n\nSee you there!" },
+            { name: "Payment reminder", body: "Friendly reminder that [Dues Description] of $[Amount] is due by [Date]. You can pay in the app under Dues." },
+            { name: "Meeting agenda", body: "Meeting this [Day] at [Time] in [Location].\n\nAgenda:\n1. Officer reports\n2. [Item]\n3. [Item]\n\nSee you there!" },
             { name: "Event recap", body: "Thank you to everyone who came to [Event]! It was an amazing night. Check the app for photos!" },
-            { name: "Welcome new members", body: "Please join us in welcoming our new members to the chapter! We're so excited to have you 🎉" },
-            { name: "Emergency broadcast", body: "🚨 IMPORTANT CHAPTER UPDATE: [Message]. Please respond immediately and check your email for more details." },
+            { name: "Welcome new members", body: "Please welcome our new members! We're glad you're here." },
+            { name: "Emergency message", body: "IMPORTANT: [Message]. Please reply as soon as you see this." },
           ].map((template) => (
             <Card key={template.name} padding="sm" className="cursor-pointer hover:border-greek-300 transition-colors" onClick={() => {
               setDraft({ ...draft, body: template.body, title: template.name });
@@ -298,7 +304,7 @@ export default function CommsPage() {
             }}>
               <p className="font-semibold text-sm text-foreground">{template.name}</p>
               <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{template.body}</p>
-              <p className="text-xs text-greek-600 mt-2">Use template →</p>
+              <p className="text-xs text-greek-600 mt-2">Use this</p>
             </Card>
           ))}
         </div>
@@ -332,7 +338,7 @@ export default function CommsPage() {
           <p className="text-sm text-muted-foreground mb-3">
             Texts are not sent from 9 PM to 9 AM; they wait until morning. A text to the whole chapter needs a second officer to approve it, unless it is an emergency.
             {orgName ? (
-              <> Messages are sent as <span className="font-medium text-foreground">{orgName}: your text</span> — edit the chapter name in Settings → Profile.</>
+              <> Messages are sent as <span className="font-medium text-foreground">{orgName}: your text</span> You can change this name in Settings.</>
             ) : null}
           </p>
           <Button size="sm" onClick={() => setSmsOpen(true)} disabled={twilioLive === false}>
@@ -341,7 +347,7 @@ export default function CommsPage() {
         </Card>
       )}
 
-      <Modal open={smsOpen} onClose={() => setSmsOpen(false)} title="Text the chapter" footer={
+      <Modal open={smsOpen} onClose={() => setSmsOpen(false)} title="Text members" footer={
         <>
           <Button variant="secondary" onClick={() => setSmsOpen(false)}>Cancel</Button>
           <Button onClick={sendSmsBlast} disabled={!smsDraft.body.trim() || smsSending || !smsPreview || smsPreview.willReceive === 0}>
@@ -358,11 +364,11 @@ export default function CommsPage() {
               value={smsDraft.audience}
               onChange={(e) => setSmsDraft({ ...smsDraft, audience: e.target.value })}
             >
-              <option value="active">Everyone in the chapter</option>
+              <option value="active">All members</option>
               {COMMS_AUDIENCES.filter((a) => a.value !== "all").map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
             </select>
           </div>
-          <Textarea label="Message" value={smsDraft.body} onChange={(e) => setSmsDraft({ ...smsDraft, body: e.target.value })} placeholder="Chapter meeting tomorrow at 7 PM..." />
+          <Textarea label="Message" value={smsDraft.body} onChange={(e) => setSmsDraft({ ...smsDraft, body: e.target.value })} placeholder="Meeting tomorrow at 7 PM..." />
           {orgName && smsDraft.body.trim() && (
             <p className="text-xs text-muted-foreground rounded-lg bg-surface-1 p-2">
               Preview: <span className="text-foreground">{orgName}: {smsDraft.body.trim()} Reply STOP to opt out.</span>
@@ -380,7 +386,7 @@ export default function CommsPage() {
                 smsPreview.noContact > 0 ? `${smsPreview.noContact} have no phone number on the roster.` : "",
                 smsPreview.turnedOff > 0 ? `${smsPreview.turnedOff} turned off texts.` : "",
                 smsPreview.optedOut > 0 ? `${smsPreview.optedOut} replied STOP.` : "",
-                smsPreview.needsApproval ? "A second officer has to approve a text to the whole chapter." : "",
+                smsPreview.needsApproval ? "A second officer has to approve a text to everyone." : "",
               ].filter(Boolean).join(" ") || undefined}
             />
           ) : smsPreviewError ? (
@@ -425,7 +431,7 @@ export default function CommsPage() {
               <span className="text-sm">Also send as a text to members with phone numbers</span>
             </label>
           ) : twilioLive === false ? (
-            <p className="text-xs text-muted-foreground">Texting is not set up yet. The chapter owner can finish setup in Settings, under Integrations.</p>
+            <p className="text-xs text-muted-foreground">Texting is not set up yet. The owner can finish setup in Settings, under Integrations.</p>
           ) : null}
         </div>
       </Modal>
@@ -434,13 +440,13 @@ export default function CommsPage() {
         <div className="space-y-3">
           <select className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm" value={scheduleDraft.channel} onChange={(e) => setScheduleDraft({ ...scheduleDraft, channel: e.target.value })}>
             <option value="announcement">In-app announcement</option>
-            <option value="email">Email blast</option>
+            <option value="email">Email members</option>
             <option value="sms" disabled={twilioLive === false}>Text message</option>
           </select>
           {scheduleDraft.channel === "sms" && twilioLive === false && (
-            <Alert type="warning" title="Texting is not set up yet" description="The chapter owner can finish setup in Settings, under Integrations." />
+            <Alert type="warning" title="Texting is not set up yet" description="The owner can finish setup in Settings, under Integrations." />
           )}
-          <input className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm" placeholder="Title / subject" value={scheduleDraft.title} onChange={(e) => setScheduleDraft({ ...scheduleDraft, title: e.target.value })} />
+          <input className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm" placeholder="Title" value={scheduleDraft.title} onChange={(e) => setScheduleDraft({ ...scheduleDraft, title: e.target.value })} />
           <Textarea placeholder="Message body..." value={scheduleDraft.body} onChange={(e) => setScheduleDraft({ ...scheduleDraft, body: e.target.value })} />
           <select className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm" value={scheduleDraft.audience} onChange={(e) => setScheduleDraft({ ...scheduleDraft, audience: e.target.value })}>
             {COMMS_AUDIENCES.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
@@ -453,28 +459,28 @@ export default function CommsPage() {
         <Alert
           type="info"
           title="Email is not set up yet"
-          description="Email blasts are saved as announcements but not delivered until an officer connects email in Settings, under Integrations."
+          description="Messages you send here are posted as announcements. They won't be emailed until an officer sets up email in Settings, under Integrations."
         />
       )}
 
-      {/* Email blast modal */}
+      {/* Email members modal */}
       <Modal
         open={emailBlastOpen}
         onClose={() => setEmailBlastOpen(false)}
-        title="Send email blast"
-        description="Compose a bulk email to your selected audience."
+        title="Email members"
+        description="Goes to everyone in the group you choose."
         size="lg"
         footer={
           <>
             <Button variant="secondary" onClick={() => setEmailBlastOpen(false)}>Cancel</Button>
-            <Button onClick={sendEmailBlast} disabled={!emailDraft.subject || !emailDraft.body} icon={<Mail size={14} />}>Send email blast</Button>
+            <Button onClick={sendEmailBlast} disabled={!emailDraft.subject || !emailDraft.body} icon={<Mail size={14} />}>Email members</Button>
           </>
         }
       >
         <div className="space-y-4">
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-medium">Subject line</label>
-            <input className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="Chapter update - Spring Formal" value={emailDraft.subject} onChange={(e) => setEmailDraft({ ...emailDraft, subject: e.target.value })} />
+            <input className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="Spring formal: what to know" value={emailDraft.subject} onChange={(e) => setEmailDraft({ ...emailDraft, subject: e.target.value })} />
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-medium">Audience</label>
@@ -489,7 +495,7 @@ export default function CommsPage() {
             description={
               resendLive
                 ? "It goes to everyone in the audience you pick."
-                : "This saves an announcement only. Connect email in Settings, under Integrations, to deliver it."
+                : "Email isn't set up, so this will be posted as an announcement only."
             }
           />
         </div>

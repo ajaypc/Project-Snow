@@ -52,7 +52,7 @@ export function PhotoApprovalGrid({
               <button
                 onClick={(e) => { e.stopPropagation(); onApprove(photo.id, "chapter_only"); }}
                 className="p-1.5 rounded-md bg-blue-600 text-white"
-                title="Chapter only"
+                title="Members only"
               >
                 <Star size={14} />
               </button>

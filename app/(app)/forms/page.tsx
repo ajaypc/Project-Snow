@@ -87,7 +87,7 @@ const TEMPLATE_FORMS: Array<{ title: string; type: string; fields: FormField[] }
     type: "travel_form",
     fields: [
       { id: "1", label: "Trip destination", type: "text", required: true },
-      { id: "2", label: "Travel dates", type: "text", required: true, placeholder: "March 15-17, 2025" },
+      { id: "2", label: "Travel dates", type: "text", required: true, placeholder: "March 15 to 17" },
       { id: "3", label: "I authorize travel on behalf of the organization", type: "checkbox", required: true },
       { id: "4", label: "Emergency contact for this trip", type: "text", required: true },
       { id: "5", label: "Emergency contact phone", type: "text", required: true },
@@ -124,8 +124,6 @@ export default function FormsPage() {
     if (res.ok) {
       setForms((await res.json()) as FormTemplate[]);
     }
-    const sigRes = await fetch(`/api/forms/signers?org_id=${encodeURIComponent(oid)}`);
-    if (sigRes.ok) setSignerCounts(((await sigRes.json()) as { forms?: typeof signerCounts }).forms ?? {});
     const respRes = await fetch(`/api/forms/responses?org_id=${encodeURIComponent(oid)}`);
     if (respRes.ok) {
       const json = await respRes.json();
@@ -137,6 +135,13 @@ export default function FormsPage() {
   useEffect(() => {
     if (orgId) load(orgId);
   }, [orgId, load]);
+
+  useEffect(() => {
+    if (!orgId || !isOfficer) return;
+    fetch(`/api/forms/signers?org_id=${encodeURIComponent(orgId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { forms?: typeof signerCounts } | null) => { if (data) setSignerCounts(data.forms ?? {}); });
+  }, [orgId, isOfficer]);
 
   function addField() {
     setFields((prev) => [...prev, {
@@ -163,17 +168,17 @@ export default function FormsPage() {
   function copyMemberLink(form: FormTemplate) {
     const url = `${window.location.origin}/forms/${form.id}/fill`;
     navigator.clipboard.writeText(url);
-    toast.success("Member fill link copied");
+    toast.success("Link for members copied");
   }
 
   function copyPublicLink(form: FormTemplate) {
     if (!form.share_token) {
-      toast.error("Share link not ready — save the form again or refresh");
+      toast.error("The link isn't ready yet. Reload the page and try again.");
       return;
     }
     const url = `${window.location.origin}/f/${form.share_token}`;
     navigator.clipboard.writeText(url);
-    toast.success("Public form link copied (anyone can submit)");
+    toast.success("Public link copied. Anyone with it can fill in the form.");
   }
 
   async function duplicateForm(form: FormTemplate) {
@@ -192,7 +197,7 @@ export default function FormsPage() {
       }),
     });
     if (!res.ok) {
-      toast.error("Duplicate failed");
+      toast.error("Couldn't copy the form. Try again.");
       return;
     }
     toast.success("Form duplicated");
@@ -206,7 +211,7 @@ export default function FormsPage() {
     );
     if (!res.ok) {
       const body = await res.json().catch(() => null) as { error?: string } | null;
-      toast.error(body?.error ?? "Export failed");
+      toast.error(body?.error ?? "Couldn't export the answers. Try again.");
       return;
     }
     const blob = await res.blob();
@@ -230,7 +235,7 @@ export default function FormsPage() {
     const data = await res.json();
     setReminding(false);
     if (res.ok) toast.success(data.message ?? "Reminders sent");
-    else toast.error(data.error ?? "Reminder failed");
+    else toast.error(data.error ?? "Couldn't send reminders. Try again.");
   }
 
   function applyScannedDraft(draft: ScannedFormDraft) {
@@ -264,7 +269,7 @@ export default function FormsPage() {
       body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) { toast.error(data.error ?? "Failed to save form"); return; }
+    if (!res.ok) { toast.error(data.error ?? "Couldn't save the form. Try again."); return; }
     toast.success(editingFormId ? "Form updated" : "Form created");
     setCreateOpen(false);
     setEditingFormId(null);
@@ -287,7 +292,7 @@ export default function FormsPage() {
       }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) { toast.error(data.error ?? "Failed"); return; }
+    if (!res.ok) { toast.error(data.error ?? "Couldn't create the form. Try again."); return; }
     toast.success(`"${template.title}" created from template`);
     load(orgId);
   }
@@ -297,7 +302,7 @@ export default function FormsPage() {
     const res = await fetch(`/api/forms?id=${encodeURIComponent(id)}`, { method: "DELETE" });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      toast.error(data.error ?? "Delete failed");
+      toast.error(data.error ?? "Couldn't delete the form. Try again.");
       return;
     }
     setForms((prev) => prev.filter((f) => f.id !== id));
@@ -308,20 +313,20 @@ export default function FormsPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Forms & Signatures"
-        description="Build and manage waivers, consent forms, and required documents"
+        title="Forms"
+        description="Waivers, sign-ups and anything members need to fill in"
         action={
           <div className="flex gap-2 flex-wrap">
             {required.length > 0 && (
               <Button size="sm" variant="secondary" loading={reminding} icon={<Bell size={14} />} onClick={() => remindMissing()}>
-                Remind missing
+                Remind who&apos;s missing
               </Button>
             )}
             <Button size="sm" variant="secondary" icon={<ScanLine size={14} />} onClick={() => setTab("scan")}>
               Scan with AI
             </Button>
             <Button size="sm" icon={<Plus size={14} />} onClick={() => { setEditingFormId(null); setFields([]); setCreateOpen(true); }}>
-              Build form
+              New form
             </Button>
           </div>
         }
@@ -352,8 +357,8 @@ export default function FormsPage() {
           <EmptyState
             icon={<ClipboardList size={24} />}
             title="No forms yet"
-            description="Build custom forms or start from a template."
-            action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Build form</Button>}
+            description="Make your own or start from a template."
+            action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New form</Button>}
           />
         ) : (
           <div className="space-y-2">
@@ -427,7 +432,7 @@ export default function FormsPage() {
                         </button>
                         {form.is_required && (
                           <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-surface-1 flex items-center gap-2" onClick={() => { remindMissing(form.id); setMenuFormId(null); }}>
-                            <Bell size={14} /> Remind missing
+                            <Bell size={14} /> Remind who&apos;s missing
                           </button>
                         )}
                         <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-surface-1 flex items-center gap-2" onClick={() => { setPreviewForm(form); setMenuFormId(null); }}>
@@ -460,7 +465,7 @@ export default function FormsPage() {
 
       {tab === "templates" && (
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">Start from a pre-built template. You can customize after creating.</p>
+          <p className="text-sm text-muted-foreground">Start from a ready-made form and change what you need.</p>
           <div className="grid sm:grid-cols-2 gap-3">
             {TEMPLATE_FORMS.map((template) => (
               <Card key={template.title} padding="sm" className="hover:border-greek-300 transition-colors">
@@ -483,11 +488,11 @@ export default function FormsPage() {
         </div>
       )}
 
-      {/* Build form modal */}
+      {/* New form modal */}
       <Modal
         open={createOpen}
         onClose={() => { setCreateOpen(false); setEditingFormId(null); }}
-        title={editingFormId ? "Edit form" : "Build form"}
+        title={editingFormId ? "Edit form" : "New form"}
         size="xl"
         footer={
           <>

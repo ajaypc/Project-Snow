@@ -42,7 +42,7 @@ export default function EventRsvpButton({
     });
     setSaving(false);
     if (!res.ok) {
-      toast.error((await res.json().catch(() => ({}))).error ?? "RSVP failed");
+      toast.error((await res.json().catch(() => ({}))).error ?? "Your answer wasn't saved. Try again.");
       return;
     }
     const data = await res.json();
@@ -114,7 +114,7 @@ export default function EventRsvpButton({
           );
         })}
       </div>
-      {!status && <p className="m-0 mt-1.5 text-center text-xs text-muted">Let the chapter know if you are coming.</p>}
+      {!status && <p className="m-0 mt-1.5 text-center text-xs text-muted">Say if you&apos;re coming.</p>}
     </div>
   );
 }

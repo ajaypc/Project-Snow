@@ -20,7 +20,7 @@ const QUICK_PROMPTS = [
   { icon: <MessageSquare size={15} />, label: "Write a caption", prompt: "Write 3 Instagram caption options for our recent philanthropy event where we raised $2,000 for a local food bank with 80 members attending." },
   { icon: <FileText size={15} />, label: "Draft newsletter", prompt: "Write a monthly alumni newsletter for our chapter highlighting our recent events, philanthropy efforts, and member achievements." },
   { icon: <DollarSign size={15} />, label: "Budget draft", prompt: "Help me create a semester budget for a fraternity with 60 active members. Include categories for social events, philanthropy, operations, and recruitment." },
-  { icon: <User size={15} />, label: "PNM text", prompt: "Write 5 different text message templates to invite potential new members (PNMs) to our upcoming rush events. Keep them friendly, genuine, and not spammy." },
+  { icon: <User size={15} />, label: "Text a recruit", prompt: "Write 5 different text message templates to invite potential new members (PNMs) to our upcoming rush events. Keep them friendly, genuine, and not spammy." },
   { icon: <BookOpen size={15} />, label: "Officer transition", prompt: "Help me write an officer transition binder for the Social Chair role in a fraternity. Include key responsibilities, vendor contacts template, lessons learned, and advice for the incoming chair." },
   { icon: <Zap size={15} />, label: "Semester recap", prompt: "Summarize a typical semester for a fraternity chapter: events hosted, philanthropy raised, new members initiated, and goals for next semester. Format as a chapter report." },
   { icon: <Sparkles size={15} />, label: "Recruitment week plan", prompt: "Create a 5-day formal recruitment week schedule for a sorority including event types, themes, logistics, and what PNMs should expect each day." },
@@ -56,7 +56,7 @@ export default function AiAssistantPage() {
       const { response } = await res.json();
       setMessages((prev) => [...prev, { role: "assistant", content: response }]);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to get response";
+      const message = err instanceof Error ? err.message : "The assistant didn't answer. Try again.";
       toast.error(message);
       setMessages((prev) => [...prev, {
         role: "assistant",
@@ -75,12 +75,12 @@ export default function AiAssistantPage() {
     <div className="flex flex-col h-[calc(100vh-140px)] max-w-2xl mx-auto">
       <PageHeader
         title="AI Assistant"
-        description="Caption generator · Event planner · Newsletter writer · Budget drafter"
+        description="Drafts captions, event plans, newsletters and budgets for you to edit"
       />
 
       {/* Disclaimer */}
       <div className="bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded-xl p-3 mb-4 text-xs text-yellow-800 dark:text-yellow-300">
-        <strong>Important:</strong> AI suggestions are drafts only. Never use AI for final decisions on standards cases, risk approval, discipline, recruitment acceptance, or medical decisions. Always review and edit before sending.
+        <strong>Important:</strong> These are drafts. Read and edit them before you send anything. People, not AI, decide on standards cases, discipline, risk approval, bids and anything medical.
       </div>
 
       {/* Quick prompts */}

@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { fetchAllRows, inBatches, PLATFORM_WIDE } from "@/lib/supabase/paging";
 import { pacificToday } from "@/lib/payment-checkout";
 import { dispatchPushForNotification } from "@/lib/push-notifications";
+import { logError } from "@/lib/api/errors";
 
 function getServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -14,7 +15,7 @@ function getServiceClient() {
 
 export async function GET(request: Request) {
   if (!isAuthorizedCronRequest(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
   }
 
   const supabase = getServiceClient();
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
       .in("status", ["pending", "partial"])
       .select("id");
     if (error) {
-      console.error("[cron:overdue-dues]", error.message);
+      logError("cron:overdue-dues", error);
       failedBatches += 1;
     }
     for (const row of data ?? []) marked.add(String(row.id));

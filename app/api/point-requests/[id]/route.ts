@@ -11,7 +11,7 @@ export async function PATCH(
   const { id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, action, denialReason } = await request.json();
   if (!orgId || !action) {
@@ -28,7 +28,7 @@ export async function PATCH(
     .eq("org_id", orgId)
     .single();
 
-  if (!reqRow) return NextResponse.json({ error: "Request not found" }, { status: 404 });
+  if (!reqRow) return NextResponse.json({ error: "We couldn't find that request." }, { status: 404 });
   const alreadyReviewed = () => NextResponse.json({ error: "This request was already reviewed" }, { status: 400 });
   if (reqRow.status !== "pending") return alreadyReviewed();
 

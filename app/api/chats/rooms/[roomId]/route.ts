@@ -9,13 +9,13 @@ export async function GET(
   const { roomId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
   if (!(await ensureRoomMember(supabase, roomId, user.id))) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const [{ data: room }, { data: members }] = await Promise.all([
@@ -26,7 +26,7 @@ export async function GET(
       .eq("room_id", roomId),
   ]);
 
-  if (!room) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!room) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
 
   const userIds = (members ?? []).map((m) => m.user_id);
   const { data: profiles } = userIds.length

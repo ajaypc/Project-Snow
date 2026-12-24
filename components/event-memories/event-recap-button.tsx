@@ -49,7 +49,7 @@ export function EventRecapButton({
       await navigator.clipboard.writeText(text);
       toast.success(`${label} copied`);
     } catch {
-      toast.error("Copy failed");
+      toast.error("Couldn't copy. Try again.");
     }
   }
 

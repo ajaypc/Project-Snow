@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { fetchAllRows, PLATFORM_WIDE } from "@/lib/supabase/paging";
 import { requirePlatformAdmin } from "@/lib/platform-admin-auth";
+import { logError } from "@/lib/api/errors";
 
 export async function GET() {
   const supabase = await createClient();
@@ -37,7 +38,7 @@ export async function GET() {
   ]);
 
   if (paymentsRes.error) {
-    console.error("[platform-admin] usage failed", paymentsRes.error.message);
+    logError("platform-admin: usage failed", paymentsRes.error);
     return NextResponse.json({ error: "Could not load the totals" }, { status: 500 });
   }
 

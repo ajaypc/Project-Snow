@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { memberId, interests } = await request.json();
   if (!memberId || !Array.isArray(interests)) {
@@ -17,7 +17,7 @@ export async function PATCH(request: Request) {
     .eq("id", memberId)
     .single();
 
-  if (!profile) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+  if (!profile) return NextResponse.json({ error: "We couldn't find that profile." }, { status: 404 });
 
   const { data: membership } = await supabase
     .from("org_members")
@@ -26,7 +26,7 @@ export async function PATCH(request: Request) {
     .eq("org_id", profile.org_id)
     .single();
 
-  if (!membership) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!membership) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
 
   const isSelf = profile.user_id === user.id;
   const officer = ["owner", "president", "vice_president", "recruitment_chair", "secretary"].includes(
@@ -34,7 +34,7 @@ export async function PATCH(request: Request) {
   );
 
   if (!isSelf && !officer) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const normalized = [...new Set(

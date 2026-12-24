@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/api-org-role";
 import { getProductId } from "@/lib/org-product";
 import { getPointsEligibilityMin } from "@/lib/attendance-points";
 import { computeTravelReadiness } from "@/lib/sports-travel-readiness";
+import { logError } from "@/lib/api/errors";
 
 export async function GET(
   request: Request,
@@ -16,7 +17,7 @@ export async function GET(
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { data: m } = await supabase
     .from("org_members")
@@ -28,7 +29,7 @@ export async function GET(
 
   const orgType = String(((m?.organizations as unknown) as Record<string, unknown>)?.type ?? "");
   if (!m || getProductId(orgType) !== "sports") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const { data: trip, error } = await supabase
@@ -38,7 +39,7 @@ export async function GET(
     .eq("org_id", orgId)
     .single();
 
-  if (error || !trip) return NextResponse.json({ error: "Trip not found" }, { status: 404 });
+  if (error || !trip) return NextResponse.json({ error: "We couldn't find that trip." }, { status: 404 });
 
   const [costsRes, rosterRes, membersRes, waiversRes, pointsRes, pointsMin, tripChargeRes] = await Promise.all([
     supabase.from("sports_trip_costs").select("*").eq("trip_id", tripId),
@@ -52,7 +53,7 @@ export async function GET(
 
   // Missing points or waivers would mark players as not cleared to travel.
   if (waiversRes.error || pointsRes.error) {
-    console.error("[travel] eligibility read failed", (waiversRes.error ?? pointsRes.error)?.message);
+    logError("travel: eligibility read failed", waiversRes.error ?? pointsRes.error);
     return NextResponse.json({ error: "Could not check who is cleared to travel. Try again." }, { status: 500 });
   }
 
@@ -122,7 +123,7 @@ export async function PATCH(
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { data: m } = await supabase
     .from("org_members")
@@ -133,7 +134,7 @@ export async function PATCH(
 
   const orgType = String(((m?.organizations as unknown) as Record<string, unknown>)?.type ?? "");
   if (getProductId(orgType) !== "sports") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
   const denied = await requirePermission(supabase, orgId, "manage_travel");
   if (denied) return denied;

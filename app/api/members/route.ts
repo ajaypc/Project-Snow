@@ -12,6 +12,7 @@ import {
 } from "@/lib/member-filters";
 import { enrichMemberPhotos } from "@/lib/member-photo";
 import type { MemberProfile } from "@/types";
+import { logError } from "@/lib/api/errors";
 
 async function attachProfileAvatars(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -44,7 +45,7 @@ async function attachProfileAvatars(
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -67,10 +68,10 @@ export async function GET(request: Request) {
   ]);
 
   if (error) {
-    console.error("[members] roster read failed", error.message);
+    logError("members: roster read failed", error);
     return NextResponse.json({ error: "Could not load the roster. Try again." }, { status: 500 });
   }
-  if (privateError) console.error("[members] private details read failed", privateError.message);
+  if (privateError) logError("members: private details read failed", privateError);
 
   const visible = applyProfileVisibility(
     mergePrivateDetails((data ?? []) as unknown as MemberProfile[], privateRows as MemberPrivateDetails[] | null),
@@ -94,7 +95,7 @@ export async function GET(request: Request) {
       .select("id, member_id, amount, paid_amount, status, due_date")
       .eq("org_id", orgId));
     if (paymentsError) {
-      console.error("[members] dues read failed", paymentsError.message);
+      logError("members: dues read failed", paymentsError);
       return NextResponse.json({ error: "Could not load dues. Try again." }, { status: 500 });
     }
 
@@ -132,7 +133,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, fullName, email, phone, role, classYear, major, hometown } = body;
@@ -161,7 +162,7 @@ export async function POST(request: Request) {
   }).select(MEMBER_PUBLIC_COLUMNS).single();
 
   if (error || !data) {
-    console.error("[members] add failed", error?.message);
+    logError("members: add failed", error);
     return NextResponse.json({ error: "Could not add this member. Check that you manage the roster." }, { status: 500 });
   }
   const created = data as unknown as { id: string };
@@ -181,7 +182,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
@@ -195,7 +196,7 @@ export async function DELETE(request: Request) {
     .eq("org_id", orgId)
     .maybeSingle();
 
-  if (!member) return NextResponse.json({ error: "Member not found" }, { status: 404 });
+  if (!member) return NextResponse.json({ error: "We couldn't find that member." }, { status: 404 });
   if (!isPendingInvite(member)) {
     return NextResponse.json({ error: "Only pending invites can be removed this way" }, { status: 400 });
   }
@@ -207,7 +208,7 @@ export async function DELETE(request: Request) {
     .eq("org_id", orgId);
 
   if (error) {
-    console.error("[members] invite removal failed", error.message);
+    logError("members: invite removal failed", error);
     return NextResponse.json({ error: "Could not remove this invite. Try again." }, { status: 500 });
   }
   return NextResponse.json({ success: true });

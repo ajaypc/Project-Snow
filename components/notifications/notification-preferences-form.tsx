@@ -34,12 +34,12 @@ export function NotificationPreferencesForm({
     <div className="space-y-4">
       {showChannels && channels && onChannelChange && (
         <Card>
-          <CardHeader title="Notification channels" />
+          <CardHeader title="How we reach you" />
           <div className="space-y-3">
             {[
-              { key: "email" as const, label: "Email notifications", desc: "Receive updates via email" },
-              { key: "sms" as const, label: "SMS notifications", desc: "Text messages for urgent updates" },
-              { key: "push" as const, label: "Push notifications", desc: "Browser alerts (enable below)" },
+              { key: "email" as const, label: "Email", desc: "Receive updates via email" },
+              { key: "sms" as const, label: "Text message", desc: "Text messages for urgent updates" },
+              { key: "push" as const, label: "Phone and browser alerts", desc: "Browser alerts (enable below)" },
             ].map((pref) => (
               <div key={pref.key} className="flex items-start gap-3 py-2 border-b border-border last:border-0">
                 <div className="flex-1">
@@ -59,7 +59,7 @@ export function NotificationPreferencesForm({
       )}
 
       <Card>
-        <CardHeader title="Notification types" description="Choose which alerts you receive" />
+        <CardHeader title="What you hear about" description="Turn off anything you don't need" />
         <div className="space-y-2">
           {NOTIFICATION_TYPE_OPTIONS.map((pref) => (
             <div key={pref.key} className="flex items-center justify-between py-1.5 border-b border-border last:border-0">

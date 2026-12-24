@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     .eq("share_token", token)
     .single();
 
-  if (!form) return NextResponse.json({ error: "Form not found" }, { status: 404 });
+  if (!form) return NextResponse.json({ error: "We couldn't find that form." }, { status: 404 });
 
   const enriched = {
     ...responses,

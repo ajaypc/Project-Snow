@@ -6,6 +6,7 @@ import { openFile } from "@/lib/api/open-file";
 import { jsonError, orgRoute, uuid } from "@/lib/api/org-route";
 import { canViewDocument } from "@/lib/document-access";
 import { createPrivateFileLink } from "@/lib/supabase/private-files";
+import { logError } from "@/lib/api/errors";
 
 /** Opens an earlier version of a document, for anyone who may open the document. */
 export const GET = orgRoute(
@@ -35,7 +36,7 @@ export async function POST(
 ) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id: documentId } = await params;
   const { orgId, storagePath, fileSizeBytes, mimeType } = await request.json();
@@ -54,7 +55,7 @@ export async function POST(
     .maybeSingle();
 
   if (docErr || !doc) {
-    return NextResponse.json({ error: "Document not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that document." }, { status: 404 });
   }
 
   const currentVersion = Number((doc as { version?: number }).version ?? 1);
@@ -69,7 +70,7 @@ export async function POST(
   });
   // Without this row the file being replaced could never be found again.
   if (historyError) {
-    console.error("[documents] version history not saved", historyError.message);
+    logError("documents: version history not saved", historyError);
     return NextResponse.json({ error: "Couldn't keep the earlier version, so nothing was changed. Try again." }, { status: 500 });
   }
 

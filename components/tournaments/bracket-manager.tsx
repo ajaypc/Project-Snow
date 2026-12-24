@@ -58,7 +58,7 @@ export function TournamentBracketManager({ orgId }: { orgId: string }) {
   async function createBracket() {
     const teams = teamsText.split("\n").map((t) => t.trim()).filter(Boolean);
     if (!title || teams.length < 2) {
-      toast.error("Need a title and at least 2 teams");
+      toast.error("Enter a name and at least 2 teams");
       return;
     }
     const res = await fetch("/api/tournaments/brackets", {
@@ -72,7 +72,7 @@ export function TournamentBracketManager({ orgId }: { orgId: string }) {
       setTitle("");
       setTeamsText("");
       load();
-    } else void toastResponseError(res, "Failed to create bracket");
+    } else void toastResponseError(res, "Couldn't create the bracket. Try again.");
   }
 
   async function reportScore(bracketId: string, roundIdx: number, matchId: string, winner: string, score1: number, score2: number) {
@@ -109,7 +109,7 @@ export function TournamentBracketManager({ orgId }: { orgId: string }) {
           action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Create bracket</Button>}
         />
         {brackets.length === 0 ? (
-          <EmptyState icon={<Trophy size={20} />} title="No brackets yet" description="Create a single-, double-, or round-robin bracket for your tournament." />
+          <EmptyState icon={<Trophy size={20} />} title="No brackets yet" description="Create one for your tournament." />
         ) : (
           <div className="space-y-2">
             {brackets.map((b) => (

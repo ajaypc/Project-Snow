@@ -11,7 +11,7 @@ import { YearbookPageExtras } from "@/components/yearbook/yearbook-page-extras";
 import { attachPhotoDisplayUrls } from "@/lib/photo-access";
 import type { YearbookExportData } from "@/lib/yearbook-export";
 
-export const metadata = { title: "Digital Yearbook" };
+export const metadata = { title: "Yearbook" };
 export const dynamic = "force-dynamic";
 
 export default async function YearbookPage() {
@@ -78,8 +78,8 @@ export default async function YearbookPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Digital Yearbook"
-        description={`${orgName} semester scrapbook — events, memories, and approved photos`}
+        title="Yearbook"
+        description={`${orgName}: this semester's events and photos`}
         action={
           <div className="flex items-center gap-2">
             <YearbookExportButton data={exportData} orgId={orgId} />
@@ -98,7 +98,7 @@ export default async function YearbookPage() {
           <BookOpen size={20} className="text-greek-600" />
           <div>
             <p className="font-semibold text-sm">{events.length} events · {photos.length} approved photos</p>
-            <p className="text-xs text-muted-foreground">Auto-compiled from your chapter activity this semester · Export as HTML for print/PDF</p>
+            <p className="text-xs text-muted-foreground">Made from this semester&apos;s events and approved photos</p>
           </div>
         </div>
       </Card>
@@ -107,7 +107,7 @@ export default async function YearbookPage() {
         <EmptyState
           icon={<Heart size={24} />}
           title="Your yearbook is empty"
-          description="Host events and upload photos to Social — approved images appear here automatically."
+          description="Events you hold and photos you approve show up here."
         />
       ) : (
         <>

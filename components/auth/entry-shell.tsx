@@ -62,7 +62,7 @@ export function EntryShell({ headline, lead, title, subtitle, footer, children }
           </div>
         </div>
 
-        <p className="m-0 text-xs text-tertiary">Roster, dues, events and messages for your chapter, in one place.</p>
+        <p className="m-0 text-xs text-tertiary">Roster, dues, events and messages for your chapter, team or club.</p>
       </aside>
 
       <main className="flex flex-col px-5 py-8 sm:px-8 lg:justify-center lg:py-12">

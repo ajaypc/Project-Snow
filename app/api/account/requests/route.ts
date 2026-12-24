@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { logError } from "@/lib/api/errors";
 
 /**
  * Leaving cleanly (migration 216). A member asks for account deletion or a
@@ -16,7 +17,7 @@ export async function GET() {
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
   if (error) {
-    console.error("[account requests] read failed", error.message);
+    logError("account requests: read failed", error);
     return NextResponse.json({ error: "Could not load your requests." }, { status: 500 });
   }
   return NextResponse.json({ requests: data });
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
     p_details: body.details ?? null,
   });
   if (error) {
-    console.error("[account requests] create failed", error.message);
+    logError("account requests: create failed", error);
     return NextResponse.json({ error: "Could not send your request. Try again." }, { status: 500 });
   }
   const sent = Number(data ?? 0);
@@ -57,7 +58,7 @@ export async function DELETE(request: Request) {
   if (!id) return NextResponse.json({ error: "Choose a request." }, { status: 400 });
   const { data, error } = await supabase.rpc("withdraw_account_request", { p_request_id: id });
   if (error) {
-    console.error("[account requests] withdraw failed", error.message);
+    logError("account requests: withdraw failed", error);
     return NextResponse.json({ error: "Could not take back the request. Try again." }, { status: 500 });
   }
   if (data !== true) {

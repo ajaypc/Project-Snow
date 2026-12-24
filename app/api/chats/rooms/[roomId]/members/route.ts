@@ -9,7 +9,7 @@ export async function PATCH(
   const { roomId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { userId, timeoutUntil, addMemberIds } = await request.json();
   // The room decides the chapter; an orgId sent alongside is not trusted.
@@ -50,5 +50,5 @@ export async function PATCH(
     return NextResponse.json({ added: addMemberIds.length });
   }
 
-  return NextResponse.json({ error: "No valid update" }, { status: 400 });
+  return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
 }

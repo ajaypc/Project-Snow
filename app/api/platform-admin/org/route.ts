@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !isPlatformAdminUser(user)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const orgId = new URL(request.url).searchParams.get("org_id");
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
   ]);
 
   if (orgRes.error || !orgRes.data) {
-    return NextResponse.json({ error: "Organization not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that chapter, team or club." }, { status: 404 });
   }
 
   const members = membersRes.data ?? [];
@@ -61,7 +61,7 @@ export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !isPlatformAdminUser(user)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const body = await request.json();
@@ -70,7 +70,7 @@ export async function PATCH(request: Request) {
 
   const service = await createServiceClient();
   const { data: org } = await service.from("organizations").select("settings").eq("id", orgId).single();
-  if (!org) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!org) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
 
   const prev = (org.settings ?? {}) as Record<string, unknown>;
   const updates: Record<string, unknown> = { ...prev };

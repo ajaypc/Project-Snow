@@ -5,7 +5,7 @@ import { loadHealthScoreForOrg } from "@/lib/health-data";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id") ?? searchParams.get("orgId");
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
 
   const result = await loadHealthScoreForOrg(supabase, orgId, user.id);
   if ("error" in result) {
-    return NextResponse.json({ error: result.error }, { status: result.error === "Org not found" ? 404 : 500 });
+    return NextResponse.json({ error: result.error }, { status: result.error === "We couldn't find that chapter, team or club." ? 404 : 500 });
   }
 
   return NextResponse.json(result);

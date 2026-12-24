@@ -181,7 +181,7 @@ export function Sidebar({ org, orgs, profile, orgType, featureFlags, onClose, mo
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error ?? "Could not switch organization");
+        toast.error(data.error ?? "Couldn't switch. Try again.");
         return;
       }
       setOrgOpen(false);
@@ -415,8 +415,8 @@ export function Sidebar({ org, orgs, profile, orgType, featureFlags, onClose, mo
             onClick={() => setEditorOpen(true)}
             className="ds-btn ds-btn-ghost ds-btn-icon"
             style={{ color: "var(--shell-muted)" }}
-            aria-label="Customize sidebar"
-            title="Customize sidebar"
+            aria-label="Customize menu"
+            title="Customize menu"
           >
             <PanelLeft size={16} />
           </button>

@@ -57,9 +57,9 @@ export function RushMatchPanel({ orgId, pnm, refreshKey }: RushMatchPanelProps) 
       body: JSON.stringify({ orgId }),
     });
     if (res.ok) {
-      toast.success("All PNM matches updated");
+      toast.success("Matches updated");
       if (pnm) await load(true);
-    } else toast.error("Bulk recompute failed");
+    } else toast.error("Couldn't update the matches. Try again.");
     setLoading(false);
   }
 
@@ -70,7 +70,7 @@ export function RushMatchPanel({ orgId, pnm, refreshKey }: RushMatchPanelProps) 
   if (!pnm) {
     return (
       <Card>
-        <EmptyState icon={<Users size={20} />} title="Select a PNM" description="Choose a recruit to see brother compatibility scores." />
+        <EmptyState icon={<Users size={20} />} title="Choose a recruit" description="You'll see which members they'd get on with." />
       </Card>
     );
   }
@@ -78,16 +78,16 @@ export function RushMatchPanel({ orgId, pnm, refreshKey }: RushMatchPanelProps) 
   return (
     <Card>
       <CardHeader
-        title="Brother matches"
+        title="Best matches"
         description="Ranked by shared interests, major, hometown, and connections"
         icon={<Users size={16} />}
         action={
           <div className="flex gap-2">
             <Button size="sm" variant="secondary" loading={loading} onClick={() => recomputeAll()}>
-              All PNMs
+              Update everyone
             </Button>
             <Button size="sm" variant="secondary" icon={<RefreshCw size={14} />} loading={loading} onClick={() => load(true)}>
-              Recompute
+              Update
             </Button>
           </div>
         }
@@ -102,7 +102,7 @@ export function RushMatchPanel({ orgId, pnm, refreshKey }: RushMatchPanelProps) 
       ) : matches.length === 0 ? (
         <EmptyState
           title="No matches yet"
-          description="Enrich this PNM's interests from their bio, or add interests manually, then recompute."
+          description="Add this recruit's interests, then choose Update."
         />
       ) : (
         <div className="space-y-3">

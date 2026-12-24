@@ -5,7 +5,7 @@ import { requireAnyPermission } from "@/lib/api-org-role";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
@@ -45,7 +45,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, action } = body;
@@ -89,12 +89,12 @@ export async function POST(request: Request) {
       .eq("id", equipmentId)
       .single();
 
-    if (!equip) return NextResponse.json({ error: "Equipment not found" }, { status: 404 });
+    if (!equip) return NextResponse.json({ error: "We couldn't find that item." }, { status: 404 });
 
     const available = Number(equip.quantity_available);
     const toIssue = memberIds.slice(0, available);
     if (toIssue.length === 0) {
-      return NextResponse.json({ error: "No units available" }, { status: 400 });
+      return NextResponse.json({ error: "None left to give out." }, { status: 400 });
     }
 
     const issued: unknown[] = [];
@@ -122,7 +122,7 @@ export async function POST(request: Request) {
       .eq("id", assignmentId)
       .single();
 
-    if (!a) return NextResponse.json({ error: "Assignment not found" }, { status: 404 });
+    if (!a) return NextResponse.json({ error: "We couldn't find who has that item." }, { status: 404 });
 
     const { error } = await supabase
       .from("sports_equipment_assignments")
@@ -200,7 +200,7 @@ async function issueOne(
     .single();
 
   if (!equip || Number(equip.quantity_available) < 1) {
-    return { error: "No units available", status: 400 };
+    return { error: "None left to give out.", status: 400 };
   }
 
   const { data: existing } = await supabase
@@ -212,7 +212,7 @@ async function issueOne(
     .maybeSingle();
 
   if (existing) {
-    return { error: "Member already has this item", status: 409 };
+    return { error: "They already have this item.", status: 409 };
   }
 
   const { data: assignment, error } = await supabase

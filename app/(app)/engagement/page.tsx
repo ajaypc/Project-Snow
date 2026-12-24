@@ -95,7 +95,7 @@ export default function EngagementPage() {
   if (!loading && orgType && !isGreekOrg(orgType)) {
     return (
       <div className="ds-page-stack">
-        <PageHeader title="Engagement" description="Greek chapter feature" />
+        <PageHeader title="Engagement" description="For fraternities and sororities" />
         <p className="text-sm text-muted-foreground">Engagement tracking is available for fraternity and sorority organizations.</p>
       </div>
     );
@@ -105,7 +105,7 @@ export default function EngagementPage() {
     <div className="ds-page-stack">
       <PageHeader
         title={`${orgLabel} Engagement`}
-        description="Track bonding event participation and semester goals"
+        description="Who comes to bonding events, and your goal for the semester"
       />
       {loading ? (
         <div className="h-48 rounded-xl bg-surface-2 animate-pulse" />

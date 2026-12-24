@@ -97,7 +97,7 @@ export default function CoachesPage() {
       body: JSON.stringify({ orgId, noteType: "lineup", content: JSON.stringify(lineup), title: "Starting lineup" }),
     });
     setSaving(false);
-    if (!res.ok) void toastResponseError(res, "Failed to save lineup");
+    if (!res.ok) void toastResponseError(res, "Couldn't save the lineup. Try again.");
     else toast.success("Lineup saved");
   }
 
@@ -111,7 +111,7 @@ export default function CoachesPage() {
     });
     setSaving(false);
     if (!res.ok) {
-      void toastResponseError(res, "Failed to save");
+      void toastResponseError(res, "Couldn't save that. Try again.");
       return;
     }
     toast.success("Saved");
@@ -126,7 +126,7 @@ export default function CoachesPage() {
       body: JSON.stringify({ orgId, noteType: "availability", memberId, status }),
     });
     if (!res.ok) {
-      void toastResponseError(res, "Failed to update availability");
+      void toastResponseError(res, "Couldn't save who's available. Try again.");
       return;
     }
     setAvailability((prev) => ({ ...prev, [memberId]: status }));
@@ -140,8 +140,8 @@ export default function CoachesPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Coaching & Captain Tools"
-        description="Lineup planning, depth charts, and player development"
+        title="Coaching"
+        description="Lineups, availability and notes"
         action={canEdit &&
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" icon={<BarChart2 size={14} />} onClick={() => setPracticeOpen(true)}>Practice plan</Button>
@@ -152,13 +152,13 @@ export default function CoachesPage() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard title="Active players" value={players.length} icon={<Users size={18} />} />
-        <StatCard title="Avg attendance" value={`${avgAttendance}%`} deltaType={avgAttendance >= 80 ? "up" : "down"} icon={<BarChart2 size={18} />} />
+        <StatCard title="Average attendance" value={`${avgAttendance}%`} deltaType={avgAttendance >= 80 ? "up" : "down"} icon={<BarChart2 size={18} />} />
         <StatCard title="Injured" value={injured.length} deltaType={injured.length > 0 ? "down" : "neutral"} icon={<Trophy size={18} />} />
         <StatCard title="Positions" value={positions.length} icon={<Target size={18} />} />
       </div>
 
       <Card>
-        <CardHeader title="Player availability" description="Game-week status for travel and lineup planning" />
+        <CardHeader title="Player availability" description="Who can play this week" />
         {players.length === 0 ? (
           <p className="text-sm text-muted-foreground">No active players on roster.</p>
         ) : (
@@ -193,7 +193,7 @@ export default function CoachesPage() {
 
       {/* Team goals */}
       <Card>
-        <CardHeader title="Team goals" description="Season objectives" />
+        <CardHeader title="Team goals" description="What the team is working toward" />
         {canEdit && <div className="flex gap-2 mb-3">
           <input
             className="flex-1 h-9 rounded-lg border border-border px-3 text-sm"
@@ -215,7 +215,7 @@ export default function CoachesPage() {
 
       {positions.length > 0 && (
         <Card>
-          <CardHeader title="Game lineup planner" description="Pick starters by position — saved for captains and coaches" />
+          <CardHeader title="Game lineup planner" description="Choose a starter for each position. Captains and coaches can see it." />
           <div className="grid sm:grid-cols-2 gap-3">
             {positions.map((pos) => (
               <Select
@@ -270,7 +270,7 @@ export default function CoachesPage() {
           <EmptyState
             icon={<Users size={24} />}
             title="No player positions set"
-            description="Add position info to player profiles to see the depth chart."
+            description="Add a position to each player on the roster to see them here."
           />
         </Card>
       )}

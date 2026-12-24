@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, photoIds, caption, albumTitle } = await request.json();
   if (!orgId || !Array.isArray(photoIds) || photoIds.length === 0) {

@@ -25,14 +25,14 @@ export function ProductRouteGuard({
     if (!orgType || !pathname) return;
     if (isRouteAllowed(orgType, pathname, { hasGreekMembership })) return;
 
-    toast.error("This page is not available for your organization type");
+    toast.error("That page isn't part of your kind of group");
     router.replace(productHomePath(product));
   }, [orgType, pathname, product, router, hasGreekMembership]);
 
   if (!isRouteAllowed(orgType, pathname, { hasGreekMembership })) {
     return (
       <div className="flex items-center justify-center min-h-[40vh] text-sm text-muted-foreground">
-        Redirecting to your workspace…
+        Taking you home…
       </div>
     );
   }

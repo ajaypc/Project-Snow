@@ -106,8 +106,8 @@ export function SentMessagesPanel({ orgId, userId, refreshKey = 0 }: SentMessage
     return (
       <EmptyState
         icon={<MessageSquare size={20} />}
-        title="No chapter texts or emails yet"
-        description="Texts and emails you send to the chapter show here, with who got them."
+        title="No texts or emails yet"
+        description="Texts and emails you send show here, with who got them."
       />
     );
   }

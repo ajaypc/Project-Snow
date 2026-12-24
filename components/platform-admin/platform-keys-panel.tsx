@@ -77,7 +77,7 @@ export function PlatformKeysPanel() {
     const json = await res.json();
     setSaving(false);
     if (!res.ok) {
-      toast.error(json.error ?? "Save failed");
+      toast.error(json.error ?? "Couldn't save that. Try again.");
       return;
     }
     toast.success(`Saved ${json.updated?.length ?? 0} key(s)`);

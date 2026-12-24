@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const reimbursementId = searchParams.get("reimbursement_id");
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     .maybeSingle();
 
   if (!membership) {
-    return NextResponse.json({ error: "Not a member of this organization" }, { status: 403 });
+    return NextResponse.json({ error: "You aren't a member here." }, { status: 403 });
   }
 
   const { data: reimb, error: reimbErr } = await supabase
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     if (denied) return denied;
   }
   if (reimbErr || !reimb) {
-    return NextResponse.json({ error: "Reimbursement not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that reimbursement." }, { status: 404 });
   }
 
   if (!reimb.receipt_url) {

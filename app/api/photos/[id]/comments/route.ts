@@ -8,10 +8,10 @@ export async function GET(
   const { id: photoId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { data: photo } = await supabase.from("photos").select("org_id").eq("id", photoId).single();
-  if (!photo) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!photo) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
 
   const { data, error } = await supabase
     .from("photo_comments")
@@ -30,13 +30,13 @@ export async function POST(
   const { id: photoId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { body } = await request.json();
   if (!body?.trim()) return NextResponse.json({ error: "body required" }, { status: 400 });
 
   const { data: photo } = await supabase.from("photos").select("org_id").eq("id", photoId).single();
-  if (!photo) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!photo) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
 
   const [{ data: member }, { data: profile }] = await Promise.all([
     supabase
@@ -49,7 +49,7 @@ export async function POST(
     supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
   ]);
 
-  if (!member) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!member) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
 
   const { data, error } = await supabase
     .from("photo_comments")

@@ -45,10 +45,10 @@ export function EventPhotoPromptsButton({
     setLoading(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Failed to send prompts");
+      toast.error(data.error ?? "Couldn't send the prompts. Try again.");
       return;
     }
-    toast.success(notify ? "Prompts sent — members notified" : "Photo prompts published");
+    toast.success(notify ? "Photo prompts posted. Members got an alert." : "Photo prompts posted");
     setOpen(false);
   }
 
@@ -62,7 +62,7 @@ export function EventPhotoPromptsButton({
         open={open}
         onClose={() => setOpen(false)}
         title={`Photo prompts: ${eventTitle}`}
-        description="Nationals-safe prompts — no drinking or hazing-related requests"
+        description="Photo ideas that are safe to post. Nothing with drinking or hazing."
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
@@ -89,7 +89,7 @@ export function EventPhotoPromptsButton({
           ))}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-            Notify active members in-app
+            Send members an alert
           </label>
         </div>
       </Modal>

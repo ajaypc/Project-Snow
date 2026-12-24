@@ -6,7 +6,7 @@ import { notify } from "@/lib/notifications";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const formData = await request.formData();
   const orgId = String(formData.get("org_id") ?? "");

@@ -118,35 +118,35 @@ export function NmeModuleEditor({
     });
     if (!res.ok) {
       const data = await res.json();
-      toast.error(data.error ?? "Save failed");
+      toast.error(data.error ?? "Couldn't save the lesson. Try again.");
       return;
     }
-    toast.success(editing ? "Module updated" : "Module created");
+    toast.success(editing ? "Lesson saved" : "Lesson added");
     setOpen(false);
     onSaved();
   }
 
   async function remove(id: string) {
-    if (!confirm("Delete this module? Member progress will be lost.")) return;
+    if (!confirm("Delete this lesson? Everyone's progress on it is deleted too.")) return;
     const res = await fetch(`/api/nme/modules?id=${encodeURIComponent(id)}&org_id=${encodeURIComponent(orgId)}`, {
       method: "DELETE",
     });
     if (!res.ok) {
-      toast.error("Delete failed");
+      toast.error("Couldn't delete the lesson. Try again.");
       return;
     }
-    toast.success("Module deleted");
+    toast.success("Lesson deleted");
     onSaved();
   }
 
   return (
     <Card>
       <CardHeader
-        title="Curriculum editor"
-        action={<Button size="sm" icon={<Plus size={14} />} onClick={openCreate}>Add module</Button>}
+        title="Edit lessons"
+        action={<Button size="sm" icon={<Plus size={14} />} onClick={openCreate}>Add lesson</Button>}
       />
       {modules.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No modules yet. Seed defaults or add your own.</p>
+        <p className="text-sm text-muted-foreground">No lessons yet. Start with ours or add your own.</p>
       ) : (
         <div className="space-y-2">
           {modules.map((mod) => (
@@ -160,7 +160,7 @@ export function NmeModuleEditor({
                 </p>
               </div>
               <Button size="sm" variant="secondary" onClick={() => openEdit(mod)}>Edit</Button>
-              <button aria-label="Delete module" type="button" onClick={() => remove(mod.id)} className="text-muted-foreground hover:text-red-500 p-1">
+              <button aria-label="Delete lesson" type="button" onClick={() => remove(mod.id)} className="text-muted-foreground hover:text-red-500 p-1">
                 <Trash2 size={14} />
               </button>
             </div>
@@ -171,7 +171,7 @@ export function NmeModuleEditor({
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={editing ? "Edit module" : "New module"}
+        title={editing ? "Edit lesson" : "New lesson"}
         size="lg"
         footer={
           <>
@@ -184,7 +184,7 @@ export function NmeModuleEditor({
           <Input label="Title *" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <Input label="Order" type="number" min={1} value={String(form.orderIndex + 1)} onChange={(e) => setForm({ ...form, orderIndex: Math.max(0, (parseInt(e.target.value, 10) || 1) - 1) })} />
           <Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} />
-          <Textarea label="Content (markdown)" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} rows={6} />
+          <Textarea label="Lesson text" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} rows={6} />
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={form.isRequired} onChange={(e) => setForm({ ...form, isRequired: e.target.checked })} />
             Required for all new members

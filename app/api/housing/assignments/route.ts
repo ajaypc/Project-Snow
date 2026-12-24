@@ -6,6 +6,8 @@ import { todayInZone } from "@/lib/datetime";
 import { staysOverlap, validateMoveDates } from "@/lib/housing-charges";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+const ROOM_GONE = "We couldn't find that room.";
+
 const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const SELECT = "*, member_profiles(full_name, user_id)";
 
@@ -21,7 +23,7 @@ async function stayConflict(
     .select("id, org_id, capacity, room_number")
     .eq("id", stay.roomId)
     .maybeSingle();
-  if (!room || String(room.org_id) !== orgId) return "Room not found";
+  if (!room || String(room.org_id) !== orgId) return ROOM_GONE;
 
   const { data: rows } = await supabase
     .from("housing_assignments")
@@ -62,7 +64,7 @@ export const POST = orgRoute(
     if (invalid) return jsonError(invalid, 400);
 
     const conflict = await stayConflict(supabase, orgId, { roomId: body.roomId, memberId: body.memberId, moveIn, moveOut });
-    if (conflict) return jsonError(conflict, conflict === "Room not found" ? 404 : 409);
+    if (conflict) return jsonError(conflict, conflict === ROOM_GONE ? 404 : 409);
 
     const { data, error } = await supabase
       .from("housing_assignments")
@@ -103,7 +105,7 @@ export const PATCH = orgRoute(
       .eq("id", body.id)
       .eq("housing_rooms.org_id", orgId)
       .maybeSingle();
-    if (!current) return jsonError("Assignment not found", 404);
+    if (!current) return jsonError("We couldn't find that room assignment.", 404);
 
     const updates: Record<string, unknown> = {};
     if (body.rentDueDay !== undefined) updates.rent_due_day = body.rentDueDay === "" ? null : body.rentDueDay;
@@ -146,7 +148,7 @@ export const DELETE = orgRoute(
       .eq("id", query.id)
       .eq("housing_rooms.org_id", orgId)
       .maybeSingle();
-    if (!current) return jsonError("Assignment not found", 404);
+    if (!current) return jsonError("We couldn't find that room assignment.", 404);
     const moveOut = query.move_out ?? todayInZone(await loadOrgTimeZone(supabase, orgId));
     const invalid = validateMoveDates(current.move_in, moveOut);
     if (invalid) return jsonError(invalid, 400);

@@ -51,21 +51,21 @@ export default function StandingsPage() {
       setAddOpen(false);
       setForm({ opponent: "", scoreUs: "", scoreThem: "", playedAt: "" });
       load(orgId);
-    } else void toastResponseError(res, "Failed to record game");
+    } else void toastResponseError(res, "Couldn't save the game. Try again.");
   }
 
   async function deleteGame(id: string) {
     if (!orgId || !confirm("Remove this game result?")) return;
     const res = await fetch(`/api/sports/standings?id=${id}`, { method: "DELETE" });
-    if (!res.ok) return void toastResponseError(res, "Failed to remove game");
+    if (!res.ok) return void toastResponseError(res, "Couldn't remove the game. Try again.");
     load(orgId);
   }
 
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="League Standings"
-        description="Track wins, losses, and game results"
+        title="League standings"
+        description="Wins, losses and game results"
         action={canEdit &&
           <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>
             Log game

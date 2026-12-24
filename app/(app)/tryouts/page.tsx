@@ -70,7 +70,7 @@ export default function TryoutsPage() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to add candidate");
+      toast.error((err as { error?: string }).error ?? "Couldn't add this person. Try again.");
       return;
     }
     toast.success("Candidate added");
@@ -94,7 +94,7 @@ export default function TryoutsPage() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to save");
+      toast.error((err as { error?: string }).error ?? "Couldn't save the evaluation. Try again.");
       return;
     }
     toast.success("Evaluation saved");
@@ -110,11 +110,11 @@ export default function TryoutsPage() {
       body: JSON.stringify({ id, orgId, status }),
     });
     if (!res.ok) {
-      void toastResponseError(res, "Failed to update status");
+      void toastResponseError(res, "Couldn't save that. Try again.");
       return;
     }
     setTryouts((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)));
-    toast.success(`Candidate ${status}`);
+    toast.success("Saved");
   }
 
   const byStatus = {
@@ -129,7 +129,7 @@ export default function TryoutsPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Tryout Management"
+        title="Tryouts"
         description={`${tryouts.length} candidates · ${byStatus.accepted.length} accepted`}
         action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add candidate</Button>}
       />
@@ -144,7 +144,7 @@ export default function TryoutsPage() {
       <Tabs
         tabs={[
           { id: "candidates", label: "All candidates", count: tryouts.length },
-          { id: "pipeline", label: "Pipeline" },
+          { id: "pipeline", label: "By stage" },
           { id: "evaluations", label: "Evaluations" },
         ]}
         active={tab}

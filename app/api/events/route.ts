@@ -6,11 +6,12 @@ import { applyEventBlueprint } from "@/lib/event-hub";
 import { loadOrgTimeZone } from "@/lib/org-time-zone";
 import { riskTier } from "@/lib/risk-model";
 import { MAX_WEEKLY_REPEATS, weeklyOccurrences } from "@/lib/event-time";
+import { logError } from "@/lib/api/errors";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
@@ -127,7 +128,7 @@ export async function POST(request: Request) {
       : await supabase.from("events")
         .insert(times.map((t) => ({ ...row, starts_at: t.starts_at, ends_at: t.ends_at, series_id: data.id })))
         .select();
-    if (copyError) console.error("[events] weekly repeats not created", copyError.code, copyError.message);
+    if (copyError) logError("events: weekly repeats not created", copyError);
     for (const copy of copies ?? []) {
       if (copy.status !== "draft" || copy.awaiting_risk_approval) {
         await applyEventBlueprint(supabase, copy, { actorId: user.id, timeZone });

@@ -139,7 +139,7 @@ export function ChatsPageClient({ orgId, userId }: ChatsPageClientProps) {
         <EmptyState
           title={query ? "No chats match that search" : "No conversations yet"}
           description={query ? undefined : canManage
-            ? "Start a group chat for the chapter or message a member."
+            ? "Start a group chat or message a member."
             : "Message a member, or wait for an officer to add you to a group."}
           action={query ? undefined : (
             <Button size="sm" variant="secondary" onClick={() => setDmOpen(true)}>Message someone</Button>
