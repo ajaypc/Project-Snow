@@ -50,11 +50,12 @@ export function timeAgo(date: string | Date) {
   return formatDistanceToNow(new Date(date), { addSuffix: true });
 }
 
+/** "$250" for whole dollars and "$42.50" for the rest, never "$42.5". */
 export function formatCurrency(amount: number) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    minimumFractionDigits: 0,
+    minimumFractionDigits: Math.round(amount * 100) % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(amount);
 }
