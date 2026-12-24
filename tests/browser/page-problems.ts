@@ -25,15 +25,21 @@ export async function skipPrefetch(page: Page): Promise<void> {
   await page.route(/[?&]_rsc=/, (route) => (route.request().headers()["next-router-prefetch"] ? route.abort() : route.continue()));
 }
 
+/** The server sends the page first and React takes over a moment later. Until then nothing loads and no button is decided. */
+const isLive = (page: Page) => page.evaluate(() => {
+  const heading = document.querySelector("h1");
+  return Boolean(heading && Object.keys(heading).some((key) => key.startsWith("__react")));
+}).catch(() => false);
+
 /**
- * Waits until the page has its data: nothing being loaded for half a second and
- * no grey placeholders. Not "networkidle", which chat pages never reach.
+ * Waits until the page is live and has its data: nothing being loaded for half
+ * a second and no grey placeholders. Not "networkidle", which chat pages never reach.
  */
 async function settled(page: Page, busy: Set<unknown>): Promise<boolean> {
   const end = Date.now() + LONGEST_WAIT;
   let quietSince = Date.now();
   while (Date.now() < end) {
-    if (busy.size > 0 || (await page.locator(".animate-pulse:visible").count()) > 0) quietSince = Date.now();
+    if (busy.size > 0 || !(await isLive(page)) || (await page.locator(".animate-pulse:visible").count()) > 0) quietSince = Date.now();
     if (Date.now() - quietSince > 500) return true;
     await page.waitForTimeout(100);
   }

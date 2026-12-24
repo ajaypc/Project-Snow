@@ -192,7 +192,7 @@ export default function ClubElectionsPage() {
         <EmptyState
           icon={<Vote size={24} />}
           title="No elections"
-          description="Create an election when it's time to elect officers."
+          description={can("manage_org_settings") ? "Create one when it's time to choose officers." : "When there is an election, you vote here."}
           action={canManage ? <Button size="sm" onClick={() => setCreateOpen(true)}>New election</Button> : undefined}
         />
       ) : (

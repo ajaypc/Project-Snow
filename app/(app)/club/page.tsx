@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireOrgProduct } from "@/lib/org-access";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/paging";
+import { loadCan } from "@/lib/api-org-role";
 import { isDashboardOfficer } from "@/lib/dashboard-roles";
 import { getUniversityById } from "@/lib/university-colors";
 import {
@@ -106,14 +107,19 @@ export default async function ClubDashboardPage() {
     );
   }
 
-  const [membersRes, paymentsRes, eventsRes, appsRes, hoursRes, tasksRes] = await Promise.all([
+  const can = await loadCan(supabase, orgId);
+  // The database hides these from everyone else, and hidden must not read as "none".
+  const seesApplicants = can("edit_roster") || can("manage_org_settings");
+  const [membersRes, paymentsRes, eventsRes, appsRes, hoursRes, tasksRes, seesDuesRes] = await Promise.all([
     supabase.from("member_profiles").select("id, membership_status, payment_status").eq("org_id", orgId),
     fetchAllRows(() => supabase.from("payments").select("id, amount, paid_amount, status").eq("org_id", orgId)),
     supabase.from("events").select("id, title, starts_at, type").eq("org_id", orgId).gte("starts_at", new Date().toISOString()).order("starts_at").limit(5),
     supabase.from("club_membership_applications").select("id, full_name, status, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(6),
     fetchAllRows(() => supabase.from("club_service_hours").select("id, hours, verified").eq("org_id", orgId)),
     supabase.from("tasks").select("id, title, due_date, status").eq("org_id", orgId).neq("status", "done").order("due_date").limit(5),
+    supabase.rpc("can_view_org_payments", { p_org_id: orgId }),
   ]);
+  const seesDues = seesDuesRes.data === true;
 
   const members = membersRes.data ?? [];
   const payments = paymentsRes.data ?? [];
@@ -139,13 +145,15 @@ export default async function ClubDashboardPage() {
       description={campusDescription(university)}
       action={(
         <div className="flex items-center gap-3 flex-wrap justify-end">
-          <ClubPulseBadge activeMembers={activeMembers} collectionRate={collectionRate} />
-          <Link href="/events/new">
-            <Button size="sm" className="officer-touch">
-              <Calendar size={14} />
-              Plan event
-            </Button>
-          </Link>
+          {seesDues && totalExpected > 0 && <ClubPulseBadge activeMembers={activeMembers} collectionRate={collectionRate} />}
+          {can("manage_events") && (
+            <Link href="/events/new">
+              <Button size="sm" className="officer-touch">
+                <Calendar size={14} />
+                New event
+              </Button>
+            </Link>
+          )}
         </div>
       )}
     >
@@ -159,13 +167,13 @@ export default async function ClubDashboardPage() {
 
       <div className="ds-stat-grid">
         <StatCard title="Active members" value={activeMembers} icon={<Users size={18} />} />
-        <StatCard title="Dues collected" value={`${collectionRate}%`} delta={formatCurrency(totalCollected)} icon={<DollarSign size={18} />} />
+        {seesDues && <StatCard title="Dues collected" value={totalExpected > 0 ? `${collectionRate}%` : "—"} delta={totalExpected > 0 ? formatCurrency(totalCollected) : "No charges yet"} icon={<DollarSign size={18} />} />}
         <StatCard title="Service hours" value={totalHours.toFixed(1)} delta={`${verifiedHours.toFixed(1)} verified`} icon={<HandHeart size={18} />} />
         <StatCard title="Upcoming events" value={events.length} icon={<Calendar size={18} />} />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <Card>
+        {seesApplicants && <Card>
           <CardHeader title="Applications" icon={<Zap size={16} />} action={<Link href="/club/membership" className="text-xs text-club-600 hover:underline">Manage</Link>} />
           {applications.length === 0 ? (
             <EmptyState icon={<Users size={20} />} title="No applications yet" description="Applicants you add show here." />
@@ -179,13 +187,13 @@ export default async function ClubDashboardPage() {
               ))}
             </div>
           )}
-        </Card>
+        </Card>}
 
         <Card>
           <CardHeader title="Service & impact" icon={<HandHeart size={16} />} action={<Link href="/club/service-hours" className="text-xs text-club-600 hover:underline">Log hours</Link>} />
           <ProgressBar
             value={totalHours > 0 ? Math.round((verifiedHours / totalHours) * 100) : 0}
-            label={`${verifiedHours.toFixed(1)} of ${totalHours.toFixed(1)} hours verified`}
+            label={`${verifiedHours.toFixed(1)} of ${totalHours.toFixed(1)} hours checked by an officer`}
             color="green"
             size="md"
           />

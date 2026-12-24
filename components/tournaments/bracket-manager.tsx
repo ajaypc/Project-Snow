@@ -109,7 +109,7 @@ export function TournamentBracketManager({ orgId }: { orgId: string }) {
           action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Create bracket</Button>}
         />
         {brackets.length === 0 ? (
-          <EmptyState icon={<Trophy size={20} />} title="No brackets yet" description="Create one for your tournament." />
+          <EmptyState icon={<Trophy size={20} />} title="No brackets yet" description="Brackets for your tournaments show here." />
         ) : (
           <div className="space-y-2">
             {brackets.map((b) => (

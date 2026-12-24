@@ -126,7 +126,7 @@ export function WaiversClient() {
           <EmptyState
             icon={<FileText size={24} />}
             title="No waiver forms yet"
-            description="Create one in Forms and choose which waiver it is, such as liability or concussion."
+            description={canManageForms ? "Create one in Forms and choose which waiver it is, such as liability or concussion." : "Your officers add these."}
             action={canManageForms ? (
               <Link href="/forms"><Button size="sm">Create forms</Button></Link>
             ) : undefined}

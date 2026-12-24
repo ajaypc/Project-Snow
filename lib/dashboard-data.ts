@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Permission } from "@/lib/permissions";
 import { fetchAllRows } from "@/lib/supabase/paging";
 import type { computeHealthScore } from "@/lib/health-score";
 import { loadHealthScoreForOrg } from "@/lib/health-data";
@@ -23,6 +24,8 @@ export interface SetupStep {
   description: string;
   href: string;
   done: boolean;
+  /** Only people with this can do the step. */
+  needs: Permission;
 }
 
 export interface DashboardLoadParams {
@@ -191,6 +194,7 @@ function buildSetupSteps(
       description: members.length < 2 ? "Invite your members" : "Roster has members",
       href: "/roster",
       done: members.length >= 2,
+      needs: "edit_roster",
     },
     {
       id: "events",
@@ -198,6 +202,7 @@ function buildSetupSteps(
       description: "Put the first one on the calendar",
       href: "/events/new",
       done: allEventsCount > 0,
+      needs: "manage_events",
     },
     {
       id: "dues",
@@ -205,6 +210,7 @@ function buildSetupSteps(
       description: "Create a charge so members can pay online",
       href: "/payments",
       done: payments.length > 0,
+      needs: "manage_payments",
     },
     {
       id: "comms",
@@ -212,6 +218,7 @@ function buildSetupSteps(
       description: "Tell members something",
       href: "/comms",
       done: announcements.length > 0,
+      needs: "send_announcements",
     },
     {
       id: "budget",
@@ -219,6 +226,7 @@ function buildSetupSteps(
       description: "Plan what you will spend",
       href: "/finance",
       done: hasBudget,
+      needs: "manage_budget",
     },
   ];
 }

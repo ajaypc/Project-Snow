@@ -128,7 +128,8 @@ export default async function DashboardPage() {
       tone: "normal",
     });
   }
-  const showGettingStarted = isOfficer && setupSteps.some((s) => !s.done);
+  const mySetupSteps = setupSteps.filter((s) => can(s.needs));
+  const showGettingStarted = isOfficer && mySetupSteps.some((s) => !s.done);
 
   const memberById = new Map(members.map((m) => [m.id, m]));
   // Chapter-wide dues only for people who can read every charge.
@@ -160,13 +161,15 @@ export default async function DashboardPage() {
         isOfficer ? (
           <div className="flex flex-wrap items-center gap-2">
             <ViewAsToggle viewingAsMember={false} />
-            <Button asChild variant="primary">
-              {owers.length > 0 ? (
+            {owers.length > 0 && can("manage_payments") ? (
+              <Button asChild variant="primary">
                 <Link href="/payments">Collect from {owers.length} {owers.length === 1 ? "member" : "members"}</Link>
-              ) : (
+              </Button>
+            ) : can("manage_events") ? (
+              <Button asChild variant="primary">
                 <Link href="/events/new">New event</Link>
-              )}
-            </Button>
+              </Button>
+            ) : null}
           </div>
         ) : viewingAsMember ? (
           <ViewAsToggle viewingAsMember />
@@ -197,6 +200,8 @@ export default async function DashboardPage() {
           announcements={announcements}
           health={composite}
           timeZone={timeZone}
+          canAddEvents={can("manage_events")}
+          canAnnounce={can("send_announcements")}
         />
       )}
 
@@ -204,7 +209,7 @@ export default async function DashboardPage() {
 
       {isOfficer && <MyTodos todos={todos} limit={5} />}
 
-      {showGettingStarted && <GettingStarted steps={setupSteps} />}
+      {showGettingStarted && <GettingStarted steps={mySetupSteps} />}
 
       {isOfficer ? (
         <OfficerDashboardShell
