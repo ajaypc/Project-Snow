@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui";
+import { platformFeePercent } from "@/lib/platform-fee";
 
 /**
  * The public home page for logged-out visitors. Screenshots are of the real
@@ -86,6 +87,7 @@ const eyebrow = "m-0 text-[13px] font-medium text-muted";
 const h2 = "m-0 mt-2 max-w-[22ch] text-[30px] font-semibold leading-[1.1] tracking-tight text-foreground sm:text-[38px]";
 
 export function Landing() {
+  const fee = platformFeePercent();
   return (
     <div className="min-h-dvh bg-bg text-foreground">
       <header className="sticky top-0 z-20 border-b border-border bg-bg/90 backdrop-blur">
@@ -221,7 +223,7 @@ export function Landing() {
               </ul>
             </div>
             <p className="m-0 mt-5 max-w-[70ch] text-[13px] leading-relaxed text-muted">
-              Card payments carry Stripe&rsquo;s processing fee plus a 0.25% platform fee. Cash and checks are free to log.
+              Card payments carry Stripe&rsquo;s processing fee{fee > 0 && ` plus a ${fee}% platform fee`}. Cash and checks are free to log.
             </p>
           </div>
         </section>

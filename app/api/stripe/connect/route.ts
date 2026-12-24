@@ -7,6 +7,7 @@ import {
   isStripeConnectEnabled,
 } from "@/lib/stripe-connect";
 import { canManageStripeConnect } from "@/lib/finance-access";
+import { platformFeePercent } from "@/lib/platform-fee";
 
 async function assertOfficer(orgId: string, userId: string) {
   const supabase = await createClient();
@@ -56,6 +57,7 @@ export async function GET(request: Request) {
       payoutsEnabled: status.payoutsEnabled,
       detailsSubmitted: status.detailsSubmitted,
       requirementsDue: status.requirements,
+      platformFeePercent: platformFeePercent(),
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Stripe error";

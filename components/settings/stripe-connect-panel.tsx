@@ -19,6 +19,7 @@ export function StripeConnectPanel({
     chargesEnabled?: boolean;
     detailsSubmitted?: boolean;
     requirementsDue?: string[];
+    platformFeePercent?: number;
   }>({ connected: Boolean(initialAccountId) });
 
   const load = useCallback(async () => {
@@ -35,6 +36,7 @@ export function StripeConnectPanel({
         chargesEnabled: data.chargesEnabled,
         detailsSubmitted: data.detailsSubmitted,
         requirementsDue: data.requirementsDue,
+        platformFeePercent: data.platformFeePercent,
       });
     }
   }, [orgId]);
@@ -115,7 +117,7 @@ export function StripeConnectPanel({
         <Alert
           type="success"
           title="Destination charges active"
-          description="Member dues, parent pay links, and philanthropy donations transfer to this account (0.25% platform fee)."
+          description={`Member dues, parent pay links, and philanthropy donations transfer to this account${status.platformFeePercent ? ` (${status.platformFeePercent}% platform fee)` : ""}.`}
           className="mt-3"
         />
       )}
