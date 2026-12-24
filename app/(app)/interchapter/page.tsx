@@ -8,6 +8,7 @@ import {
 import toast from "react-hot-toast";
 import { createClient } from "@/lib/supabase/client";
 import { useOrg } from "@/hooks/use-org";
+import { usePermissions } from "@/hooks/use-permissions";
 import {
   Alert, Badge, Button, Card, EmptyState,
   Modal, Input, PageHeader, Select, Tabs, Textarea,
@@ -64,6 +65,7 @@ export default function InterchapterPage() {
   const [selectedProposal, setSelectedProposal] = useState<Proposal | null>(null);
   const [availability, setAvailability] = useState<AvailabilityEntry[]>([]);
   const [userName, setUserName] = useState("");
+  const { can } = usePermissions();
   const [partnerOrgs, setPartnerOrgs] = useState<Array<{ id: string; name: string }>>([]);
   const [proposedDates, setProposedDates] = useState<string[]>([""]);
 
@@ -217,7 +219,6 @@ export default function InterchapterPage() {
         body: JSON.stringify({
           proposalId: id,
           title: proposal.event_name,
-          orgIds: [proposal.proposing_org_id, proposal.target_org_id],
         }),
       });
       if (res.ok) {
@@ -397,7 +398,7 @@ export default function InterchapterPage() {
       )}
 
       {tab === "messages" && orgId && (
-        <InterchapterMessagesPanel orgId={orgId} userName={userName} partners={partnerOrgs} />
+        <InterchapterMessagesPanel orgId={orgId} partners={partnerOrgs} />
       )}
 
       {tab === "directory" && (
@@ -489,7 +490,7 @@ export default function InterchapterPage() {
       <Modal open={!!selectedProposal} onClose={() => setSelectedProposal(null)} title={selectedProposal?.event_name ?? ""} size="md"
         footer={
           <div className="flex gap-2 flex-wrap w-full">
-            {selectedProposal?.status === "pending" && selectedProposal.target_org_id === orgId && (
+            {selectedProposal?.status === "pending" && selectedProposal.target_org_id === orgId && can("manage_events") && (
               <>
                 <Button onClick={() => respondToProposal(selectedProposal.id, "accepted")} className="flex-1">Accept</Button>
                 <Button variant="secondary" onClick={() => respondToProposal(selectedProposal.id, "declined")} className="flex-1">Decline</Button>

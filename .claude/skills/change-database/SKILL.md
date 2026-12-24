@@ -17,7 +17,7 @@ Members can call the database directly from a browser, without going through the
 
 - Start with a few plain sentences: what was wrong, what changes, and what happens to rows that already exist.
 - Make it safe to run twice: `CREATE OR REPLACE`, `IF NOT EXISTS`, `DROP POLICY IF EXISTS` before `CREATE POLICY`.
-- Ask `public.has_permission(org_id, 'manage_tasks')` instead of listing roles. It covers custom seats as well as roles. Which role holds what is data, in `role_permissions`.
+- Ask `public.has_permission(org_id, 'manage_tasks')` instead of listing roles. It covers custom seats as well as roles. Which role holds what is data, in `role_permissions`. For any one of several, use `public.has_any_permission(org_id, ARRAY['manage_travel', 'edit_roster'])`. Ask for the same ones as the route and the page: `is_org_officer` is true for 20 roles, so it lets a treasurer edit recruits. `22_exact_permissions.test.sql` fails when a new write rule uses it.
 - For plain membership ask `public.is_org_member(org_id)`. It leaves out removed, invited and suspended people. If you must read `org_members` yourself, leave out the same three; "not removed" alone lets suspended people in.
 - Take the chapter from the row being changed. Updates need `USING` and `WITH CHECK`, or a row can be moved into another chapter.
 - `SECURITY DEFINER` functions skip access rules. Set `search_path = ''`, write full names (`public.tasks`), check the caller inside, and `REVOKE ALL ... FROM PUBLIC, anon`.

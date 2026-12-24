@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 import { isPrComplianceCleared, type PrChecklistState } from "@/lib/pr-compliance";
 
 export async function GET(request: Request) {
@@ -30,6 +31,9 @@ export async function POST(request: Request) {
   if (!orgId || !checklist) {
     return NextResponse.json({ error: "orgId and checklist required" }, { status: 400 });
   }
+
+  const denied = await requirePermission(supabase, orgId, "manage_social");
+  if (denied) return denied;
 
   const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
   const cleared = isPrComplianceCleared(checklist as PrChecklistState);

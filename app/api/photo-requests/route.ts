@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -35,6 +36,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Select at least one member to request photos from" }, { status: 400 });
   }
 
+  const denied = await requirePermission(supabase, orgId, "manage_social");
+  if (denied) return denied;
+
   const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
 
   const { data, error } = await supabase
@@ -62,6 +66,9 @@ export async function PATCH(request: Request) {
 
   const { id, orgId, fulfillments } = await request.json();
   if (!id || !orgId) return NextResponse.json({ error: "id and orgId required" }, { status: 400 });
+
+  const denied = await requirePermission(supabase, orgId, "manage_social");
+  if (denied) return denied;
 
   const { data, error } = await supabase
     .from("photo_requests")

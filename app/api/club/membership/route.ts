@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { requirePermission } from "@/lib/api-org-role";
+import { requireAnyPermission, requirePermission } from "@/lib/api-org-role";
 import { getProductId } from "@/lib/org-product";
 
 export async function GET(request: Request) {
@@ -22,6 +22,9 @@ export async function GET(request: Request) {
   if (!m || getProductId(String(((m.organizations as unknown) as Record<string, unknown>)?.type ?? "")) !== "club") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+
+  const denied = await requireAnyPermission(supabase, orgId, ["edit_roster", "manage_org_settings"]);
+  if (denied) return denied;
 
   const { data, error } = await supabase
     .from("club_membership_applications")

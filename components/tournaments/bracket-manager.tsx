@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Plus, Trophy } from "lucide-react";
 import toast from "react-hot-toast";
 import { toastResponseError } from "@/lib/client/mutate";
+import { usePermissions } from "@/hooks/use-permissions";
 import {
   Badge, Button, Card, CardHeader, EmptyState, Input, Modal, Select,
 } from "@/components/ui";
@@ -35,6 +36,8 @@ interface Bracket {
 }
 
 export function TournamentBracketManager({ orgId }: { orgId: string }) {
+  const { can } = usePermissions();
+  const canEdit = can("manage_events");
   const [brackets, setBrackets] = useState<Bracket[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -103,7 +106,7 @@ export function TournamentBracketManager({ orgId }: { orgId: string }) {
         <CardHeader
           title="Tournament brackets"
           icon={<Trophy size={16} />}
-          action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Create bracket</Button>}
+          action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Create bracket</Button>}
         />
         {brackets.length === 0 ? (
           <EmptyState icon={<Trophy size={20} />} title="No brackets yet" description="Create a single-, double-, or round-robin bracket for your tournament." />
@@ -163,7 +166,7 @@ export function TournamentBracketManager({ orgId }: { orgId: string }) {
                           <span>{m.team2}</span>
                           {m.score2 !== null && <span>{m.score2}</span>}
                         </div>
-                        {m.team1 !== "TBD" && m.team2 !== "TBD" && m.team2 !== "BYE" && !m.winner && (
+                        {canEdit && m.team1 !== "TBD" && m.team2 !== "TBD" && m.team2 !== "BYE" && !m.winner && (
                           <div className="flex gap-1 pt-1">
                             <Button size="sm" variant="secondary" className="flex-1 text-xs" onClick={() => reportScore(selected.id, ri, m.id, m.team1, 1, 0)}>{m.team1.split(" ")[0]} W</Button>
                             <Button size="sm" variant="secondary" className="flex-1 text-xs" onClick={() => reportScore(selected.id, ri, m.id, m.team2, 0, 1)}>{m.team2.split(" ")[0]} W</Button>

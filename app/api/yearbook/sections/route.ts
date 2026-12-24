@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -30,6 +31,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "orgId, sectionType, and title required" }, { status: 400 });
   }
 
+  const denied = await requirePermission(supabase, orgId, "manage_social");
+  if (denied) return denied;
+
   const { data, error } = await supabase
     .from("yearbook_sections")
     .insert({
@@ -55,6 +59,9 @@ export async function DELETE(request: Request) {
 
   const { id, orgId } = await request.json();
   if (!id || !orgId) return NextResponse.json({ error: "id and orgId required" }, { status: 400 });
+
+  const denied = await requirePermission(supabase, orgId, "manage_social");
+  if (denied) return denied;
 
   const { error } = await supabase.from("yearbook_sections").delete().eq("id", id).eq("org_id", orgId);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

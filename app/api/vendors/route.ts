@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requireAnyPermission, requireRecordPermission } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -32,6 +33,10 @@ export async function POST(request: Request) {
     website, notes, cancellationPolicy, insuranceRequired, reliabilityRating,
     wouldUseAgain,
   } = body;
+  if (!orgId || !name) return NextResponse.json({ error: "orgId and name required" }, { status: 400 });
+
+  const denied = await requireAnyPermission(supabase, orgId, ["manage_vendors", "manage_events"]);
+  if (denied) return denied;
 
   const { data, error } = await supabase.from("vendors").insert({
     org_id: orgId,
@@ -59,6 +64,9 @@ export async function PATCH(request: Request) {
 
   const { id, logUsage, ...updates } = await request.json();
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
+
+  const denied = await requireRecordPermission(supabase, "vendors", id, ["manage_vendors", "manage_events"]);
+  if (denied) return denied;
 
   if (logUsage) {
     const { data: vendor } = await supabase.from("vendors").select("usage_history, total_spent").eq("id", id).single();
@@ -104,6 +112,9 @@ export async function DELETE(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
+
+  const denied = await requireRecordPermission(supabase, "vendors", id, ["manage_vendors", "manage_events"]);
+  if (denied) return denied;
 
   const { error } = await supabase.from("vendors").delete().eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

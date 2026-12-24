@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getMemberRole } from "@/lib/api-org-role";
+import { getMemberRole, requirePermission } from "@/lib/api-org-role";
 
 async function attachUploaderNames(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -125,8 +125,8 @@ export async function PATCH(request: Request) {
   const { id, orgId, folderId } = await request.json();
   if (!id || !orgId) return NextResponse.json({ error: "id and orgId required" }, { status: 400 });
 
-  const role = await getMemberRole(supabase, user.id, String(orgId));
-  if (!role) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const denied = await requirePermission(supabase, orgId, "manage_documents");
+  if (denied) return denied;
 
   const { data, error } = await supabase
     .from("documents")
@@ -147,14 +147,23 @@ export async function DELETE(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
-  const storagePath = searchParams.get("storage_path");
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
 
-  if (storagePath) {
-    await supabase.storage.from("documents").remove([storagePath]);
-  }
+  const { data: doc } = await supabase.from("documents").select("org_id, storage_path").eq("id", id).maybeSingle();
+  if (!doc) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  const denied = await requirePermission(supabase, String(doc.org_id), "manage_documents");
+  if (denied) return denied;
 
   const { error } = await supabase.from("documents").delete().eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  // The file goes last, and it is the one this document points to: a path sent
+  // by the browser could name someone else's file.
+  const path = String(doc.storage_path ?? "").replace(/^storage:/, "");
+  if (path.startsWith(`${doc.org_id}/`) || path.startsWith(`documents/${doc.org_id}/`)) {
+    const { error: fileError } = await supabase.storage.from("documents").remove([path]);
+    if (fileError) console.error("[documents] file not removed", fileError.message);
+  }
   return NextResponse.json({ success: true });
 }

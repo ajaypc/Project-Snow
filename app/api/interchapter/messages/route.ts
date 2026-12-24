@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 import { interchapterThreadId } from "@/lib/interchapter-thread";
 
 export async function GET(request: Request) {
@@ -32,20 +33,24 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { orgId, partnerOrgId, body, senderName } = await request.json();
+  const { orgId, partnerOrgId, body } = await request.json();
   if (!orgId || !partnerOrgId || !body?.trim()) {
     return NextResponse.json({ error: "orgId, partnerOrgId, and body required" }, { status: 400 });
   }
 
-  const { data: membership } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("org_id", orgId)
-    .eq("user_id", user.id)
-    .neq("status", "removed")
-    .maybeSingle();
+  const denied = await requirePermission(supabase, orgId, "manage_interchapter", "Officers write to other chapters.");
+  if (denied) return denied;
 
-  if (!membership) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const { data: allowed, error: checkError } = await supabase.rpc("can_message_chapter", {
+    p_org_id: orgId,
+    p_other_org_id: partnerOrgId,
+  });
+  if (checkError) return NextResponse.json({ error: "Couldn't check your access. Try again." }, { status: 503 });
+  if (allowed !== true) {
+    return NextResponse.json({ error: "Send this chapter an event proposal first, then you can message them" }, { status: 403 });
+  }
+
+  // The database puts the sender's own name on it.
 
   const tid = interchapterThreadId(orgId, partnerOrgId);
 
@@ -54,7 +59,7 @@ export async function POST(request: Request) {
     .insert({
       org_id: orgId,
       sender_id: user.id,
-      sender_name: senderName ?? user.email ?? "Officer",
+      sender_name: "Officer",
       thread_id: tid,
       body: body.trim(),
       recipient_org_id: partnerOrgId,

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 import { resolveEventCoverUrl } from "@/lib/event-cover";
 import { applyEventBlueprint } from "@/lib/event-hub";
 import { loadOrgTimeZone } from "@/lib/org-time-zone";
@@ -38,6 +39,11 @@ export async function POST(request: Request) {
     coverImageUrl, isPointOpportunity, pointValue, pointCategory,
     expectedAttendance, offCampus, repeatWeeks,
   } = body;
+  if (!orgId || !title) return NextResponse.json({ error: "orgId and title required" }, { status: 400 });
+
+  const denied = await requirePermission(supabase, orgId, "manage_events");
+  if (denied) return denied;
+
   // Weekly repeats: the number of weeks including the first (2 to 26).
   const weeks = Number.isInteger(repeatWeeks) && repeatWeeks >= 2
     ? Math.min(MAX_WEEKLY_REPEATS, repeatWeeks as number)

@@ -162,12 +162,13 @@ SELECT is((SELECT count(notes) FROM payment_charges), 0::bigint, 'a coach does n
 SELECT set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
 SELECT is((SELECT count(notes) FROM payment_charges), 3::bigint, 'a treasurer sees the notes');
 SELECT set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-000000000006","role":"authenticated"}', true);
-SELECT throws_ok($$ UPDATE member_profiles SET user_id = 'a0000000-0000-0000-0000-000000000006' WHERE id = 'a2000000-0000-0000-0000-000000000011' $$,
-  '42501', NULL, 'a PR chair cannot link another member''s roster entry to themselves to read its charges');
-SELECT throws_ok($$ UPDATE member_profiles SET user_id = 'a0000000-0000-0000-0000-000000000006' WHERE id = 'a2000000-0000-0000-0000-000000000020' $$,
-  '42501', NULL, 'a PR chair cannot link an unlinked roster entry to themselves to read its charges');
+UPDATE member_profiles SET user_id = 'a0000000-0000-0000-0000-000000000006' WHERE id = 'a2000000-0000-0000-0000-000000000011';
+SELECT isnt((SELECT user_id FROM member_profiles WHERE id = 'a2000000-0000-0000-0000-000000000011'), 'a0000000-0000-0000-0000-000000000006'::uuid, 'a PR chair cannot link another member''s roster entry to themselves to read its charges');
+UPDATE member_profiles SET user_id = 'a0000000-0000-0000-0000-000000000006' WHERE id = 'a2000000-0000-0000-0000-000000000020';
+SELECT is((SELECT user_id FROM member_profiles WHERE id = 'a2000000-0000-0000-0000-000000000020'), NULL::uuid, 'a PR chair cannot link an unlinked roster entry to themselves to read its charges');
 SELECT is((SELECT count(*) FROM payments) + (SELECT count(*) FROM payment_charges), 0::bigint, 'and still sees no charges');
-SELECT lives_ok($$ UPDATE member_profiles SET phone = '+15555550111' WHERE id = 'a2000000-0000-0000-0000-000000000011' $$, 'an officer can still edit a roster entry');
+UPDATE member_profiles SET full_name = 'Changed' WHERE id = 'a2000000-0000-0000-0000-000000000011';
+SELECT isnt((SELECT full_name FROM member_profiles WHERE id = 'a2000000-0000-0000-0000-000000000011'), 'Changed', 'nor edit someone else''s roster entry');
 
 -- ── 3. Adding, changing and deleting charges ────────────────
 SELECT set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-000000000005","role":"authenticated"}', true);
@@ -230,8 +231,8 @@ SELECT set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000
 SELECT throws_ok($$ UPDATE payment_charges SET amount = 1 $$, '42501', NULL, 'the view cannot be used to change a charge');
 SELECT throws_ok($$ DELETE FROM payment_charges $$, '42501', NULL, 'the view cannot be used to delete a charge');
 SELECT set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-000000000006","role":"authenticated"}', true);
-SELECT throws_ok($$ DELETE FROM member_profiles WHERE id = 'a2000000-0000-0000-0000-000000000020' $$,
-  '42501', 'Only finance officers can delete a charge.', 'a PR chair cannot delete a charge by deleting the roster entry');
+DELETE FROM member_profiles WHERE id = 'a2000000-0000-0000-0000-000000000020';
+SELECT is((SELECT count(*) FROM member_profiles WHERE id = 'a2000000-0000-0000-0000-000000000020'), 1::bigint, 'a PR chair cannot delete a charge by deleting the roster entry');
 RESET ROLE;
 SELECT is((SELECT count(*) || '/' || sum(amount)::int FROM payments), '3/330', 'after all of that no charge was changed or deleted');
 SELECT is((SELECT count(*) || '/' || sum(amount)::int FROM payment_items), '1/100', 'and neither was the charge type');
@@ -249,8 +250,8 @@ DELETE FROM payments WHERE id = 'a4000000-0000-0000-0000-000000000030';
 SELECT is((SELECT count(*) FROM payments WHERE id = 'a4000000-0000-0000-0000-000000000030'), 0::bigint, 'a treasurer can delete a charge nobody has paid');
 SELECT throws_ok($$ DELETE FROM payments WHERE id = 'a4000000-0000-0000-0000-000000000012' $$,
   'P0001', 'This charge has money recorded, so it can''t be deleted.', 'a treasurer cannot delete a charge with money recorded');
-SELECT throws_ok($$ DELETE FROM member_profiles WHERE id = 'a2000000-0000-0000-0000-000000000012' $$,
-  'P0001', NULL, 'nor by deleting the roster entry');
+DELETE FROM member_profiles WHERE id = 'a2000000-0000-0000-0000-000000000012';
+SELECT is((SELECT count(*) FROM member_profiles WHERE id = 'a2000000-0000-0000-0000-000000000012'), 1::bigint, 'nor by deleting the roster entry');
 
 -- ── 4. Trips, fines and rent still work (written by the server) ──
 RESET ROLE;

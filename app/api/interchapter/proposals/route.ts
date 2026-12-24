@@ -81,13 +81,18 @@ export async function PATCH(request: Request) {
 
   const { data: proposal } = await supabase
     .from("interchapter_proposals")
-    .select("target_org_id, proposing_org_id")
+    .select("target_org_id, proposing_org_id, status")
     .eq("id", id)
     .maybeSingle();
 
   if (!proposal) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (proposal.target_org_id !== orgId && proposal.proposing_org_id !== orgId) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  // The chapter that was asked accepts; after its counter-proposal, the other one does.
+  const answers = proposal.status === "counter_proposed" ? proposal.proposing_org_id : proposal.target_org_id;
+  if (status === "accepted" && answers !== orgId) {
+    return NextResponse.json({ error: "The other chapter has to accept this proposal" }, { status: 403 });
   }
 
   const { data, error } = await supabase

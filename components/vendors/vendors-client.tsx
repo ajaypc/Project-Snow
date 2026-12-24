@@ -9,6 +9,7 @@ import {
   PageHeader, Select, Textarea,
 } from "@/components/ui";
 import { useOrg } from "@/hooks/use-org";
+import { usePermissions } from "@/hooks/use-permissions";
 
 const VENDOR_CATEGORIES = [
   "Venue", "DJ", "Caterer", "Security", "Bus company", "Photographer",
@@ -40,6 +41,8 @@ interface Vendor {
 
 export function VendorsClient() {
   const { orgId } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("manage_vendors") || can("manage_events");
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [open, setOpen] = useState(false);
   const [usageVendor, setUsageVendor] = useState<Vendor | null>(null);
@@ -121,7 +124,7 @@ export function VendorsClient() {
       <PageHeader
         title="Vendor Memory"
         description="Institutional knowledge of venues, DJs, caterers, and service providers"
-        action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>Add vendor</Button>}
+        action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>Add vendor</Button>}
       />
 
       {vendors.length === 0 ? (
@@ -129,7 +132,7 @@ export function VendorsClient() {
           icon={<Building size={24} />}
           title="No vendors yet"
           description="Add vendors so future officers never lose contact info."
-          action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>Add first vendor</Button>}
+          action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>Add first vendor</Button>}
         />
       ) : (
         VENDOR_CATEGORIES.filter((cat) => byCategory[cat]?.length > 0).map((category) => (
@@ -168,7 +171,7 @@ export function VendorsClient() {
                     )}
                   </div>
                   <div className="flex flex-col gap-1">
-                    <Button size="sm" variant="secondary" onClick={() => setUsageVendor(vendor)}>Log use</Button>
+                    {canEdit && <Button size="sm" variant="secondary" onClick={() => setUsageVendor(vendor)}>Log use</Button>}
                     {vendor.contact_phone && (
                       <a href={`tel:${vendor.contact_phone}`} className="p-2 text-muted-foreground hover:text-greek-600 text-center">
                         <Phone size={14} className="inline" />

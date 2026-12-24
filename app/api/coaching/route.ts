@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -28,6 +29,9 @@ export async function POST(request: Request) {
   if (!orgId || !noteType) {
     return NextResponse.json({ error: "orgId and noteType required" }, { status: 400 });
   }
+
+  const denied = await requirePermission(supabase, orgId, "edit_roster");
+  if (denied) return denied;
 
   if (noteType === "availability") {
     if (!memberId || !status) {

@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { taskId, body, authorName } = await request.json();
+  const { taskId, body } = await request.json();
   if (!taskId || !body?.trim()) {
     return NextResponse.json({ error: "taskId and body required" }, { status: 400 });
   }
@@ -46,12 +46,14 @@ export async function POST(request: Request) {
 
   if (!member) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
+  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
+
   const { data, error } = await supabase
     .from("task_comments")
     .insert({
       task_id: taskId,
       author_id: user.id,
-      author_name: authorName || "Member",
+      author_name: profile?.full_name || "Member",
       body: body.trim(),
     })
     .select()

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -32,6 +33,9 @@ export async function POST(request: Request) {
   if (!orgId || !title) {
     return NextResponse.json({ error: "orgId and title required" }, { status: 400 });
   }
+
+  const denied = await requirePermission(supabase, orgId, "manage_travel");
+  if (denied) return denied;
 
   const { data, error } = await supabase
     .from("sports_travel_trips")

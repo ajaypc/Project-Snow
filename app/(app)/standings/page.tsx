@@ -5,12 +5,15 @@ import { Plus } from "lucide-react";
 import toast from "react-hot-toast";
 import { toastResponseError } from "@/lib/client/mutate";
 import { useOrg } from "@/hooks/use-org";
+import { usePermissions } from "@/hooks/use-permissions";
 import { Button, Input, Modal, PageHeader } from "@/components/ui";
 import { LeagueStandings } from "@/components/sports/league-standings";
 import { computeStandings, type StandingsSummary } from "@/lib/sports-standings";
 
 export default function StandingsPage() {
   const { orgId } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("manage_events");
   const [standings, setStandings] = useState<StandingsSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [addOpen, setAddOpen] = useState(false);
@@ -53,7 +56,8 @@ export default function StandingsPage() {
 
   async function deleteGame(id: string) {
     if (!orgId || !confirm("Remove this game result?")) return;
-    await fetch(`/api/sports/standings?id=${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/sports/standings?id=${id}`, { method: "DELETE" });
+    if (!res.ok) return void toastResponseError(res, "Failed to remove game");
     load(orgId);
   }
 
@@ -62,7 +66,7 @@ export default function StandingsPage() {
       <PageHeader
         title="League Standings"
         description="Track wins, losses, and game results"
-        action={
+        action={canEdit &&
           <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>
             Log game
           </Button>
@@ -72,7 +76,7 @@ export default function StandingsPage() {
       {loading ? (
         <div className="h-48 rounded-xl bg-surface-2 animate-pulse" />
       ) : standings ? (
-        <LeagueStandings standings={standings} onDeleteGame={deleteGame} />
+        <LeagueStandings standings={standings} onDeleteGame={canEdit ? deleteGame : undefined} />
       ) : (
         <LeagueStandings standings={computeStandings([])} />
       )}

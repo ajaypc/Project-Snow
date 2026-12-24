@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Camera, Plus } from "lucide-react";
 import toast from "react-hot-toast";
+import { usePermissions } from "@/hooks/use-permissions";
 import { Badge, Button, Card, EmptyState, Modal, Select, Textarea } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import type { MemberProfile } from "@/types";
@@ -33,6 +34,8 @@ const CATEGORIES = [
 ];
 
 export function PhotoRequestsPanel({ orgId }: { orgId: string }) {
+  const { can } = usePermissions();
+  const canEdit = can("manage_social");
   const [requests, setRequests] = useState<PhotoRequest[]>([]);
   const [albums, setAlbums] = useState<PhotoAlbum[]>([]);
   const [members, setMembers] = useState<MemberProfile[]>([]);
@@ -111,11 +114,11 @@ export function PhotoRequestsPanel({ orgId }: { orgId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      {canEdit && <div className="flex justify-end">
         <Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>
           Request photos
         </Button>
-      </div>
+      </div>}
 
       {loading ? (
         <Card className="h-24 animate-pulse bg-surface-2 border-0">&nbsp;</Card>
@@ -124,7 +127,7 @@ export function PhotoRequestsPanel({ orgId }: { orgId: string }) {
           icon={<Camera size={24} />}
           title="No photo requests"
           description="Ask specific members for photos after events."
-          action={<Button size="sm" onClick={() => setOpen(true)}>Create request</Button>}
+          action={canEdit && <Button size="sm" onClick={() => setOpen(true)}>Create request</Button>}
         />
       ) : (
         <div className="space-y-2">
@@ -150,9 +153,9 @@ export function PhotoRequestsPanel({ orgId }: { orgId: string }) {
                     {" · "}{r.fulfillments} upload{r.fulfillments !== 1 ? "s" : ""}
                   </p>
                 </div>
-                <Button size="sm" variant="secondary" onClick={() => bumpFulfillment(r.id, r.fulfillments)}>
+                {canEdit && <Button size="sm" variant="secondary" onClick={() => bumpFulfillment(r.id, r.fulfillments)}>
                   +1 photo
-                </Button>
+                </Button>}
               </div>
             </Card>
           ))}

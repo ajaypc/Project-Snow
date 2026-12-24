@@ -84,7 +84,8 @@ const CASES: Case[] = [
   ["forms/remind", "POST", FORMS],
   ["forms/responses", "GET", FORMS, { export: "csv" }],
   ["forms/signers", "GET", FORMS],
-  ["governance/meetings", "POST", ["manage_org_settings"]],
+  ["governance/meetings", "POST", ["manage_governance", "manage_org_settings"]],
+  ["governance/meetings", "PATCH", ["manage_governance", "manage_org_settings"], { minutes: "Done" }],
   ["governance/votes", "POST", ["manage_org_settings"]],
   ["governance/votes", "POST", ["manage_org_settings"], { voteId: ID, action: "close" }],
   ["greek/travel", "POST", TRIP],
@@ -162,7 +163,44 @@ const CASES: Case[] = [
   ["tasks/notify", "POST", ["send_mass_texts"], { taskId: ID }],
   ["twilio/send", "POST", ["send_mass_texts", "manage_recruitment"], { recipients: ["+15125550100"] }],
   ["waivers", "GET", ["view_reports", "edit_roster"]],
+  ["waivers", "POST", ["manage_waivers", "edit_roster", "manage_forms"], { waiverType: "medical" }],
 ];
+
+/** These asked nothing, or only "are you a member?", until migrations 227 and 228. */
+const EVENTS: Permission[] = ["manage_events"];
+const VENDORS: Permission[] = ["manage_vendors", "manage_events"];
+CASES.push(
+  ["club/membership", "GET", ["edit_roster", "manage_org_settings"], {}, "club"],
+  ["coaching", "POST", ["edit_roster"], { noteType: "practice", content: "Run" }, "club_sports"],
+  ["documents", "PATCH", ["manage_documents"]],
+  ["documents", "DELETE", ["manage_documents"]],
+  ["events", "POST", EVENTS],
+  ["events/photo-prompts", "POST", ["manage_events", "manage_social"]],
+  ["interchapter/messages", "POST", ["manage_interchapter"], { partnerOrgId: OTHER }],
+  ["locations/presets", "POST", ["manage_events", "manage_travel"]],
+  ["photo-requests", "POST", ["manage_social"], { targetMemberIds: [ID] }],
+  ["photo-requests", "PATCH", ["manage_social"]],
+  ["photos", "PATCH", ["approve_photos", "manage_events"]],
+  ["pnm", "GET", [...PNM_READ, "manage_events"]],
+  ["pnm", "POST", ["manage_recruitment"]],
+  ["pnm", "PATCH", ["manage_recruitment"]],
+  ["pnm", "DELETE", ["manage_recruitment"]],
+  ["pr-compliance", "POST", ["manage_social"], { checklist: {} }],
+  ["social/collab", "POST", ["manage_social"], { partnerOrgName: "Beta" }],
+  ["social/collab", "PATCH", ["manage_social"]],
+  ["sports/standings", "POST", EVENTS, { opponent: "Rivals" }, "club_sports"],
+  ["sports/standings", "DELETE", EVENTS, {}, "club_sports"],
+  ["sports/travel", "POST", ["manage_travel"], {}, "club_sports"],
+  ["tournaments/brackets", "POST", EVENTS, { teams: ["A", "B"] }],
+  ["tournaments/brackets", "PATCH", EVENTS],
+  ["transition/binders", "GET", ["manage_tasks"]],
+  ["transition/binders", "POST", ["manage_tasks"]],
+  ["vendors", "POST", VENDORS],
+  ["vendors", "PATCH", VENDORS],
+  ["vendors", "DELETE", VENDORS],
+  ["yearbook/sections", "POST", ["manage_social"], { sectionType: "award" }],
+  ["yearbook/sections", "DELETE", ["manage_social"]],
+);
 
 /** hardship is tested below; the rest, seats included, in 05-permissions.test.ts and 14-permissions.test.ts. */
 const CASE = { caseId: ID, case_id: ID };
@@ -229,7 +267,8 @@ beforeEach(() => {
   db = createFakeDb();
   const row = { id: ID, org_id: ORG, title: "Title", name: "Name", status: "submitted", submitted_by: "someone-else" };
   for (const table of ["events", "documents", "forms", "governance_votes", "greek_travel_trips", "sports_travel_trips", "pnm_leads",
-    "sports_injuries", "scheduled_messages", "tasks", "reimbursements", "payments", "budgets", "member_profiles", "housing_rooms"]) db.tables[table] = [{ ...row }];
+    "sports_injuries", "scheduled_messages", "tasks", "reimbursements", "payments", "budgets", "member_profiles", "housing_rooms", "vendors", "sports_game_results",
+    "tournament_brackets", "photos"]) db.tables[table] = [{ ...row }];
   db.tables.organizations = [{ id: ORG, type: "fraternity", name: "Alpha", settings: {} }];
 });
 
@@ -243,7 +282,7 @@ function routeFiles(dir = resolve("app/api"), prefix = ""): Array<{ route: strin
 
 it("covers every route that refuses by permission", () => {
   const checked = routeFiles()
-    .filter(({ source }) => /requirePermission\(|requireAnyPermission\(|^\s+permission: |permission: "/m.test(source.replace(/to: \{ permission: .*\}/g, "")))
+    .filter(({ source }) => /requirePermission\(|requireAnyPermission\(|requireRecordPermission\(|^\s+permission: |permission: "/m.test(source.replace(/to: \{ permission: .*\}/g, "")))
     .map(({ route }) => route);
   const covered = new Set([...CASES.map(([route]) => route), ...TESTED_ELSEWHERE]);
   expect(checked.filter((route) => !covered.has(route))).toEqual([]);
@@ -326,6 +365,7 @@ describe("what a seat adds to an answer", () => {
 
   it("service hours logged by someone with edit_roster are verified straight away", async () => {
     const hours = { organizationServed: "Food bank" };
+    db.tables.member_profiles[0].user_id = "u1";
     expect((await ask("club/service-hours", "POST", [], hours, "club")).body.verified).toBe(false);
     expect((await ask("club/service-hours", "POST", ["edit_roster"], hours, "club")).body.verified).toBe(true);
   });

@@ -216,7 +216,7 @@ export default function GovernancePage() {
         action={
           <div className="flex gap-2">
             <Button size="sm" variant="secondary" icon={<Gavel size={14} />} onClick={() => setVoteOpen(true)}>New vote</Button>
-            <Button size="sm" icon={<Plus size={14} />} onClick={() => setMeetingOpen(true)} disabled={permLoading || !can("manage_org_settings")}>Schedule meeting</Button>
+            <Button size="sm" icon={<Plus size={14} />} onClick={() => setMeetingOpen(true)} disabled={permLoading || !(can("manage_governance") || can("manage_org_settings"))}>Schedule meeting</Button>
           </div>
         }
       />
@@ -228,7 +228,7 @@ export default function GovernancePage() {
 
       {tab === "meetings" && (
         meetings.length === 0 ? (
-          <EmptyState icon={<Users size={24} />} title="No meetings scheduled" description="Schedule chapter meetings, standards hearings, or officer elections." action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setMeetingOpen(true)} disabled={permLoading || !can("manage_org_settings")}>Schedule meeting</Button>} />
+          <EmptyState icon={<Users size={24} />} title="No meetings scheduled" description="Schedule chapter meetings, standards hearings, or officer elections." action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setMeetingOpen(true)} disabled={permLoading || !(can("manage_governance") || can("manage_org_settings"))}>Schedule meeting</Button>} />
         ) : (
           <div className="space-y-3">
             {meetings.map((m) => (

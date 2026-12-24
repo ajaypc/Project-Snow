@@ -25,14 +25,22 @@ export async function POST(request: Request) {
 
   const { data: election } = await supabase
     .from("club_elections")
-    .select("status")
+    .select("status, closes_at")
     .eq("id", electionId)
     .eq("org_id", orgId)
     .single();
 
-  if (!election || election.status !== "open") {
-    return NextResponse.json({ error: "Election is not open" }, { status: 400 });
+  if (!election || election.status !== "open" || (election.closes_at && new Date(election.closes_at) <= new Date())) {
+    return NextResponse.json({ error: "Voting is not open" }, { status: 400 });
   }
+
+  const { data: candidate } = await supabase
+    .from("club_election_candidates")
+    .select("id")
+    .eq("id", candidateId)
+    .eq("election_id", electionId)
+    .maybeSingle();
+  if (!candidate) return NextResponse.json({ error: "That person isn't standing in this election" }, { status: 400 });
 
   const { error } = await supabase.from("club_election_votes").upsert({
     election_id: electionId,

@@ -262,13 +262,17 @@ export default function ClubServiceHoursPage() {
         }
       >
         <div className="space-y-4">
-          <Select
-            label="Member"
-            value={form.memberId}
-            onChange={(e) => setForm({ ...form, memberId: e.target.value })}
-            options={members.map((m) => ({ value: m.id, label: m.full_name }))}
-            placeholder="Select member"
-          />
+          {canVerify ? (
+            <Select
+              label="Member"
+              value={form.memberId}
+              onChange={(e) => setForm({ ...form, memberId: e.target.value })}
+              options={members.map((m) => ({ value: m.id, label: m.full_name }))}
+              placeholder="Select member"
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">These hours are logged for you. An officer verifies them.</p>
+          )}
           <Input
             label="Hours"
             type="number"

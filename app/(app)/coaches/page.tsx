@@ -5,6 +5,7 @@ import { BarChart2, Plus, Target, Trophy, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { toastResponseError } from "@/lib/client/mutate";
 import { useOrg } from "@/hooks/use-org";
+import { usePermissions } from "@/hooks/use-permissions";
 import {
   AVAILABILITY_STATUSES,
   PRACTICE_BLOCKS,
@@ -33,6 +34,8 @@ export default function CoachesPage() {
   const [gameNotes, setGameNotes] = useState("");
 
   const { orgId } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("edit_roster");
   const [goals, setGoals] = useState<Array<{ id: string; content: string }>>([]);
   const [goalInput, setGoalInput] = useState("");
   const [saving, setSaving] = useState(false);
@@ -139,7 +142,7 @@ export default function CoachesPage() {
       <PageHeader
         title="Coaching & Captain Tools"
         description="Lineup planning, depth charts, and player development"
-        action={
+        action={canEdit &&
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" icon={<BarChart2 size={14} />} onClick={() => setPracticeOpen(true)}>Practice plan</Button>
             <Button size="sm" icon={<Trophy size={14} />} onClick={() => setGameNotesOpen(true)}>Game notes</Button>
@@ -168,10 +171,11 @@ export default function CoachesPage() {
                   <p className="text-sm font-medium flex-1 min-w-[120px]">{player.full_name}</p>
                   {player.position && <span className="text-xs text-muted-foreground">{player.position}</span>}
                   <div className="flex gap-1 flex-wrap">
-                    {AVAILABILITY_STATUSES.map((s) => (
+                    {AVAILABILITY_STATUSES.filter((s) => canEdit || s.value === status).map((s) => (
                       <Button
                         key={s.value}
                         size="sm"
+                        disabled={!canEdit}
                         variant={status === s.value ? "primary" : "secondary"}
                         className={status === s.value && color === "green" ? "bg-green-600 hover:bg-green-700" : status === s.value && color === "red" ? "bg-red-600 hover:bg-red-700" : status === s.value && color === "yellow" ? "bg-yellow-600 hover:bg-yellow-700" : ""}
                         onClick={() => setPlayerAvailability(player.id, s.value)}
@@ -190,7 +194,7 @@ export default function CoachesPage() {
       {/* Team goals */}
       <Card>
         <CardHeader title="Team goals" description="Season objectives" />
-        <div className="flex gap-2 mb-3">
+        {canEdit && <div className="flex gap-2 mb-3">
           <input
             className="flex-1 h-9 rounded-lg border border-border px-3 text-sm"
             placeholder="Add a team goal..."
@@ -198,7 +202,7 @@ export default function CoachesPage() {
             onChange={(e) => setGoalInput(e.target.value)}
           />
           <Button size="sm" icon={<Plus size={12} />} onClick={() => { saveNote("goal", goalInput, "Team goal"); setGoalInput(""); }}>Add</Button>
-        </div>
+        </div>}
         <div className="space-y-2">
           {goals.map((goal, i) => (
             <div key={goal.id} className="flex items-center gap-3 p-3 rounded-lg bg-surface-1 border border-border">
@@ -217,6 +221,7 @@ export default function CoachesPage() {
               <Select
                 key={pos ?? "other"}
                 label={String(pos)}
+                disabled={!canEdit}
                 value={lineup[String(pos)] ?? ""}
                 onChange={(e) => setLineup({ ...lineup, [String(pos)]: e.target.value })}
                 placeholder="Select starter"
@@ -227,7 +232,7 @@ export default function CoachesPage() {
               />
             ))}
           </div>
-          <Button size="sm" className="mt-3" loading={saving} onClick={saveLineup}>Save lineup</Button>
+          {canEdit && <Button size="sm" className="mt-3" loading={saving} onClick={saveLineup}>Save lineup</Button>}
         </Card>
       )}
 

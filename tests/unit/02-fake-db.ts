@@ -27,12 +27,14 @@ export interface FakeDb {
   seats: Permission[];
   /** `table.op` that should fail, e.g. "payment_items.update" or "rpc.has_permission". */
   failOn: Set<string>;
+  /** What other database functions return, by name. */
+  answers: Record<string, unknown>;
   /** Unique rules, as [table, columns]. Rows with a column missing are not compared. */
   unique: Array<[table: string, columns: string[]]>;
 }
 
 export function createFakeDb(): FakeDb {
-  return { userId: "u1", tables: {}, writes: [], seats: [], failOn: new Set(), unique: [] };
+  return { userId: "u1", tables: {}, writes: [], seats: [], failOn: new Set(), answers: {}, unique: [] };
 }
 
 export function writesTo(db: FakeDb, table: string): Write[] {
@@ -140,13 +142,19 @@ export function fakeClient(db: FakeDb, client: "user" | "service") {
   // has_permission() and effective_permissions(), as migration 101 defines
   // them: the caller's role plus `seats`, skipping removed, invited and
   // suspended members.
-  async function rpc(fn: string, args: { p_org_id?: string; p_permission?: string } = {}) {
+  async function rpc(fn: string, args: { p_org_id?: string; p_permission?: string; p_task_id?: string } = {}) {
     if (db.failOn.has(`rpc.${fn}`)) return { data: null, error: { message: "db failure" } };
+    if (db.answers[fn] !== undefined) return { data: db.answers[fn], error: null };
+    // can_assign_task(), as migration 227 defines it, looks at the task's chapter.
+    const task = (db.tables.tasks ?? []).find((t) => t.id === args.p_task_id);
     const member = (db.tables.org_members ?? []).find((m) =>
-      m.org_id === args.p_org_id && m.user_id === db.userId
+      m.org_id === (args.p_org_id ?? task?.org_id) && m.user_id === db.userId
       && !["removed", "pending_invite", "suspended"].includes(String(m.status)));
     const held: string[] = member ? [...grantsOf(String(member.role)), ...db.seats] : [];
     if (fn === "has_permission") return { data: held.includes(String(args.p_permission)), error: null };
+    if (fn === "can_assign_task") {
+      return { data: held.includes("manage_tasks") || Boolean(member && task?.created_by === db.userId), error: null };
+    }
     if (fn === "effective_permissions") return { data: [...new Set(held)], error: null };
     return { data: null, error: { message: `unknown function ${fn}` } };
   }
