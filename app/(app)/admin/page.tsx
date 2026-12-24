@@ -17,6 +17,7 @@ import { isTwilioConfigured } from "@/lib/integrations";
 import { AuditLogList } from "@/components/admin/audit-log-list";
 import { AccountRequestsOwner } from "@/components/account/account-requests-owner";
 import Link from "next/link";
+import { councilLabel } from "@/lib/council-options";
 
 export const metadata = { title: "Admin" };
 export const dynamic = "force-dynamic";
@@ -120,7 +121,7 @@ export default async function AdminPage() {
             {[
               { label: "Type", value: orgTypeLabel(String(org.type)) },
               { label: "Campus", value: org.campus ?? "—" },
-              { label: "Council or league", value: org.council_or_league ?? "—" },
+              { label: "Council or league", value: councilLabel(org.council_or_league as string | null) ?? "—" },
               { label: "Contact email", value: org.contact_email ?? "—" },
               { label: "Invite code", value: org.invite_code },
               { label: "Privacy", value: org.privacy === "public" ? "Public" : "Private" },

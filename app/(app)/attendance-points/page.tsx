@@ -24,6 +24,7 @@ import {
   ProgressBar,
   StatCard,
   Tabs,
+  Select,
 } from "@/components/ui";
 import { MemberPointsBreakdown } from "@/components/points/member-points-breakdown";
 import { PointOpportunitiesPanel, type PointOpportunity } from "@/components/points/point-opportunities-panel";
@@ -462,16 +463,12 @@ export default function AttendancePointsPage() {
         }
       >
         <div className="space-y-3">
-          <select
-            className="w-full h-9 rounded-lg border border-border bg-background px-3 text-sm"
+          <Select
+            label="Member"
             value={awardForm.memberId}
             onChange={(e) => setAwardForm({ ...awardForm, memberId: e.target.value })}
-          >
-            <option value="">Select member</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>{m.full_name}</option>
-            ))}
-          </select>
+            options={[{ value: "", label: "Choose a member" }, ...members.map((m) => ({ value: m.id, label: m.full_name }))]}
+          />
           <Input
             label="Points"
             type="number"
@@ -500,16 +497,12 @@ export default function AttendancePointsPage() {
         }
       >
         <div className="space-y-3">
-          <select
-            className="w-full h-9 rounded-lg border border-border bg-background px-3 text-sm"
+          <Select
+            label="Member"
             value={deductForm.memberId}
             onChange={(e) => setDeductForm({ ...deductForm, memberId: e.target.value })}
-          >
-            <option value="">Select member</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>{m.full_name}</option>
-            ))}
-          </select>
+            options={[{ value: "", label: "Choose a member" }, ...members.map((m) => ({ value: m.id, label: m.full_name }))]}
+          />
           <Input label="Points to deduct" type="number" min={1} value={deductForm.points} onChange={(e) => setDeductForm({ ...deductForm, points: e.target.value })} />
           <Input label="Reason" value={deductForm.reason} onChange={(e) => setDeductForm({ ...deductForm, reason: e.target.value })} placeholder="Missed required event" />
         </div>

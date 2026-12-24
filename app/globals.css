@@ -2012,7 +2012,7 @@ button.ds-row-list-item:focus-visible { outline-offset: -2px; }
 .landing-faq[open] .landing-faq-mark { transform: rotate(45deg); }
 
 /* Chapter colour used as text must stay readable on the dark background. */
-[data-theme="dark"] :is(.text-primary, .text-org, .text-accent, .text-greek-500, .text-greek-600, .text-greek-700, .hover\:text-primary:hover) {
+[data-theme="dark"] :is(.text-primary, .text-org, .text-accent, .text-greek-500, .text-greek-600, .text-greek-700, .text-sports-400, .text-sports-600, .text-sports-700, .hover\:text-primary:hover) {
   color: var(--color-org-text);
 }
 

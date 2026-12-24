@@ -39,7 +39,7 @@ async function settled(page: Page, busy: Set<unknown>): Promise<boolean> {
   const end = Date.now() + LONGEST_WAIT;
   let quietSince = Date.now();
   while (Date.now() < end) {
-    if (busy.size > 0 || !(await isLive(page)) || (await page.locator(".animate-pulse:visible").count()) > 0) quietSince = Date.now();
+    if (busy.size > 0 || !(await isLive(page)) || (await page.locator(":is(.animate-pulse, .ds-skeleton):visible").count()) > 0) quietSince = Date.now();
     if (Date.now() - quietSince > 500) return true;
     await page.waitForTimeout(100);
   }

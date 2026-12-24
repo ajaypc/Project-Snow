@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, ExternalLink, KeyRound, Save } from "lucide-react";
 import toast from "react-hot-toast";
 import { Alert, Badge, Button, Card, CardHeader, Input, ProgressBar } from "@/components/ui";
+import { counted } from "@/lib/utils";
 
 interface KeyRow {
   key: string;
@@ -80,7 +81,7 @@ export function PlatformKeysPanel() {
       toast.error(json.error ?? "Couldn't save that. Try again.");
       return;
     }
-    toast.success(`Saved ${json.updated?.length ?? 0} key(s)`);
+    toast.success(`Saved ${counted(json.updated?.length ?? 0, "key")}`);
     load();
   }
 

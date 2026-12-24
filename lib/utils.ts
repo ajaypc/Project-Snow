@@ -60,6 +60,11 @@ export function formatCurrency(amount: number) {
   }).format(amount);
 }
 
+/** "1 player", "2 players", "2 people" */
+export function counted(n: number, one: string, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 export function formatPercent(value: number, decimals = 0) {
   return `${value.toFixed(decimals)}%`;
 }

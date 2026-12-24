@@ -26,6 +26,7 @@ import { RecruitmentAnalyticsPanel } from "@/components/pnm/recruitment-analytic
 import { PnmLeadAutofillFields } from "@/components/pnm/pnm-lead-autofill-fields";
 import { PnmEventsTab } from "@/components/pnm/pnm-events-tab";
 import { PnmConnectionsTab } from "@/components/pnm/pnm-connections-tab";
+import { counted } from "@/lib/utils";
 
 /** The recruitment team sees every recruit; everyone else only sees bid votes. */
 export default function PnmPage() {
@@ -167,7 +168,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
       body: JSON.stringify({ orgId, recipients: opted.map((l) => ({ phone: l.phone!, name: l.full_name })), body: textBody }),
     });
     if (res.ok) {
-      toast.success(`Texts queued for ${opted.length} recruits`);
+      toast.success(`Texts queued for ${counted(opted.length, "recruit")}`);
       setTextOpen(false);
       setTextBody("");
       setSelectedLeads([]);
@@ -178,7 +179,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
     <div className="ds-page-stack">
       <PageHeader
         title="Recruitment"
-        description={`${leads.length} recruits · ${leads.filter((l) => l.communication_consent).length} agreed to texts`}
+        description={`${counted(leads.length, "recruit")} · ${leads.filter((l) => l.communication_consent).length} agreed to texts`}
         action={
           <div className="flex gap-2">
             <Button
@@ -520,7 +521,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
             <p className="text-xs text-muted-foreground">Use {"{{name}}"} for personalization. {textBody.length}/160 chars.</p>
           </div>
           <p className="text-xs text-muted-foreground">
-            {selectedLeads.length === 0 ? "To text only some people, tick them in the list view first." : `${selectedLeads.length} recruits selected.`}
+            {selectedLeads.length === 0 ? "To text only some people, tick them in the list view first." : `${counted(selectedLeads.length, "recruit")} selected.`}
           </p>
         </div>
       </Modal>

@@ -16,7 +16,7 @@ import { isPastDateKey } from "@/lib/datetime";
 import { TASK_REWARD_SETTERS } from "@/lib/point-access";
 import type { Task, TaskStatus, TaskPriority } from "@/types";
 import { STATUS_ICON, PRIORITY_DOT } from "@/components/tasks/task-card";
-import { TASK_TYPES, taskTypeFromTags, taskTypeLabel, tagsWithType, type TaskTypeValue } from "@/lib/task-config";
+import { TASK_TYPES, shownTags, taskTypeFromTags, taskTypeLabel, tagsWithType, type TaskTypeValue } from "@/lib/task-config";
 import { TaskDetailPanel } from "@/components/tasks/task-detail-panel";
 import { TaskKanbanBoard } from "@/components/tasks/task-kanban-board";
 
@@ -247,7 +247,7 @@ export default function TasksPage() {
       dueDate: task.due_date ?? "",
       isRecurring: Boolean((task as { is_recurring?: boolean }).is_recurring),
       assigneeName: task.assignee_name ?? "",
-      tags: (task.tags ?? []).filter((t) => !t.startsWith("type:")).join(", "),
+      tags: shownTags(task.tags).join(", "),
       pointReward: String((task as Task & { point_reward?: number }).point_reward ?? 0),
       pointRewardRecipient: ((task as Task & { point_reward_recipient?: string }).point_reward_recipient === "assignees" ? "assignees" : "completer"),
       pointRewardOpen: Boolean((task as Task & { point_reward_open?: boolean }).point_reward_open),
@@ -363,7 +363,7 @@ export default function TasksPage() {
                           {!task.assignee_name && " (vacant)"}
                         </span>
                       )}
-                      {task.tags?.map((tag) => (
+                      {shownTags(task.tags).map((tag) => (
                         <span key={tag} className="text-xs bg-surface-2 rounded-full px-2 text-muted-foreground">{tag}</span>
                       ))}
                     </div>

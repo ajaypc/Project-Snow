@@ -18,11 +18,15 @@ export function taskTypeFromTags(tags: string[] | null | undefined): TaskTypeVal
   return TASK_TYPES.some((x) => x.value === val) ? val : "other";
 }
 
+/** The tags people typed. The task's type is kept among the tags, and is shown by its label. */
+export function shownTags(tags: string[] | null | undefined): string[] {
+  return (tags ?? []).filter((t) => !t.startsWith("type:"));
+}
+
 export function taskTypeLabel(value: TaskTypeValue): string {
   return TASK_TYPES.find((t) => t.value === value)?.label ?? "Other";
 }
 
 export function tagsWithType(tags: string[] | undefined, type: TaskTypeValue): string[] {
-  const rest = (tags ?? []).filter((t) => !t.startsWith("type:"));
-  return [`type:${type}`, ...rest];
+  return [`type:${type}`, ...shownTags(tags)];
 }

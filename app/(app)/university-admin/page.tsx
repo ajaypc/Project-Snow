@@ -6,8 +6,9 @@ import { AlertTriangle, Building, Download, GraduationCap, Users } from "lucide-
 import toast from "react-hot-toast";
 import { createClient } from "@/lib/supabase/client";
 import { Alert, Badge, Card, EmptyState, Modal, PageHeader, StatCard } from "@/components/ui";
-import { formatDate } from "@/lib/utils";
+import { counted, formatDate } from "@/lib/utils";
 import { orgTypeLabel } from "@/lib/utils";
+import { councilLabel } from "@/lib/council-options";
 
 interface UniversityOrg {
   id: string;
@@ -95,7 +96,7 @@ export default function UniversityAdminPage() {
         `"${o.name.replace(/"/g, '""')}"`,
         o.type,
         o.campus ?? "",
-        o.council_or_league ?? "",
+        councilLabel(o.council_or_league) ?? "",
         o.memberCount,
         o.highRiskIncidents,
       ].join(","),
@@ -161,13 +162,13 @@ export default function UniversityAdminPage() {
                   <p className="text-xs text-muted-foreground">
                     {orgTypeLabel(o.type)}
                     {o.campus ? ` · ${o.campus}` : ""}
-                    {o.council_or_league ? ` · ${o.council_or_league}` : ""}
+                    {o.council_or_league ? ` · ${councilLabel(o.council_or_league)}` : ""}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge label={`${o.memberCount} members`} color="gray" />
                   {o.highRiskIncidents > 0 && (
-                    <Badge label={`${o.highRiskIncidents} high-risk incident(s)`} color="red" />
+                    <Badge label={counted(o.highRiskIncidents, "high-risk incident")} color="red" />
                   )}
                 </div>
               </div>
