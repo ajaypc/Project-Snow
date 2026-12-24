@@ -18,6 +18,18 @@ Without a code, search for the person's user id. Their lines in order show what 
 
 A refusal (400 to 499) shows no code, because the message already says why. It is still in the log, and the code is on the response as `x-request-id`.
 
+## How fast pages open
+
+When a signed-in person leaves a page they opened by address or reload, their browser sends what it measured:
+
+```
+[speed] {"id":"…","user":"…","org":"…","path":"/payments","ttfb":80,"fcp":410,"lcp":912,"inp":48,"cls":0.01}
+```
+
+`lcp` is the one to watch: milliseconds until the biggest part of the page shows. Under 2,500 is good. `ttfb` is the wait for the server, `inp` the slowest answer to a tap, and `cls` how much the page jumped (over 0.1 is bad). Moving around with the menu doesn't open a new page, so it isn't measured.
+
+`node scripts/log-speed.mjs < server.log` lists the slowest pages and API calls.
+
 ## What is left out
 
 - Names, emails and anything typed. Only ids are written.
