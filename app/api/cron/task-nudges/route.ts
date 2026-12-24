@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 import { createServiceClient } from "@/lib/supabase/server";
+import { fetchAllIn, fetchAllRows, PLATFORM_WIDE } from "@/lib/supabase/paging";
 import { createNotification } from "@/lib/notifications";
 import { loadOrgTimeZones } from "@/lib/org-time-zone";
 import { addDaysToKey } from "@/lib/datetime";
@@ -21,28 +22,26 @@ export async function GET(request: Request) {
   // Superset: every zone's "today" is at most one day ahead of UTC's.
   const latestDue = addDaysToKey(now.toISOString().slice(0, 10), 1);
 
-  const { data: rows, error } = await supabase
+  const { data: rows, error } = await fetchAllRows(() => supabase
     .from("tasks")
     .select("id, org_id, title, status, due_date, assigned_to, assigned_position")
     .in("status", ["todo", "in_progress"])
     .not("due_date", "is", null)
-    .lt("due_date", latestDue)
-    .limit(5000);
+    .lt("due_date", latestDue), PLATFORM_WIDE);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  const tasks = (rows ?? []) as NudgeTask[];
+  const tasks = rows as NudgeTask[];
   if (tasks.length === 0) return NextResponse.json({ notified: 0, tasksScanned: 0, at: now.toISOString() });
 
   const extra = new Map<string, string[]>();
-  for (let i = 0; i < tasks.length; i += 500) {
-    const ids = tasks.slice(i, i + 500).map((t) => t.id);
-    const { data: assignees } = await supabase.from("task_assignees").select("task_id, user_id").in("task_id", ids);
-    for (const a of assignees ?? []) {
-      if (!a.user_id) continue;
-      const list = extra.get(String(a.task_id)) ?? [];
-      list.push(String(a.user_id));
-      extra.set(String(a.task_id), list);
-    }
+  const { data: assignees, error: assigneesError } = await fetchAllIn(tasks.map((t) => t.id), (ids) =>
+    supabase.from("task_assignees").select("id, task_id, user_id").in("task_id", ids));
+  if (assigneesError) return NextResponse.json({ error: assigneesError.message }, { status: 500 });
+  for (const a of assignees) {
+    if (!a.user_id) continue;
+    const list = extra.get(String(a.task_id)) ?? [];
+    list.push(String(a.user_id));
+    extra.set(String(a.task_id), list);
   }
 
   const byOrg = new Map<string, NudgeTask[]>();
@@ -54,19 +53,20 @@ export async function GET(request: Request) {
   const orgIds = [...byOrg.keys()];
   const zones = await loadOrgTimeZones(supabase, orgIds);
 
-  const { data: leaders } = await supabase
+  const { data: leaders, error: leadersError } = await fetchAllIn(orgIds, (ids) => supabase
     .from("org_members")
-    .select("org_id, user_id, role")
-    .in("org_id", orgIds)
+    .select("id, org_id, user_id, role")
+    .in("org_id", ids)
     .in("role", ["president", "owner"])
-    .not("status", "in", "(removed,pending_invite)");
+    .not("status", "in", "(removed,pending_invite)"));
+  if (leadersError) return NextResponse.json({ error: leadersError.message }, { status: 500 });
 
   const since = new Date(now.getTime() - 20 * 60 * 60 * 1000).toISOString();
   let notified = 0;
   let skipped = 0;
 
   for (const [orgId, orgTasks] of byOrg) {
-    const people = (leaders ?? []).filter((l) => String(l.org_id) === orgId);
+    const people = leaders.filter((l) => String(l.org_id) === orgId);
     const nudges = planTaskNudges(orgTasks, {
       timeZone: zones.get(orgId) ?? "America/Chicago",
       presidentIds: people.filter((p) => p.role === "president").map((p) => String(p.user_id)),

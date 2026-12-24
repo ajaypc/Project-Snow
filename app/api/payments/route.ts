@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { lateFeeDue } from "@/lib/payment-checkout";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { getMemberRole, requirePermission } from "@/lib/api-org-role";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
 
@@ -81,17 +82,19 @@ export async function GET(request: Request) {
   const role = await getMemberRole(supabase, user.id, orgId);
   if (!role) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const { data, error } = await supabase
+  const { data, error } = await fetchAllRows(() => supabase
     .from("payments")
     .select("*, payment_items(title, category, event_id), member_profiles(full_name, email, profile_photo_url)")
-    .eq("org_id", orgId)
-    .order("due_date");
+    .eq("org_id", orgId));
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
+  // Earliest due first; charges with no due date last.
+  data.sort((a, b) => String(a.due_date ?? "9999").localeCompare(String(b.due_date ?? "9999")));
+
   // Same rule as Checkout (lib/payment-checkout): the list shows the late
   // fee only when it would actually be charged.
-  const sanitized = (data ?? []).map((row) => (lateFeeDue(row) > 0 ? row : { ...row, late_fee: 0 }));
+  const sanitized = data.map((row) => (lateFeeDue(row) > 0 ? row : { ...row, late_fee: 0 }));
 
   return NextResponse.json(sanitized);
 }

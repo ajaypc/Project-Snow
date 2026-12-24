@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 import { createClient } from "@supabase/supabase-js";
+import { fetchAllRows, PLATFORM_WIDE } from "@/lib/supabase/paging";
 
 function getServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -32,16 +33,16 @@ export async function GET(request: Request) {
   }
 
   const supabase = getServiceClient();
-  const { data: items, error } = await supabase
+  const { data: items, error } = await fetchAllRows(() => supabase
     .from("payment_items")
     .select("id, org_id, title, amount, category, due_date, recurring_interval, last_recurring_at, created_at")
-    .eq("recurring", true);
+    .eq("recurring", true), PLATFORM_WIDE);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   let generated = 0;
 
-  for (const item of items ?? []) {
+  for (const item of items) {
     // Items created before last_recurring_at was recorded were first billed
     // when they were created, so that is their baseline.
     const lastBilled = item.last_recurring_at ?? item.created_at ?? null;
@@ -57,13 +58,25 @@ export async function GET(request: Request) {
     const { data: claimed } = await claim.select("id");
     if (!claimed?.length) continue;
 
-    const { data: members } = await supabase
+    // Give the cycle back so the next run retries it.
+    const giveBack = () => supabase
+      .from("payment_items")
+      .update({ last_recurring_at: item.last_recurring_at })
+      .eq("id", item.id)
+      .eq("last_recurring_at", claimedAt);
+
+    const { data: members, error: membersError } = await fetchAllRows(() => supabase
       .from("member_profiles")
       .select("id")
       .eq("org_id", item.org_id)
-      .in("membership_status", ["active", "new_member"]);
+      .in("membership_status", ["active", "new_member"]));
+    if (membersError) {
+      await giveBack();
+      console.error("[cron:recurring-dues]", item.id, membersError.message);
+      continue;
+    }
 
-    if (!members?.length) continue;
+    if (!members.length) continue;
 
     const dueDate = new Date();
     dueDate.setDate(dueDate.getDate() + 30);
@@ -80,12 +93,7 @@ export async function GET(request: Request) {
 
     const { error: insertErr } = await supabase.from("payments").insert(rows);
     if (insertErr) {
-      // Give the cycle back so the next run retries it.
-      await supabase
-        .from("payment_items")
-        .update({ last_recurring_at: item.last_recurring_at })
-        .eq("id", item.id)
-        .eq("last_recurring_at", claimedAt);
+      await giveBack();
       console.error("[cron:recurring-dues]", item.id, insertErr.message);
       continue;
     }
@@ -95,7 +103,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     generated,
-    itemsProcessed: items?.length ?? 0,
+    itemsProcessed: items.length,
     at: new Date().toISOString(),
   });
 }

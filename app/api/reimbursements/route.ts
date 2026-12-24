@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { logActivity } from "@/lib/activity";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllIn, fetchAllRows } from "@/lib/supabase/paging";
 import { loadCan, requireAnyPermission, requirePermission } from "@/lib/api-org-role";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
 import { FINANCE_VIEWERS } from "@/lib/finance-access";
@@ -41,7 +42,7 @@ async function decorate(supabase: Awaited<ReturnType<typeof createClient>>, rows
       ? supabase.from("profiles").select("id, full_name").in("id", userIds)
       : Promise.resolve({ data: [] as Array<{ id: string; full_name: string | null }> }),
     lineIds.length
-      ? supabase.from("budget_lines").select("id, category, budgets(label, event_id)").in("id", lineIds)
+      ? fetchAllIn(lineIds, (ids) => supabase.from("budget_lines").select("id, category, budgets(label, event_id)").in("id", ids))
       : Promise.resolve({ data: [] as Array<{ id: string; category: string; budgets: unknown }> }),
   ]);
   const names = new Map((profilesRes.data ?? []).map((p) => [String(p.id), p.full_name ?? null]));
@@ -67,24 +68,15 @@ export async function GET(request: Request) {
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
   const can = await loadCan(supabase, orgId);
-  if (!FINANCE_VIEWERS.some(can)) {
-    const { data: own } = await supabase
-      .from("reimbursements")
-      .select("*")
-      .eq("org_id", orgId)
-      .eq("submitted_by", user.id)
-      .order("created_at", { ascending: false });
-    return NextResponse.json(await decorate(supabase, (own ?? []) as Row[]));
-  }
-
-  const { data, error } = await supabase
-    .from("reimbursements")
-    .select("*")
-    .eq("org_id", orgId)
-    .order("created_at", { ascending: false });
+  const seesAll = FINANCE_VIEWERS.some(can);
+  const { data, error } = await fetchAllRows<Row>(() => {
+    const query = supabase.from("reimbursements").select("*").eq("org_id", orgId);
+    return seesAll ? query : query.eq("submitted_by", user.id);
+  });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(await decorate(supabase, (data ?? []) as Row[]));
+  data.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  return NextResponse.json(await decorate(supabase, data));
 }
 
 export async function POST(request: Request) {

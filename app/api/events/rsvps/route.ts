@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { fetchAllRows } from "@/lib/supabase/paging";
+import { fetchAllIn } from "@/lib/supabase/paging";
 import { loadCan } from "@/lib/api-org-role";
 
 /** Bulk RSVP data for reports and engagement dashboards. */
@@ -43,8 +43,8 @@ export async function GET(request: Request) {
   const columns = withRelations
     ? "*, events(title, starts_at), member_profiles(full_name)"
     : "id, member_id, event_id, checked_in, status";
-  const { data, error } = await fetchAllRows(() => {
-    const query = supabase.from("event_rsvps").select(columns).in("event_id", eventIds);
+  const { data, error } = await fetchAllIn(eventIds, (ids) => {
+    const query = supabase.from("event_rsvps").select(columns).in("event_id", ids);
     return checkedInOnly ? query.eq("checked_in", true) : query;
   });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

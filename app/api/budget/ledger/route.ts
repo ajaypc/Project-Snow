@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { dbError } from "@/lib/api/errors";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { requireAnyPermission } from "@/lib/api-org-role";
 import { FINANCE_VIEWERS } from "@/lib/finance-access";
 import { buildFinanceLedger, normalizePaymentsForLedger, PAYMENT_SELECT } from "@/lib/budget-sync";
@@ -16,13 +18,14 @@ export async function GET(request: Request) {
   if (denied) return denied;
 
   const [paymentsRes, campaignsRes, reimbsRes] = await Promise.all([
-    supabase.from("payments").select(PAYMENT_SELECT).eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("payments").select(PAYMENT_SELECT).eq("org_id", orgId)),
     supabase.from("philanthropy_campaigns").select("raised_amount").eq("org_id", orgId),
-    supabase.from("reimbursements").select("id, amount, status, category").eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("reimbursements").select("id, amount, status, category").eq("org_id", orgId)),
   ]);
 
-  if (paymentsRes.error) {
-    return NextResponse.json({ error: paymentsRes.error.message }, { status: 500 });
+  const failed = paymentsRes.error ?? reimbsRes.error ?? campaignsRes.error;
+  if (failed || !paymentsRes.data || !reimbsRes.data) {
+    return dbError(failed, { where: "budget.ledger", fallback: "Couldn't load the money totals. Try again." });
   }
 
   const philanthropyRaised = (campaignsRes.data ?? []).reduce(
@@ -31,8 +34,8 @@ export async function GET(request: Request) {
   );
 
   const ledger = buildFinanceLedger(
-    normalizePaymentsForLedger(paymentsRes.data ?? []),
-    reimbsRes.data ?? [],
+    normalizePaymentsForLedger(paymentsRes.data),
+    reimbsRes.data,
     philanthropyRaised,
   );
 

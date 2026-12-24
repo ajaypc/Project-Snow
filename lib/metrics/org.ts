@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllRows } from "@/lib/supabase/paging";
 
 /** Shared chapter counts (org_metrics RPC, migration 074). */
 export interface OrgMetrics {
@@ -50,10 +51,10 @@ export async function loadOrgMetrics(supabase: SupabaseClient, orgId: string): P
 
   // Database without migration 074: same definitions, counted here.
   const [roster, accounts, reimbs, tasks, nme] = await Promise.all([
-    supabase.from("member_profiles").select("membership_status").eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("member_profiles").select("id, membership_status").eq("org_id", orgId)),
     supabase.from("org_members").select("id", { count: "exact", head: true }).eq("org_id", orgId).neq("status", "removed"),
-    supabase.from("reimbursements").select("status, amount").eq("org_id", orgId),
-    supabase.from("tasks").select("status").eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("reimbursements").select("id, status, amount").eq("org_id", orgId)),
+    fetchAllRows(() => supabase.from("tasks").select("id, status").eq("org_id", orgId)),
     supabase.from("nme_modules").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("is_required", true),
   ]);
   const rows = (roster.data ?? []) as Array<{ membership_status: string }>;

@@ -43,6 +43,8 @@ let nextId = 0;
 
 /** As in the real project: a longer list is cut here without an error. */
 const MAX_ROWS = 1000;
+/** Filters go in the address, so a real request with 500 ids is refused. */
+const MAX_IDS = 250;
 
 export function fakeClient(db: FakeDb, client: "user" | "service") {
   function from(table: string) {
@@ -52,6 +54,7 @@ export function fakeClient(db: FakeDb, client: "user" | "service") {
     let sort: { column: string; ascending: boolean } | null = null;
     let max = MAX_ROWS;
     let head = false;
+    let tooLong = false;
 
     // Filters on an embedded table ("housing_rooms.org_id") are left out.
     const where = (column: string, test: (value: unknown) => boolean) => {
@@ -60,6 +63,7 @@ export function fakeClient(db: FakeDb, client: "user" | "service") {
     };
 
     function run(): { data: Row[] | null; error: { message: string; code?: string } | null; count?: number } {
+      if (tooLong) return { data: null, error: { message: "URI too long" } };
       if (op !== "select") {
         db.writes.push({ client, table, op, values });
       }
@@ -109,9 +113,14 @@ export function fakeClient(db: FakeDb, client: "user" | "service") {
       neq: (c: string, v: unknown) => where(c, (x) => x !== v),
       gt: (c: string, v: unknown) => where(c, (x) => String(x) > String(v)),
       gte: (c: string, v: unknown) => where(c, (x) => x != null && String(x) >= String(v)),
-      in: (c: string, v: unknown[]) => where(c, (x) => v.includes(x)),
+      lt: (c: string, v: unknown) => where(c, (x) => x != null && String(x) < String(v)),
+      lte: (c: string, v: unknown) => where(c, (x) => x != null && String(x) <= String(v)),
+      in: (c: string, v: unknown[]) => {
+        if (v.length > MAX_IDS) tooLong = true;
+        return where(c, (x) => v.includes(x));
+      },
       is: (c: string, v: null) => where(c, (x) => (x ?? null) === v),
-      not: (c: string, _op: "in" | "is", list: string | null) => where(c, (x) => list === null ? x != null : !list.replace(/[()]/g, "").split(",").includes(String(x))),
+      not: (c: string, _op: "in" | "is", list: string | null) => where(c, (x) => list === null ? x != null : !list.replace(/[()"]/g, "").split(",").includes(String(x))),
       or: () => query,
       order: (column: string, options?: { ascending?: boolean }) => {
         sort ??= { column, ascending: options?.ascending !== false };

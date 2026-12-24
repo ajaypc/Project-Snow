@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { computeLedger, type LedgerMemberBalance, type LedgerSummary } from "@/lib/finance-ledger";
 import { loadOrgTimeZone } from "@/lib/org-time-zone";
 
@@ -74,21 +75,21 @@ export function memberFromRow(row: MemberRow): LedgerMemberBalance {
 export async function loadFinanceSnapshot(supabase: SupabaseClient, orgId: string): Promise<FinanceSnapshot> {
   const [summaryRes, membersRes] = await Promise.all([
     supabase.rpc("org_finance_summary", { p_org_id: orgId }),
-    supabase.from("member_balances").select("*").eq("org_id", orgId),
+    fetchAllRows<MemberRow>(() => supabase.from("member_balances").select("*").eq("org_id", orgId), { key: "member_id" }),
   ]);
   if (!summaryRes.error && !membersRes.error) {
     const row = (Array.isArray(summaryRes.data) ? summaryRes.data[0] : summaryRes.data) as SummaryRow | undefined;
     if (row) {
       return {
         summary: summaryFromRow(row),
-        members: ((membersRes.data ?? []) as MemberRow[]).map(memberFromRow),
+        members: membersRes.data.map(memberFromRow),
       };
     }
   }
 
   // Database without migration 074: same rules, computed here.
   const [{ data: charges }, timeZone] = await Promise.all([
-    supabase.from("payments").select("id, member_id, amount, paid_amount, status, due_date, created_at").eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("payments").select("id, member_id, amount, paid_amount, status, due_date, created_at").eq("org_id", orgId)),
     loadOrgTimeZone(supabase, orgId),
   ]);
   const ledger = computeLedger((charges ?? []) as Parameters<typeof computeLedger>[0], { timeZone });

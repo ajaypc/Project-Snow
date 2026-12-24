@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireFinanceOfficer, getServiceDb } from "@/lib/finance-api";
 import { createNotification } from "@/lib/notifications";
+import { fetchAllIn, fetchAllRows } from "@/lib/supabase/paging";
 
 export async function POST(request: Request) {
   const { orgId, paymentIds } = await request.json();
@@ -11,21 +12,19 @@ export async function POST(request: Request) {
 
   const service = await getServiceDb();
 
-  let query = service
+  const owing = () => service
     .from("payments")
     .select("id, amount, paid_amount, status, member_profiles(user_id, full_name)")
     .eq("org_id", orgId)
     .in("status", ["pending", "overdue", "partial"]);
 
-  if (Array.isArray(paymentIds) && paymentIds.length) {
-    query = query.in("id", paymentIds);
-  }
-
-  const { data: unpaid, error } = await query;
+  const { data: unpaid, error } = Array.isArray(paymentIds) && paymentIds.length
+    ? await fetchAllIn(paymentIds.map(String), (ids) => owing().in("id", ids))
+    : await fetchAllRows(owing);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   let sent = 0;
-  for (const p of unpaid ?? []) {
+  for (const p of unpaid) {
     const mp = Array.isArray(p.member_profiles) ? p.member_profiles[0] : p.member_profiles;
     const userId = mp?.user_id as string | undefined;
     if (!userId) continue;
