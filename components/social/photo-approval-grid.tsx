@@ -15,7 +15,8 @@ const APPROVAL_COLOR = {
 
 interface PhotoApprovalGridProps {
   photos: Photo[];
-  onApprove: (id: string, status: string) => void;
+  /** Left out for people who can only look. */
+  onApprove?: (id: string, status: string) => void;
   onSelect?: (id: string) => void;
   selectedIds?: string[];
 }
@@ -39,7 +40,7 @@ export function PhotoApprovalGrid({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photo.url} alt={photo.caption ?? "Photo"} className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+          {onApprove && <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
             <div className="absolute bottom-0 left-0 right-0 p-2 flex gap-1">
               <button
                 onClick={(e) => { e.stopPropagation(); onApprove(photo.id, "approved"); }}
@@ -63,7 +64,7 @@ export function PhotoApprovalGrid({
                 <Flag size={14} />
               </button>
             </div>
-          </div>
+          </div>}
           <div className="absolute top-2 right-2">
             <Badge label={photo.status.replace("_", " ")} color={APPROVAL_COLOR[photo.status] ?? "gray"} />
           </div>

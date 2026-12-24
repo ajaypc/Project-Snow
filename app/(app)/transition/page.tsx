@@ -41,9 +41,10 @@ export default function TransitionPage() {
     setLoading(false);
   }, []);
 
+  const isOfficer = can("manage_tasks");
   useEffect(() => {
-    if (orgId) load(orgId);
-  }, [orgId, load]);
+    if (orgId && isOfficer) load(orgId);
+  }, [orgId, isOfficer, load]);
 
   useEffect(() => {
     if (role) setForm((prev) => (prev.role ? prev : { ...prev, role: String(role) }));
@@ -87,7 +88,7 @@ export default function TransitionPage() {
     { key: "recommendations", label: "Recommendations for successor", placeholder: "Your top 3-5 recommendations for the next person in this role..." },
   ];
 
-  if (!permLoading && !can("manage_tasks")) {
+  if (!permLoading && !isOfficer) {
     return (
       <div className="ds-page-stack">
         <PageHeader title="Officer Transition Binder" description="Institutional knowledge for seamless officer handoffs" />
