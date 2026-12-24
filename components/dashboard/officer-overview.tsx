@@ -95,10 +95,12 @@ interface OfficerOverviewProps {
   health: number | null;
   /** The reader's time zone; times fall back to the server's when unknown. */
   timeZone?: string;
+  canAddEvents?: boolean;
+  canAnnounce?: boolean;
 }
 
 /** The officer's first screen: three figures, who owes, what's coming. */
-export function OfficerOverview({ showDues = true, collected, expected, outstanding, owers, overdueCount, events, announcements, health, timeZone }: OfficerOverviewProps) {
+export function OfficerOverview({ showDues = true, collected, expected, outstanding, owers, overdueCount, events, announcements, health, timeZone, canAddEvents = false, canAnnounce = false }: OfficerOverviewProps) {
   const next = events[0];
   const nextDate = next ? dateParts(next.starts_at, timeZone) : null;
   const shown = owers.slice(0, 8);
@@ -148,9 +150,11 @@ export function OfficerOverview({ showDues = true, collected, expected, outstand
           ) : (
             <>
               <p className="mt-1 text-xl font-semibold leading-8 tracking-tight text-tertiary">None planned</p>
-              <Link href="/events/new" className={`${quietLink} mt-1 inline-block underline underline-offset-4`}>
-                Create an event
-              </Link>
+              {canAddEvents && (
+                <Link href="/events/new" className={`${quietLink} mt-1 inline-block underline underline-offset-4`}>
+                  Create an event
+                </Link>
+              )}
             </>
           )}
         </div>
@@ -214,11 +218,11 @@ export function OfficerOverview({ showDues = true, collected, expected, outstand
             {events.length === 0 ? (
               <EmptyState
                 title="Nothing on the calendar"
-                action={
+                action={canAddEvents && (
                   <Link href="/events/new" className="text-[13px] font-medium text-foreground underline underline-offset-4">
                     Create an event
                   </Link>
-                }
+                )}
               />
             ) : (
               <EventRows events={events.slice(0, 4)} timeZone={timeZone} />
@@ -229,7 +233,7 @@ export function OfficerOverview({ showDues = true, collected, expected, outstand
             title="Announcements"
             action={
               <Link href="/comms" className={quietLink}>
-                {announcements.length === 0 ? "Post one" : "All"}
+                {announcements.length === 0 && canAnnounce ? "Post one" : "All"}
               </Link>
             }
           >

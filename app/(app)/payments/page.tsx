@@ -16,6 +16,7 @@ import { PaymentList, type PaymentWithMember } from "@/components/payments/payme
 import type { MemberProfile } from "@/types";
 import { PaymentDetailModal } from "@/components/payments/payment-detail-modal";
 import { MemberDuesTable, buildMemberDuesRows } from "@/components/payments/member-dues-table";
+import { canReviewHardship } from "@/lib/hardship";
 import { HardshipReviewPanel } from "@/components/payments/hardship-review-panel";
 import { StripeDestinationBanner } from "@/components/payments/stripe-destination-banner";
 import { StripeReconciliationPanel } from "@/components/payments/stripe-reconciliation-panel";
@@ -27,7 +28,7 @@ import { useOrg } from "@/hooks/use-org";
 
 export default function PaymentsPage() {
   const router = useRouter();
-  const { orgId, userId, orgTimeZone } = useOrg();
+  const { orgId, userId, orgTimeZone, role } = useOrg();
   const { can } = usePermissions();
   const [payments, setPayments] = useState<PaymentWithMember[]>([]);
   const [members, setMembers] = useState<MemberProfile[]>([]);
@@ -261,7 +262,7 @@ export default function PaymentsPage() {
           </dl>
 
           {orgId && <StripeDestinationBanner orgId={orgId} canManage={canManage} />}
-          {canManage && <HardshipReviewPanel orgId={orgId} />}
+          {canReviewHardship(role) && <HardshipReviewPanel orgId={orgId} />}
 
           <Section
             title="Members"

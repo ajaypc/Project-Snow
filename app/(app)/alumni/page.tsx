@@ -8,7 +8,7 @@ import {
 import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 import {
-  Avatar, Badge, Button, Card, CardHeader, EmptyState,
+  Alert, Avatar, Badge, Button, Card, CardHeader, EmptyState,
   Modal, Input, PageHeader, SearchInput, StatCard, Tabs,
 } from "@/components/ui";
 import Papa from "papaparse";
@@ -20,8 +20,10 @@ import { HometownField } from "@/components/forms/hometown-field";
 
 export default function AlumniPage() {
   const { orgId } = useOrg();
-  const { can } = usePermissions();
+  const { can, loading: permLoading } = usePermissions();
   const canEdit = can("manage_alumni") || can("edit_roster");
+  // Same as the API. Alumni have contact details, so parents, for one, don't get the list.
+  const canSee = can("view_roster") || can("view_reports") || can("manage_alumni");
   const [alumni, setAlumni] = useState<AlumniProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -47,8 +49,8 @@ export default function AlumniPage() {
   }, []);
 
   useEffect(() => {
-    if (orgId) load(orgId);
-  }, [orgId, load]);
+    if (orgId && canSee) load(orgId);
+  }, [orgId, canSee, load]);
 
   function handleCsvFile(file: File) {
     Papa.parse<Record<string, string>>(file, {
@@ -125,6 +127,15 @@ export default function AlumniPage() {
   const totalGiving = alumni.reduce((s, a) => s + Number(a.giving_history ?? 0), 0);
   const topClasses = [...new Set(alumni.map((a) => a.graduation_year).filter(Boolean))].sort((a, b) => (b ?? 0) - (a ?? 0)).slice(0, 5);
 
+  if (!permLoading && !canSee) {
+    return (
+      <div className="ds-page-stack">
+        <PageHeader title="Alumni" />
+        <Alert type="info" title="For members" description="The alumni list has contact details, so only members and officers can see it." />
+      </div>
+    );
+  }
+
   return (
     <div className="ds-page-stack">
       <PageHeader
@@ -151,7 +162,7 @@ export default function AlumniPage() {
         tabs={[
           { id: "directory", label: "Directory", count: alumni.length },
           { id: "mentors", label: "Mentors", count: mentors.length },
-          { id: "campaigns", label: "Campaigns" },
+          ...(can("manage_alumni") ? [{ id: "campaigns", label: "Campaigns" }] : []),
           { id: "careers", label: "Careers" },
         ]}
         active={tab}
@@ -167,8 +178,8 @@ export default function AlumniPage() {
       ) : (tab === "mentors" ? filtered.filter((a) => a.mentorship_interest) : filtered).length === 0 ? (
         <EmptyState
           icon={<GraduationCap size={24} />}
-          title={tab === "mentors" ? "No mentors available" : "No alumni found"}
-          description="Add former members to keep in touch."
+          title={query ? "Nobody matches your search" : tab === "mentors" ? "No mentors yet" : "No alumni yet"}
+          description={canEdit ? "Add former members to keep in touch." : "Former members show here once an officer adds them."}
           action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add alumni</Button>}
         />
       ) : (

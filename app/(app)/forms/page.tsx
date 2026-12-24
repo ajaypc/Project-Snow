@@ -342,10 +342,8 @@ export default function FormsPage() {
       <Tabs
         tabs={[
           { id: "forms", label: "My forms", count: forms.length },
-          { id: "completion", label: "Completion" },
-          { id: "responses", label: "Responses" },
-          { id: "scan", label: "Scan with AI" },
-          { id: "templates", label: "Templates" },
+          ...(isOfficer ? [{ id: "completion", label: "Completion" }, { id: "responses", label: "Responses" }] : []),
+          ...(canBuild ? [{ id: "scan", label: "Scan with AI" }, { id: "templates", label: "Templates" }] : []),
         ]}
         active={tab}
         onChange={setTab}
@@ -358,7 +356,7 @@ export default function FormsPage() {
           <EmptyState
             icon={<ClipboardList size={24} />}
             title="No forms yet"
-            description="Make your own or start from a template."
+            description={canBuild ? "Make your own or start from a template." : "Forms your officers want you to fill in show here."}
             action={canBuild && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New form</Button>}
           />
         ) : (

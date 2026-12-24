@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     || [orgServed, type, notes].filter(Boolean).join(" — ");
 
   if (!orgId || !hours || !activityText) {
-    return NextResponse.json({ error: "orgId, hours, and organization served required" }, { status: 400 });
+    return NextResponse.json({ error: "Enter the hours and who you helped." }, { status: 400 });
   }
   if (!orgServed) {
     return NextResponse.json({ error: "organizationServed required" }, { status: 400 });

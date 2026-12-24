@@ -93,7 +93,7 @@ export async function POST(
       trip_id: tripId,
     }).select("id").single();
     if (itemErr || !item) {
-      return NextResponse.json({ error: itemErr?.message ?? "Failed to create charge" }, { status: 500 });
+      return NextResponse.json({ error: itemErr?.message ?? "Couldn't add the charge. Try again." }, { status: 500 });
     }
     paymentItemId = item.id;
   }

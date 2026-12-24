@@ -34,7 +34,7 @@ const GREEK_EVENT_TEMPLATES: EventTemplate[] = [
     eventType: "mixer",
     label: "Mixer",
     title: "Social Mixer",
-    description: "Joint social with a partner organization — food, music, and mingling.",
+    description: "A social with another group: food, music and meeting people.",
     budgetAmount: 800,
     pricePerPerson: 15,
     riskLevel: "medium",

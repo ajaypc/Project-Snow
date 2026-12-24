@@ -3,6 +3,7 @@ import { formatDate } from "@/lib/utils";
 
 import { Trophy } from "lucide-react";
 import { Avatar, Badge, Card, EmptyState } from "@/components/ui";
+import { totalPoints } from "@/lib/points-total";
 import type { MemberProfile } from "@/types";
 
 interface PointEntry {
@@ -38,9 +39,6 @@ export function PointsSystemOverview({
   currentMemberId,
   isOfficer = false,
 }: PointsSystemOverviewProps) {
-  const myRow = currentMemberId
-    ? leaderboard.find((m) => m.id === currentMemberId)
-    : undefined;
   const myRank = currentMemberId
     ? (rankByMemberId?.get(currentMemberId) ?? leaderboard.findIndex((m) => m.id === currentMemberId) + 1)
     : 0;
@@ -126,7 +124,7 @@ export function PointsSystemOverview({
               )}
               <div>
                 <p className="type-label">Total points</p>
-                <p className="type-display" style={{ fontSize: 28, margin: 0 }}>{myRow?.pts ?? 0}</p>
+                <p className="type-display" style={{ fontSize: 28, margin: 0 }}>{totalPoints(myEntries)}</p>
               </div>
             </div>
             {categoryBreakdown.size > 0 && (

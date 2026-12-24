@@ -201,7 +201,7 @@ export default function TryoutsPage() {
           ))}
         </div>
       ) : tryouts.length === 0 ? (
-        <EmptyState icon={<Trophy size={24} />} title="No tryout candidates" description="Add candidates and evaluate them for your team." action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add candidate</Button>} />
+        <EmptyState icon={<Trophy size={24} />} title="No tryout candidates" description={canEdit ? "Add candidates and evaluate them for your team." : "Only the people who run tryouts can see candidates."} action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add candidate</Button>} />
       ) : (
         <div className="space-y-2">
           {tryouts.map((t) => (

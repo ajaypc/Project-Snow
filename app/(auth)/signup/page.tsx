@@ -68,14 +68,14 @@ function SignupForm() {
       }
 
       if (json.hasSession) {
-        toast.success("Account created — set up your organization");
+        toast.success("Account created. Now set up your group.");
         router.push(next.startsWith("/") ? next : "/onboarding");
         router.refresh();
         return;
       }
 
       toast.success(
-        "Check your email for a confirmation link. After confirming, you will be signed in to set up your organization.",
+        "Check your email and open the link we sent. It signs you in, then you can set up your group.",
       );
       router.push(`/login?next=${encodeURIComponent(next.startsWith("/") ? next : "/onboarding")}`);
     } catch {

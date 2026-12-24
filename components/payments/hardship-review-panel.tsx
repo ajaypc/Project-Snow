@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Heart } from "lucide-react";
 import toast from "react-hot-toast";
-import { Badge, Button, Card, CardHeader, Input } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, EmptyState, Input } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 interface HardshipRow {
@@ -18,9 +19,11 @@ interface HardshipRow {
 
 interface HardshipReviewPanelProps {
   orgId: string | null;
+  /** Say so when nobody is waiting, instead of showing nothing. */
+  showEmpty?: boolean;
 }
 
-export function HardshipReviewPanel({ orgId }: HardshipReviewPanelProps) {
+export function HardshipReviewPanel({ orgId, showEmpty }: HardshipReviewPanelProps) {
   const [rows, setRows] = useState<HardshipRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [approvedAmounts, setApprovedAmounts] = useState<Record<string, string>>({});
@@ -64,8 +67,10 @@ export function HardshipReviewPanel({ orgId }: HardshipReviewPanelProps) {
 
   const pending = rows.filter((r) => r.status === "pending");
 
-  // Only takes space when there is a request to decide.
-  if (loading || pending.length === 0) return null;
+  if (loading) return null;
+  if (pending.length === 0) {
+    return showEmpty ? <EmptyState icon={<Heart size={24} />} title="Nobody is waiting for an answer" description="Requests for help with dues show here." /> : null;
+  }
 
   return (
     <Card>

@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import { toastResponseError } from "@/lib/client/mutate";
 import { useOrg } from "@/hooks/use-org";
 import {
-  Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select, Textarea,
+  Alert, Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select, Textarea,
 } from "@/components/ui";
 import { usePermissions } from "@/hooks/use-permissions";
 import { isClubOrg } from "@/lib/utils";
@@ -24,7 +24,9 @@ interface Application {
 
 export default function ClubMembershipPage() {
   const { orgId, orgType } = useOrg();
-  const { can } = usePermissions();
+  const { can, loading: permLoading } = usePermissions();
+  // Same as the API.
+  const canSee = can("edit_roster") || can("manage_org_settings");
   const [apps, setApps] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -40,9 +42,9 @@ export default function ClubMembershipPage() {
 
   useEffect(() => {
     if (!orgId) return;
-    if (isClubOrg(orgType)) load(orgId);
+    if (isClubOrg(orgType) && canSee) load(orgId);
     else setLoading(false);
-  }, [orgId, orgType, load]);
+  }, [orgId, orgType, canSee, load]);
 
   const canManage = can("edit_roster");
 
@@ -80,6 +82,15 @@ export default function ClubMembershipPage() {
     );
   }
 
+  if (orgId && !permLoading && !canSee) {
+    return (
+      <div className="ds-page-stack">
+        <PageHeader title="Membership applications" />
+        <Alert type="info" title="For officers who manage members" description="Applications have contact details, so only they can see them." />
+      </div>
+    );
+  }
+
   return (
     <div className="ds-page-stack">
       <PageHeader
@@ -99,9 +110,9 @@ export default function ClubMembershipPage() {
       ) : apps.length === 0 ? (
         <EmptyState
           icon={<UserPlus size={24} />}
-          title="No membership applications"
+          title="No applications yet"
           description="Add people who signed up at a table or filled in your interest form."
-          action={canManage ? <Button size="sm" onClick={() => setOpen(true)}>Add first applicant</Button> : undefined}
+          action={canManage ? <Button size="sm" onClick={() => setOpen(true)}>Add applicant</Button> : undefined}
         />
       ) : (
         <div className="space-y-3">

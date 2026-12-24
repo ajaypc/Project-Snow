@@ -67,7 +67,7 @@ export default function PublicDonatePage() {
     setSubmitting(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Checkout failed");
+      toast.error(data.error ?? "Couldn't open the payment page. Try again.");
       if (data.code === "campaign_ended") {
         setClosed(true);
         setOpenCampaign(data.openCampaign ?? null);
@@ -95,7 +95,7 @@ export default function PublicDonatePage() {
     setSubmitting(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Donation failed");
+      toast.error(data.error ?? "Couldn't record your donation. Try again.");
       return;
     }
     toast.success("Thank you for your donation!");

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireOrgProduct } from "@/lib/org-access";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/paging";
+import { loadCan } from "@/lib/api-org-role";
 import { isDashboardOfficer } from "@/lib/dashboard-roles";
 import { getUniversityById } from "@/lib/university-colors";
 import { REQUIRED_SPORTS_WAIVER_KEYS, waiverTypeLabel } from "@/lib/sports-waiver-types";
@@ -141,7 +142,10 @@ export default async function SportsPage() {
     );
   }
 
-  const [membersRes, paymentsRes, waiversRes, tripsRes, injuriesRes, tryoutsRes, equipmentRes] = await Promise.all([
+  const can = await loadCan(supabase, orgId);
+  // The database hides injuries and dues from everyone else, and hidden must not read as "none".
+  const seesInjuries = can("view_injuries") || can("manage_injuries");
+  const [membersRes, paymentsRes, waiversRes, tripsRes, injuriesRes, tryoutsRes, equipmentRes, seesDuesRes] = await Promise.all([
     supabase.from("member_profiles").select("id, full_name, membership_status, is_injured, payment_status").eq("org_id", orgId),
     fetchAllRows(() => supabase.from("payments").select("id, amount, paid_amount, status").eq("org_id", orgId)),
     fetchAllRows(() => supabase.from("sports_waivers").select("id, status, waiver_type").eq("org_id", orgId)),
@@ -149,7 +153,9 @@ export default async function SportsPage() {
     supabase.from("sports_injuries").select("id, body_area, severity, is_cleared, member_profiles(full_name)").eq("org_id", orgId).eq("is_cleared", false),
     supabase.from("sports_tryouts").select("id, candidate_name, status, position").eq("org_id", orgId).order("created_at", { ascending: false }).limit(5),
     supabase.from("sports_equipment").select("id, item_name, quantity_total, quantity_available").eq("org_id", orgId).limit(6),
+    supabase.rpc("can_view_org_payments", { p_org_id: orgId }),
   ]);
+  const seesDues = seesDuesRes.data === true;
 
   const members = membersRes.data ?? [];
   const payments = paymentsRes.data ?? [];
@@ -160,13 +166,16 @@ export default async function SportsPage() {
   const equipment = equipmentRes.data ?? [];
 
   const activePlayers = members.filter((m) => m.membership_status === "active" || m.membership_status === "new_member");
-  const injuredPlayers = members.filter((m) => m.is_injured);
+  const injuredPlayers = seesInjuries ? members.filter((m) => m.is_injured) : [];
   const totalExpected = payments.reduce((s, p) => s + Number(p.amount), 0);
   const totalCollected = payments.reduce((s, p) => s + Number(p.paid_amount), 0);
   const collectionRate = totalExpected > 0 ? Math.round((totalCollected / totalExpected) * 100) : 0;
-  const completedWaivers = waivers.filter((w) => w.status === "completed").length;
-  const missingWaivers = waivers.filter((w) => w.status === "missing").length;
-  const waiverRate = waivers.length > 0 ? Math.round((completedWaivers / waivers.length) * 100) : 0;
+  // Counted like the Waivers page: every player needs every required form, whether or not it was started.
+  const required: readonly string[] = REQUIRED_SPORTS_WAIVER_KEYS;
+  const requiredWaivers = members.length * required.length;
+  const completedWaivers = waivers.filter((w) => w.status === "completed" && required.includes(String(w.waiver_type))).length;
+  const missingWaivers = requiredWaivers - completedWaivers;
+  const waiverRate = requiredWaivers > 0 ? Math.round((completedWaivers / requiredWaivers) * 100) : 100;
 
   const campusNote = university
     ? `${university.name} colors active · Change campus in Settings`
@@ -181,24 +190,28 @@ export default async function SportsPage() {
       description={campusNote}
       action={(
         <div className="flex items-center gap-3 flex-wrap justify-end">
-          <TeamReadinessBadge
-            waiverRate={waiverRate}
-            missingWaivers={missingWaivers}
-            injuredCount={injuredPlayers.length}
-          />
-          <Link href="/events/new">
-            <Button size="sm">
-              <Calendar size={14} />
-              Add event
-            </Button>
-          </Link>
+          {seesInjuries && (
+            <TeamReadinessBadge
+              waiverRate={waiverRate}
+              missingWaivers={missingWaivers}
+              injuredCount={injuredPlayers.length}
+            />
+          )}
+          {can("manage_events") && (
+            <Link href="/events/new">
+              <Button size="sm">
+                <Calendar size={14} />
+                New event
+              </Button>
+            </Link>
+          )}
         </div>
       )}
     >
       {(missingWaivers > 0 || injuredPlayers.length > 0) && (
         <div className="space-y-2">
           {missingWaivers > 0 && (
-            <Alert type="warning" title={`${missingWaivers} waivers missing`} description={`${missingWaivers} players haven't completed required waivers.`} />
+            <Alert type="warning" title={`${missingWaivers} waivers missing`} description="Every player signs each required form before playing." />
           )}
           {injuredPlayers.length > 0 && (
             <Alert type="error" title={`${injuredPlayers.length} player${injuredPlayers.length > 1 ? "s" : ""} on injury list`} />
@@ -208,16 +221,16 @@ export default async function SportsPage() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard title="Roster size" value={members.length} delta={`${activePlayers.length} active`} icon={<Users size={18} />} />
-        <StatCard title="Dues collected" value={`${collectionRate}%`} delta={formatCurrency(totalCollected)} deltaType={collectionRate >= 75 ? "up" : "down"} icon={<DollarSign size={18} />} />
+        {seesDues && <StatCard title="Dues collected" value={totalExpected > 0 ? `${collectionRate}%` : "—"} delta={totalExpected > 0 ? formatCurrency(totalCollected) : "No charges yet"} deltaType={totalExpected === 0 ? "neutral" : collectionRate >= 75 ? "up" : "down"} icon={<DollarSign size={18} />} />}
         <StatCard title="Waivers complete" value={`${waiverRate}%`} delta={`${missingWaivers} missing`} deltaType={missingWaivers === 0 ? "up" : "down"} icon={<CheckCircle2 size={18} />} />
-        <StatCard title="Injured players" value={injuredPlayers.length} deltaType={injuredPlayers.length > 0 ? "down" : "neutral"} icon={<AlertTriangle size={18} />} />
+        {seesInjuries && <StatCard title="Injured players" value={injuredPlayers.length} deltaType={injuredPlayers.length > 0 ? "down" : "neutral"} icon={<AlertTriangle size={18} />} />}
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader title="Upcoming trips" icon={<Calendar size={16} />} action={<Link href="/travel" className="text-xs text-sports-600 hover:underline">View all</Link>} />
           {trips.length === 0 ? (
-            <EmptyState icon={<Calendar size={20} />} title="No upcoming trips" action={<Link href="/travel?create=1" className="text-sm text-sports-600 hover:underline">Plan trip →</Link>} />
+            <EmptyState icon={<Calendar size={20} />} title="No upcoming trips" action={can("manage_travel") && <Link href="/travel?create=1" className="text-sm text-sports-600 hover:underline">Plan trip →</Link>} />
           ) : (
             <div className="space-y-3">
               {trips.map((trip: Record<string, unknown>) => (
@@ -239,7 +252,7 @@ export default async function SportsPage() {
         <Card>
           <CardHeader title="Waiver completion" icon={<Shield size={16} />} action={<Link href="/waivers" className="text-xs text-sports-600 hover:underline">Manage</Link>} />
           <div className="space-y-4">
-            <ProgressBar value={waiverRate} label={`${completedWaivers}/${waivers.length} completed`} color={waiverRate === 100 ? "green" : waiverRate >= 75 ? "yellow" : "red"} size="md" />
+            <ProgressBar value={waiverRate} label={`${completedWaivers} of ${requiredWaivers} signed`} color={waiverRate === 100 ? "green" : waiverRate >= 75 ? "yellow" : "red"} size="md" />
             {REQUIRED_SPORTS_WAIVER_KEYS.map((type) => {
               const completed = waivers.filter((w) => w.waiver_type === type && w.status === "completed").length;
               const total = members.length;
@@ -257,7 +270,7 @@ export default async function SportsPage() {
           </div>
         </Card>
 
-        <Card>
+        {seesInjuries && <Card>
           <CardHeader title="Active injuries" icon={<AlertTriangle size={16} />} action={<Link href="/injuries" className="text-xs text-sports-600 hover:underline">Manage</Link>} />
           {injuries.length === 0 ? (
             <EmptyState icon={<CheckCircle2 size={20} />} title="No active injuries" description="All players are cleared." />
@@ -275,9 +288,9 @@ export default async function SportsPage() {
               ))}
             </div>
           )}
-        </Card>
+        </Card>}
 
-        <Card>
+        {can("manage_tryouts") && <Card>
           <CardHeader title="Recent tryouts" icon={<Trophy size={16} />} action={<Link href="/tryouts" className="text-xs text-sports-600 hover:underline">Manage</Link>} />
           {tryouts.length === 0 ? (
             <EmptyState icon={<Trophy size={20} />} title="No tryout candidates" action={<Link href="/tryouts" className="text-sm text-sports-600 hover:underline">Set up tryouts →</Link>} />
@@ -300,12 +313,12 @@ export default async function SportsPage() {
               ))}
             </div>
           )}
-        </Card>
+        </Card>}
 
         <Card className="lg:col-span-2">
           <CardHeader title="Equipment inventory" icon={<Wrench size={16} />} action={<Link href="/equipment" className="text-xs text-sports-600 hover:underline">Full inventory</Link>} />
           {equipment.length === 0 ? (
-            <EmptyState icon={<Wrench size={20} />} title="No equipment tracked" action={<Link href="/equipment" className="text-sm text-sports-600 hover:underline">Add inventory →</Link>} />
+            <EmptyState icon={<Wrench size={20} />} title="No equipment yet" action={can("manage_equipment") && <Link href="/equipment" className="text-sm text-sports-600 hover:underline">Add equipment →</Link>} />
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {equipment.map((item: Record<string, unknown>) => {

@@ -124,9 +124,6 @@ export default async function TournamentsPage() {
             <Button size="sm" variant="secondary">Equipment &amp; uniforms</Button>
           </Link>
         </div>
-        <p className="text-xs text-muted-foreground mt-3">
-          Log game results in Standings, confirm travel eligibility on the roster, and track uniform issue/return under Equipment.
-        </p>
       </Card>
 
       <TournamentTools />

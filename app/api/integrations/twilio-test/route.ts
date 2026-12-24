@@ -32,16 +32,16 @@ export async function POST(request: Request) {
   const phone = (profile as { phone?: string | null } | null)?.phone?.trim();
   if (!phone) {
     return NextResponse.json(
-      { error: "Add your phone number on your profile before sending a test SMS." },
+      { error: "Add your phone number to your profile, then send the test text." },
       { status: 400 },
     );
   }
 
   const orgName = await getOrgSmsDisplayName(supabase, orgId);
-  const result = await sendSms(phone, "TouseOS test from your chapter workspace.", { orgName, orgId: orgId });
+  const result = await sendSms(phone, "This is a test text from TouseOS.", { orgName, orgId: orgId });
 
   if (result.status === "failed" || result.error) {
-    return NextResponse.json({ error: result.error ?? "SMS failed" }, { status: 502 });
+    return NextResponse.json({ error: result.error ?? "The test text didn't go through." }, { status: 502 });
   }
 
   await supabase.from("audit_logs").insert({

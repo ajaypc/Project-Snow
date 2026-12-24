@@ -16,6 +16,7 @@ import {
 import { downloadCsv, formatCurrency, formatDate } from "@/lib/utils";
 import type { Reimbursement } from "@/types";
 import { ApprovalChips, ReimbursementList } from "@/components/reimbursements/reimbursement-list";
+import { canReviewHardship } from "@/lib/hardship";
 import { HardshipReviewPanel } from "@/components/payments/hardship-review-panel";
 import { useOrg } from "@/hooks/use-org";
 import {
@@ -317,7 +318,7 @@ export default function ReimbursementsPage() {
         description={`${pendingCount} pending · ${formatCurrency(totalPending)} waiting to be paid`}
         action={
           <div className="flex gap-2 flex-wrap">
-            <Link href="/finance"><Button variant="secondary" size="sm">Budget & Finance</Button></Link>
+            {canViewFinancePage(can) && <Link href="/finance"><Button variant="secondary" size="sm">Budget & Finance</Button></Link>}
             <Link href="/payments"><Button variant="secondary" size="sm">Payments</Button></Link>
             {canReview && (
               <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={() => downloadCsv("reimbursements.csv", reimbs.map((r) => ({ Submitter: r.submitted_by_name ?? "", Amount: r.amount, Category: r.category, Description: r.description, Status: r.status, "Treasurer approval": r.treasurer_approved_by_name ?? (r.treasurer_approved_at ? "yes" : ""), "President approval": r.president_approved_by_name ?? (r.president_approved_at ? "yes" : ""), "Budget line": r.budget_line?.category ?? "", Date: formatDate(r.created_at) })))}>Export</Button>
@@ -372,15 +373,15 @@ export default function ReimbursementsPage() {
           { id: "approved", label: "Approved" },
           { id: "paid", label: "Paid" },
           { id: "rejected", label: "Rejected" },
-          { id: "hardship", label: "Hardship" },
+          ...(canReviewHardship(myRole) ? [{ id: "hardship", label: "Help with dues" }] : []),
           { id: "all", label: "All", count: reimbs.length },
         ]}
         active={tab}
         onChange={setTab}
       />
 
-      {tab === "hardship" && orgId && canReview ? (
-        <HardshipReviewPanel orgId={orgId} />
+      {tab === "hardship" && orgId && canReviewHardship(myRole) ? (
+        <HardshipReviewPanel orgId={orgId} showEmpty />
       ) : loading ? (
         <div className="space-y-2">{[1, 2, 3].map((i) => <Card key={i} className="h-16 animate-pulse bg-surface-2 border-0">&nbsp;</Card>)}</div>
       ) : filtered.length === 0 ? (

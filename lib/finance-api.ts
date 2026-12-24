@@ -64,7 +64,7 @@ export async function ensureSemesterBudgetFromFinance(
     .select("id")
     .single();
 
-  if (error || !budget) return { error: error?.message ?? "Budget create failed" };
+  if (error || !budget) return { error: error?.message ?? "Couldn't create the budget. Try again." };
 
   const expenseCats = DEFAULT_BUDGET_CATEGORIES.filter((c) => c.type === "expense");
   const lineRows = [

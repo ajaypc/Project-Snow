@@ -90,8 +90,8 @@ async function handleStripeEvent(supabase: ServiceClient, event: StripeEvent): P
           userId: failUserId,
           orgId: failed.org_id,
           type: "payment_failed",
-          title: "Bank payment failed",
-          body: "Your bank payment did not go through, so the charge is still open. Please try again.",
+          title: "Bank payment didn't go through",
+          body: "You still owe this charge. Try again from Dues.",
           link: "/payments",
           sendPush: true,
         });
@@ -397,8 +397,8 @@ async function handleStripeEvent(supabase: ServiceClient, event: StripeEvent): P
             userId: failUserId,
             orgId: updated.org_id,
             type: "payment_failed",
-            title: "Payment failed",
-            body: "Your recent payment attempt failed. Please try again or contact your treasurer.",
+            title: "Payment didn't go through",
+            body: "You still owe this charge. Try again from Dues, or ask your treasurer.",
             link: "/payments",
             sendPush: true,
           });

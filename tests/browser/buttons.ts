@@ -3,7 +3,7 @@ import type { Permission } from "@/lib/permissions";
 import type { Group } from "./people";
 
 /** The main button on a page, and the permissions its API route asks for (any one of them). */
-interface MainButton { path: string; name: string; needs: Permission[]; only?: Group[] }
+interface MainButton { path: string; name: string; needs: Permission[]; only?: Group[]; role?: "button" | "link" }
 
 /**
  * `needs` is copied from the route, not from the page, so a page that shows a
@@ -12,13 +12,19 @@ interface MainButton { path: string; name: string; needs: Permission[]; only?: G
  */
 export const BUTTONS: MainButton[] = [
   { path: "/alumni", name: "Add alumni", needs: ["manage_alumni", "edit_roster"] },
-  { path: "/attendance-points", name: "Award", needs: ["manage_events"] },
+  { path: "/attendance-points", name: "Award", needs: ["manage_events", "edit_roster"] },
   { path: "/big-little", name: "Create match", needs: ["edit_roster", "manage_recruitment"] },
   { path: "/club/elections", name: "New election", needs: ["manage_org_settings"] },
   { path: "/club/membership", name: "Add applicant", needs: ["edit_roster"] },
   { path: "/comms", name: "Announcement", needs: ["send_announcements"] },
   { path: "/comms", name: "Email members", needs: ["send_mass_texts"] },
   { path: "/documents", name: "Upload", needs: ["manage_documents"] },
+  // The home pages link to the event form, so these are links.
+  { path: "/dashboard", name: "New event", role: "link", needs: ["manage_events"] },
+  { path: "/sports", name: "New event", role: "link", needs: ["manage_events"] },
+  { path: "/club", name: "New event", role: "link", needs: ["manage_events"] },
+  { path: "/events", name: "New event", role: "link", needs: ["manage_events"] },
+  { path: "/engagement", name: "New brotherhood event", needs: ["manage_events"] },
   { path: "/equipment", name: "Add item", needs: ["manage_equipment", "admin"] },
   { path: "/forms", name: "New form", needs: ["manage_forms"] },
   { path: "/governance", name: "New vote", needs: ["manage_org_settings"] },
@@ -33,6 +39,7 @@ export const BUTTONS: MainButton[] = [
   { path: "/roster", name: "Invite members", needs: ["edit_roster"] },
   { path: "/social-calendar", name: "Schedule post", needs: ["manage_events", "edit_roster"] },
   { path: "/social-collab", name: "New collab", needs: ["manage_social"] },
+  { path: "/social-assets", name: "Add to library", needs: ["manage_social"] },
   { path: "/standards", name: "New case", needs: ["manage_standards"] },
   { path: "/standings", name: "Log game", needs: ["manage_events"] },
   { path: "/tournaments", name: "Add a game", needs: ["manage_events"] },
@@ -45,7 +52,7 @@ export const BUTTONS: MainButton[] = [
 export async function buttonProblems(page: Page, path: string, group: Group, held: Set<Permission>): Promise<string[]> {
   const problems: string[] = [];
   for (const button of BUTTONS.filter((b) => b.path === path && (b.only?.includes(group) ?? true))) {
-    const found = page.getByRole("button", { name: button.name, exact: true }).filter({ visible: true }).first();
+    const found = page.getByRole(button.role ?? "button", { name: button.name, exact: true }).filter({ visible: true }).first();
     const works = (await found.count()) > 0 && (await found.isEnabled());
     const allowed = button.needs.some((permission) => held.has(permission));
     if (works && !allowed) problems.push(`shows "${button.name}", which the server refuses`);

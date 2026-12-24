@@ -20,6 +20,7 @@ import {
   type PlannedCharge,
   type SkippedAssignment,
 } from "@/lib/housing-charges";
+import { canViewFinancePage } from "@/lib/finance-access";
 import { usePermissions } from "@/hooks/use-permissions";
 import { canUpdateMaintenance } from "@/lib/housing-access";
 
@@ -354,7 +355,7 @@ export function HousingClient() {
         action={
           <div className="payments-action-bar flex gap-2 flex-wrap justify-end items-center">
             <Link href="/payments"><Button size="sm" variant="secondary">Payments</Button></Link>
-            <Link href="/finance"><Button size="sm" variant="secondary">Budget</Button></Link>
+            {canViewFinancePage(can) && <Link href="/finance"><Button size="sm" variant="secondary">Budget</Button></Link>}
             {canManageHousing && (
               <>
                 <Button size="sm" icon={<Plus size={14} />} onClick={() => { setRentPlan(null); setRentOpen(true); }}>
@@ -425,7 +426,7 @@ export function HousingClient() {
             <EmptyState
               icon={<Building size={20} />}
               title="No rooms yet"
-              description="Add the rooms in your house, then put members in them."
+              description={canManageHousing ? "Add the rooms in your house, then put members in them." : "Rooms show here once an officer adds them."}
               action={canManageHousing ? <Button size="sm" onClick={() => setRoomOpen(true)}>Add room</Button> : undefined}
             />
           ) : (

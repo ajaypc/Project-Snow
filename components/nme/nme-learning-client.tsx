@@ -107,7 +107,7 @@ export function NmeLearningClient({ orgId }: { orgId: string }) {
         </div>
       )}
 
-      {can("manage_nme") && (
+      {(can("manage_nme") || can("edit_roster")) && (
         <NmeModuleEditor
           orgId={orgId}
           modules={modules.map((m) => ({ ...m, quiz_questions: m.quiz_questions }))}

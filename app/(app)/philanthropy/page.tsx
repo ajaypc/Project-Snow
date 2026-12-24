@@ -142,7 +142,7 @@ export default function PhilanthropyPage() {
         <EmptyState
           icon={<Heart size={24} />}
           title="No campaigns yet"
-          description="Create a donation page or fundraising campaign for your next event."
+          description={canEdit ? "Create a donation page or fundraising campaign for your next event." : "Fundraising campaigns show here once an officer starts one."}
           action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Start a campaign</Button>}
         />
       ) : (

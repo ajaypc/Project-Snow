@@ -81,7 +81,7 @@ export default function PnmInterestFormPage() {
     setSubmitting(false);
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      alert(err.error ?? "Submission failed. Please try again.");
+      alert(err.error ?? "Couldn't send your details. Try again.");
       return;
     }
     setSubmitted(true);
