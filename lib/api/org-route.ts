@@ -5,6 +5,7 @@ import { dbError } from "@/lib/api/errors";
 import { createClient } from "@/lib/supabase/server";
 import { requireAnyPermission } from "@/lib/api-org-role";
 import type { Permission, RoleName } from "@/lib/permissions";
+import { loadSuspendedChapters } from "@/lib/suspended-memberships";
 import { isOrgSuspended } from "@/lib/platform-feature-flags";
 import { limitPublicRequest } from "@/lib/rate-limit";
 
@@ -247,8 +248,11 @@ export function orgRoute<
     if (error) throw error;
 
     const inactive = !membership || membership.status === "removed" || membership.status === "pending_invite";
-    if (inactive) return jsonError(NOT_ALLOWED, 403);
-
+    if (inactive) {
+      // A suspended member can't read their own membership row (migration 226).
+      const suspended = !membership && (await loadSuspendedChapters(supabase)).some((c) => c.org_id === orgId);
+      return jsonError(suspended ? SUSPENDED_MEMBER : NOT_ALLOWED, 403);
+    }
     if (membership.status === "suspended") return jsonError(SUSPENDED_MEMBER, 403);
 
     const role = membership.role as RoleName;

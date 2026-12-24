@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/app-shell";
+import { SuspendedShell } from "@/components/layout/suspended-shell";
+import { loadSuspendedChapters } from "@/lib/suspended-memberships";
 import { isPlatformAdminUser } from "@/lib/platform-admin";
 import {
   IMPERSONATE_ORG_COOKIE,
@@ -111,6 +113,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // First-time onboarding
   if (orgs.length === 0) {
+    const suspendedFrom = await loadSuspendedChapters(supabase);
+    if (suspendedFrom.length > 0) return <SuspendedShell chapters={suspendedFrom}>{children}</SuspendedShell>;
     redirect("/onboarding");
   }
 

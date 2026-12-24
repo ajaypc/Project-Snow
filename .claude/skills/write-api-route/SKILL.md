@@ -54,7 +54,7 @@ Checking first and writing second lets two requests through together. Use a uniq
 
 ## Alerts
 
-Use `notify()` from `lib/notifications.ts` with `to: { permission: "manage_housing" }`, and leave out the person who acted. Keep names and private details out of `title`, because it shows on lock screens. Check for a database trigger first: new charges, overdue charges and task assignments already add an alert, and a second one is a duplicate.
+Use `notify()` from `lib/notifications.ts` with `to: { permission: "manage_housing" }`, and leave out the person who acted. Suspended members are left out unless you pass `includeSuspended`, which is for news about their own membership. Keep names and private details out of `title`, because it shows on lock screens. Check for a database trigger first: new charges, overdue charges and task assignments already add an alert, and a second one is a duplicate. The audit log is read by every officer except for the record types limited in migration 225, so an entry should point to a private record and not repeat what is in it.
 
 ## Files
 

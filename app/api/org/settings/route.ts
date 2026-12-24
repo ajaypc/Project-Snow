@@ -51,7 +51,7 @@ async function membershipRole(
     .select("role")
     .eq("user_id", userId)
     .eq("org_id", orgId)
-    .not("status", "in", "(removed,pending_invite)")
+    .not("status", "in", "(removed,pending_invite,suspended)")
     .maybeSingle();
   return String(data?.role ?? "");
 }

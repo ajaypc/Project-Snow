@@ -18,7 +18,7 @@ async function notifyHardshipReviewers(
     .select("user_id")
     .eq("org_id", orgId)
     .in("role", HARDSHIP_REVIEWER_ROLES)
-    .neq("status", "removed");
+    .not("status", "in", "(removed,pending_invite,suspended)");
   const userIds = [...new Set((reviewers ?? []).map((r) => r.user_id).filter(Boolean) as string[])];
   await Promise.all(
     userIds.map((userId) =>

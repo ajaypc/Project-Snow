@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     .select("org_id")
     .eq("org_id", orgId)
     .eq("user_id", user.id)
-    .not("status", "in", "(removed,pending_invite)")
+    .not("status", "in", "(removed,pending_invite,suspended)")
     .maybeSingle();
 
   if (!membership) return NextResponse.json({ error: "Not a member" }, { status: 403 });

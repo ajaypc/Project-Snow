@@ -51,7 +51,7 @@ async function holderFor(supabase: SupabaseClient, orgId: string, position: stri
     .select("user_id")
     .eq("org_id", orgId)
     .eq("role", position)
-    .not("status", "in", "(removed,pending_invite)")
+    .not("status", "in", "(removed,pending_invite,suspended)")
     .limit(1);
   return (byRole?.[0]?.user_id as string | undefined) ?? null;
 }

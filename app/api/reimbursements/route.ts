@@ -286,7 +286,7 @@ export async function PATCH(request: Request) {
       .select("user_id")
       .eq("org_id", orgId)
       .in("role", [...PRESIDENT_APPROVAL_ROLES])
-      .not("status", "in", "(removed,pending_invite)");
+      .not("status", "in", "(removed,pending_invite,suspended)");
     for (const e of execs ?? []) {
       const uid = String(e.user_id);
       if (!uid || uid === user.id || uid === String(data.submitted_by)) continue;

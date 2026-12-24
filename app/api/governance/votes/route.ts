@@ -33,7 +33,7 @@ async function activeRole(userId: string, orgId: string) {
     .select("role")
     .eq("org_id", orgId)
     .eq("user_id", userId)
-    .not("status", "in", "(removed,pending_invite)")
+    .not("status", "in", "(removed,pending_invite,suspended)")
     .maybeSingle();
   return { service, role: (data?.role ?? null) as string | null };
 }

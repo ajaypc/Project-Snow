@@ -25,7 +25,7 @@ export async function isModulePathAllowedForUser(pathname: string, userId: strin
     const [platformRes, orgsRes] = await Promise.all([
       fetch(`${url}/rest/v1/platform_settings?key=eq.feature_flags&select=value`, { headers, cache: "no-store" }),
       fetch(
-        `${url}/rest/v1/org_members?user_id=eq.${encodeURIComponent(userId)}&status=not.in.(removed,pending_invite)&select=organizations(settings)`,
+        `${url}/rest/v1/org_members?user_id=eq.${encodeURIComponent(userId)}&status=not.in.(removed,pending_invite,suspended)&select=organizations(settings)`,
         { headers, cache: "no-store" },
       ),
     ]);

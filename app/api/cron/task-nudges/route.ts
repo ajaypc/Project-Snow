@@ -58,7 +58,7 @@ export async function GET(request: Request) {
     .select("id, org_id, user_id, role")
     .in("org_id", ids)
     .in("role", ["president", "owner"])
-    .not("status", "in", "(removed,pending_invite)"));
+    .not("status", "in", "(removed,pending_invite,suspended)"));
   if (leadersError) return NextResponse.json({ error: leadersError.message }, { status: 500 });
 
   const since = new Date(now.getTime() - 20 * 60 * 60 * 1000).toISOString();
