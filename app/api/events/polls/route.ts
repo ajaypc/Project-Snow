@@ -4,7 +4,7 @@ import { requirePermission } from "@/lib/api-org-role";
 import { z } from "zod";
 import { dbError } from "@/lib/api/errors";
 
-const voteBody = z.object({ pollId: z.string().uuid(), optionIndex: z.number().int().min(0).max(50) });
+const voteBody = z.object({ pollId: z.guid(), optionIndex: z.number().int().min(0).max(50) });
 
 async function writeClient() {
   try {

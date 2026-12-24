@@ -40,7 +40,7 @@ const STORAGE_PREFIX = "storage:documents/";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!z.guid().safeParse(id).success) return NextResponse.json({ error: "Event not found" }, { status: 404 });
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -118,7 +118,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 /** Create (or top up) the event's blueprint: checklist, tasks, forms, budget. */
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!z.guid().safeParse(id).success) return NextResponse.json({ error: "Event not found" }, { status: 404 });
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

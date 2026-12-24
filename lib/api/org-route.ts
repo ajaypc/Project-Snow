@@ -68,7 +68,8 @@ import { limitPublicRequest } from "@/lib/rate-limit";
  * do not use these.
  */
 
-export const uuid = z.string().uuid();
+/** An id. Not `z.uuid()`, which since zod 4 also checks the version digits and refuses some ids Postgres accepts. */
+export const uuid = z.guid();
 
 const SIGNED_OUT = "Your session has ended. Sign in again.";
 const NOT_ALLOWED = "You don't have permission to do this.";

@@ -48,7 +48,7 @@ export async function GET(request: Request) {
 }
 
 const rsvpBody = z.object({
-  eventId: z.string().uuid(),
+  eventId: z.guid(),
   status: z.enum(["going", "maybe", "not_going"]),
 });
 

@@ -10,8 +10,8 @@ const EXECUTIVE_ROLES = ["owner", "president"];
 const ASSIGNABLE_ROLES = new Set<string>([...GREEK_ROLES, ...SPORTS_ROLES]);
 
 const bodySchema = z.object({
-  orgId: z.string().uuid(),
-  memberId: z.string().uuid(),
+  orgId: z.guid(),
+  memberId: z.guid(),
   role: z.string().refine((r) => ASSIGNABLE_ROLES.has(r), "Unknown role").optional(),
   status: z.enum(["active", "inactive", "alumni", "new_member", "suspended", "removed"]).optional(),
 });

@@ -60,7 +60,7 @@ export async function GET(request: Request) {
 }
 
 const createSchema = z.object({
-  orgId: z.string().uuid(),
+  orgId: z.guid(),
   title: z.string().trim().min(1).max(200),
   options: z.union([z.array(z.string()), z.string()]).optional(),
   voterGroup: z.string().max(50).optional().nullable(),
