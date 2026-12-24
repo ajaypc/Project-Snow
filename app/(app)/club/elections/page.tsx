@@ -264,7 +264,7 @@ export default function ClubElectionsPage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button onClick={createElection}>Create</Button>
+            <Button onClick={createElection} disabled={!form.title.trim()}>Create</Button>
           </>
         }
       >

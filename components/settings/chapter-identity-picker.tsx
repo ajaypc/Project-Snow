@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { orgTerms } from "@/lib/terminology";
 import { Select } from "@/components/ui";
-import { applyChapterTheme, resolveChapterColors } from "@/lib/chapter-theme";
+import { applyChapterTheme, colorsForCampus, resolveChapterColors } from "@/lib/chapter-theme";
 import { getGreekOrgById, greekOrgsForKind } from "@/lib/greek-letter-orgs";
 import { getProductId } from "@/lib/org-product";
 import { universitiesForSelect } from "@/lib/university-colors";
@@ -78,14 +78,11 @@ export function ChapterIdentityPicker({
     let secondary = merged.secondaryColor || resolved.orgSecondary;
 
     if (!manualColors && !colorsTouched) {
-      if (campusOnly && universityChanged && merged.universityId && merged.universityId !== "custom-campus") {
-        primary = resolved.campusPrimary;
-        secondary = resolved.campusSecondary;
-      } else if (isGreek && greekChanged && greekOrg && greekOrg.id !== "custom") {
+      if (greekChanged && greekOrg && greekOrg.id !== "custom") {
         primary = resolved.orgPrimary;
         secondary = resolved.orgSecondary;
-      } else if (isGreek && universityChanged && merged.universityId && merged.universityId !== "custom-campus") {
-        secondary = resolved.campusSecondary;
+      } else if (universityChanged) {
+        ({ primary, secondary } = colorsForCampus({ primary, secondary }, university, greekOrg));
       }
     } else if (colorsTouched) {
       primary = merged.primaryColor || resolved.orgPrimary;

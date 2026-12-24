@@ -19,7 +19,7 @@ import {
 , EmptyState, Input,
   Modal, PageHeader, Select, StatCard, Tabs,
 } from "@/components/ui";
-import { formatDate } from "@/lib/utils";
+import { formatDate, counted } from "@/lib/utils";
 
 interface FormTemplate {
   id: string;
@@ -378,7 +378,7 @@ export default function FormsPage() {
                       })()}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {form.fields.length} field{form.fields.length !== 1 ? "s" : ""} · Created {formatDate(form.created_at)}
+                      {counted(form.fields.length, "question")} · Created {formatDate(form.created_at)}
                       {form.due_date ? (
                         <span className={signerCounts[form.id]?.overdue ? "text-red-600 font-medium" : undefined}>
                           {` · Due ${formatInZone(form.due_date.slice(0, 10), "date", orgTimeZone)}`}
@@ -471,7 +471,7 @@ export default function FormsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="font-semibold text-sm">{template.title}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{template.fields.length} fields · {template.type.replace(/_/g, " ")}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{counted(template.fields.length, "question")} · {template.type.replace(/_/g, " ")}</p>
                     <div className="flex flex-wrap gap-1 mt-2">
                       {template.fields.slice(0, 3).map((f) => (
                         <span key={f.id} className="text-[10px] bg-surface-2 rounded px-1.5 py-0.5 text-muted-foreground">{f.label}</span>
@@ -512,12 +512,11 @@ export default function FormsPage() {
                 <span className="text-sm">Required for all members</span>
               </label>
               <p className="text-xs text-muted-foreground pt-2 border-t border-border">
-                {fields.length} field{fields.length !== 1 ? "s" : ""} · Drag to reorder on the right
+                {fields.length === 0 ? "Add at least one question to save the form." : `${counted(fields.length, "question")}. Drag them to change the order.`}
               </p>
             </div>
           </aside>
           <div className="forms-builder-fields">
-            <p className="text-xs font-medium text-muted-foreground mb-3">Questions</p>
             <SortableFormFields
               fields={fields as FormFieldItem[]}
               onChange={(next) => setFields(next as FormField[])}
@@ -562,22 +561,22 @@ export default function FormsPage() {
             {previewForm.description && <p className="text-sm text-muted-foreground">{previewForm.description}</p>}
             {previewForm.fields.map((field) => (
               <div key={field.id} className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium">
+                <label id={`${field.id}-label`} htmlFor={field.id} className="text-sm font-medium">
                   {field.label}
                   {field.required && <span className="text-red-500 ml-1">*</span>}
                 </label>
                 {field.type === "textarea" ? (
-                  <textarea className="min-h-[80px] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm resize-none" placeholder={field.placeholder} disabled />
+                  <textarea id={field.id} className="min-h-[80px] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm resize-none" placeholder={field.placeholder} disabled />
                 ) : field.type === "checkbox" ? (
-                  <label className="flex items-center gap-2"><input type="checkbox" disabled /><span className="text-sm">I agree</span></label>
+                  <label className="flex items-center gap-2"><input id={field.id} aria-describedby={`${field.id}-label`} type="checkbox" disabled /><span className="text-sm">I agree</span></label>
                 ) : field.type === "signature" ? (
                   <SignaturePad value="" onChange={() => {}} disabled />
                 ) : field.type === "select" ? (
-                  <select className="h-9 rounded-lg border border-border bg-background px-3 text-sm" disabled>
+                  <select id={field.id} className="h-9 rounded-lg border border-border bg-background px-3 text-sm" disabled>
                     {field.options?.map((o) => <option key={o}>{o}</option>)}
                   </select>
                 ) : (
-                  <input type={field.type} className="h-9 rounded-lg border border-border bg-background px-3 text-sm" placeholder={field.placeholder} disabled />
+                  <input id={field.id} type={field.type} className="h-9 rounded-lg border border-border bg-background px-3 text-sm" placeholder={field.placeholder} disabled />
                 )}
               </div>
             ))}

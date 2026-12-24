@@ -4,6 +4,7 @@ import { Building, Save } from "lucide-react";
 import { Button, Card, CardHeader, Input, Select, Section } from "@/components/ui";
 import { ChapterIdentityPicker } from "@/components/settings/chapter-identity-picker";
 import { orgTypeLabel } from "@/lib/utils";
+import { COUNCIL_OPTIONS } from "@/lib/council-options";
 
 export interface OrgProfileFormData {
   name: string;
@@ -41,7 +42,16 @@ export function OrgProfileForm({ form, org, isAdmin, saving, onChange, onSave }:
             hint="Texts start with this name, for example Alpha Chi: meeting at 7 PM."
           />
           <Input label="Campus / University" value={form.campus} onChange={(e) => onChange({ campus: e.target.value })} disabled={!isAdmin} />
-          <Input label="Council or league" placeholder="IFC, Panhellenic, Campus Rec" value={form.councilOrLeague} onChange={(e) => onChange({ councilOrLeague: e.target.value })} disabled={!isAdmin} />
+          <Select
+            label="Council or league"
+            value={form.councilOrLeague}
+            onChange={(e) => onChange({ councilOrLeague: e.target.value })}
+            options={COUNCIL_OPTIONS.some((o) => o.value === form.councilOrLeague)
+              ? [...COUNCIL_OPTIONS]
+              // Typed by hand before this was a list: keep it until someone picks another.
+              : [...COUNCIL_OPTIONS, { value: form.councilOrLeague, label: form.councilOrLeague }]}
+            disabled={!isAdmin}
+          />
           <Input label="Contact email" type="email" value={form.contactEmail} onChange={(e) => onChange({ contactEmail: e.target.value })} disabled={!isAdmin} />
           <Select
             label="Privacy"

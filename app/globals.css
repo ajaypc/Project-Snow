@@ -1676,7 +1676,7 @@
     padding: 14px 16px;
     border-radius: var(--radius-lg, 12px);
     border: 1px solid var(--color-border);
-    background: linear-gradient(135deg, var(--color-bg-raised) 0%, var(--color-surface-2, #f4f4f5) 100%);
+    background: var(--color-bg-subtle);
   }
 
   .academic-fields-grid {
@@ -2012,7 +2012,7 @@ button.ds-row-list-item:focus-visible { outline-offset: -2px; }
 .landing-faq[open] .landing-faq-mark { transform: rotate(45deg); }
 
 /* Chapter colour used as text must stay readable on the dark background. */
-[data-theme="dark"] :is(.text-primary, .text-org, .text-accent, .text-greek-500, .text-greek-600, .text-greek-700, .text-sports-400, .text-sports-600, .text-sports-700, .hover\:text-primary:hover) {
+[data-theme="dark"] :is(.text-primary, .text-org, .text-accent, .text-greek-500, .text-greek-600, .text-greek-700, .text-greek-800, .text-sports-400, .text-sports-600, .text-sports-700, .text-club-500, .text-club-600, .text-club-700, .hover\:text-primary:hover, .hover\:text-greek-600:hover, .group:hover .group-hover\:text-greek-600, .group:hover .group-hover\:text-greek-700) {
   color: var(--color-org-text);
 }
 

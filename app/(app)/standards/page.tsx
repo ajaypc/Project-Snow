@@ -12,7 +12,7 @@ import {
   Badge, Button, Card, EmptyState, Input,
   Modal, PageHeader, Select, StatCard, Tabs, Textarea,
 } from "@/components/ui";
-import { counted, formatDate } from "@/lib/utils";
+import { counted, formatDate, sentenceCase } from "@/lib/utils";
 import { filterActiveMembers } from "@/lib/member-filters";
 
 interface RestorativeAction {
@@ -264,7 +264,8 @@ export default function StandardsPage() {
     // A date and time typed in the browser is local time; send a real instant.
     const hearingAt = meetingForm.time
       ? localInputToIso(`${meetingForm.date}T${meetingForm.time}`)
-      : meetingForm.date;
+      // No time given: noon, so the day is the same in every US time zone.
+      : `${meetingForm.date}T18:00:00Z`;
     const attendeeNames = meetingForm.attendeeIds
       .map((id) => members.find((m) => m.id === id)?.full_name)
       .filter(Boolean);
@@ -375,13 +376,13 @@ export default function StandardsPage() {
                     <p className="font-semibold text-sm text-foreground">
                       {c.respondent_name ? `Case: ${c.respondent_name}` : "Anonymous case"}
                     </p>
-                    <Badge label={c.status.replace("_", " ")} color={STATUS_COLOR[c.status] as "green"} />
-                    <Badge label={c.case_type.replace("_", " ")} color="gray" />
+                    <Badge label={sentenceCase(c.status)} color={STATUS_COLOR[c.status] as "green"} />
+                    <Badge label={sentenceCase(c.case_type)} color="gray" />
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{c.description}</p>
                   <div className="flex items-center gap-3 mt-1">
                     <span className="text-xs text-muted-foreground">Opened {formatDate(c.created_at)}</span>
-                    {c.hearing_date && <span className="text-xs text-blue-600">Hearing: {formatDate(c.hearing_date)}</span>}
+                    {c.hearing_date && <span className="text-xs font-medium text-foreground">Hearing: {formatDate(c.hearing_date)}</span>}
                     {(c.sanctions?.length ?? 0) > 0 && (
                       <span className="text-xs text-red-600">{counted(c.sanctions.length, "consequence")}</span>
                     )}

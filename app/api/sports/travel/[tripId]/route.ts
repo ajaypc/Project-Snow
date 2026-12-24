@@ -6,6 +6,7 @@ import { getProductId } from "@/lib/org-product";
 import { getPointsEligibilityMin } from "@/lib/attendance-points";
 import { computeTravelReadiness } from "@/lib/sports-travel-readiness";
 import { logError } from "@/lib/api/errors";
+import { isPlayer } from "@/lib/member-kinds";
 
 export async function GET(
   request: Request,
@@ -44,7 +45,7 @@ export async function GET(
   const [costsRes, rosterRes, membersRes, waiversRes, pointsRes, pointsMin, tripChargeRes] = await Promise.all([
     supabase.from("sports_trip_costs").select("*").eq("trip_id", tripId),
     supabase.from("sports_travel_roster").select("*, member_profiles(id, full_name, membership_status, payment_status, attendance_rate, is_injured)").eq("trip_id", tripId),
-    supabase.from("member_profiles").select("id, full_name, membership_status, payment_status, attendance_rate, is_injured").eq("org_id", orgId).eq("membership_status", "active"),
+    supabase.from("member_profiles").select("id, full_name, role, membership_status, payment_status, attendance_rate, is_injured").eq("org_id", orgId).eq("membership_status", "active"),
     fetchAllRows(() => supabase.from("sports_waivers").select("id, member_id, waiver_type, status").eq("org_id", orgId).eq("status", "completed")),
     fetchAllRows(() => supabase.from("member_point_entries").select("id, member_id, points, entry_type").eq("org_id", orgId)),
     getPointsEligibilityMin(supabase, orgId),
@@ -87,7 +88,7 @@ export async function GET(
     hotelAssignedCount: roster.filter((r) => r.hotel_assignment).length,
     rosterPaidCount,
     tripFeesPushed: Boolean(tripChargeRes.data?.id),
-    members: members.map((mem) => ({
+    members: members.filter((mem) => isPlayer(mem.role)).map((mem) => ({
       id: String(mem.id),
       full_name: String(mem.full_name),
       membership_status: String(mem.membership_status),

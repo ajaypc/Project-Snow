@@ -142,8 +142,8 @@ export function TournamentBracketManager({ orgId }: { orgId: string }) {
             {BRACKET_TYPES.find((t) => t.value === bracketType)?.description}
           </p>
           <div>
-            <label className="text-sm font-medium block mb-1">Teams (one per line)</label>
-            <textarea className="w-full min-h-[120px] rounded-lg border border-border bg-background px-3 py-2 text-sm" placeholder={"Team Alpha\nTeam Beta\nTeam Gamma\nTeam Delta"} value={teamsText} onChange={(e) => setTeamsText(e.target.value)} />
+            <label htmlFor="teams-one-per-line" className="text-sm font-medium block mb-1">Teams (one per line)</label>
+            <textarea id="teams-one-per-line" className="w-full min-h-[120px] rounded-lg border border-border bg-background px-3 py-2 text-sm" placeholder={"Team Alpha\nTeam Beta\nTeam Gamma\nTeam Delta"} value={teamsText} onChange={(e) => setTeamsText(e.target.value)} />
           </div>
         </div>
       </Modal>

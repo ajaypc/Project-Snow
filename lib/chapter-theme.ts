@@ -61,6 +61,21 @@ export function resolveChapterColors(input: ChapterThemeInput): ResolvedChapterC
   };
 }
 
+/**
+ * A group's own colors after it picks its campus. Without a national group it
+ * starts in the campus colors, not the stock green; with one it keeps that
+ * group's main color and takes the campus accent.
+ */
+export function colorsForCampus(
+  current: { primary: string; secondary: string },
+  university: UniversityPreset | undefined,
+  greekOrg?: { id: string },
+): { primary: string; secondary: string } {
+  if (!university || university.id === "custom-campus") return current;
+  const national = Boolean(greekOrg && greekOrg.id !== "custom");
+  return { primary: national ? current.primary : university.primary, secondary: university.secondary };
+}
+
 const SCALE_LIGHTNESS = [97, 94, 88, 78, 62, 48, 38, 30, 22, 16, 10];
 
 function scaleFromHex(primaryHex: string, secondaryHex: string, prefix: string): Record<string, string> {

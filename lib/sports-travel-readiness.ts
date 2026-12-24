@@ -91,19 +91,19 @@ export function computeTravelReadiness(input: TravelReadinessInput): TravelReadi
     {
       key: "drivers",
       label: "Drivers assigned",
-      ok: input.driversCount > 0 || input.rosterCount === 0,
+      ok: input.driversCount > 0,
       detail: counted(input.driversCount, "driver"),
     },
     {
       key: "hotels",
       label: "Hotel assignments",
-      ok: input.hotelAssignedCount > 0 || input.rosterCount === 0,
+      ok: input.hotelAssignedCount > 0,
       detail: `${input.hotelAssignedCount} assigned`,
     },
     {
       key: "fees",
       label: "Trip fees collected",
-      ok: !input.tripFeesPushed || input.rosterCount === 0 || (input.rosterPaidCount ?? 0) >= input.rosterCount,
+      ok: Boolean(input.tripFeesPushed) && input.rosterCount > 0 && (input.rosterPaidCount ?? 0) >= input.rosterCount,
       detail: input.tripFeesPushed
         ? `${input.rosterPaidCount ?? 0}/${input.rosterCount} paid`
         : "Save the budget, then charge players",

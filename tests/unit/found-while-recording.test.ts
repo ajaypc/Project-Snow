@@ -1,3 +1,5 @@
+import { colorsForCampus } from "@/lib/chapter-theme";
+import { getUniversityById } from "@/lib/university-colors";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isLoading } from "@/components/providers/request-code-notice";
@@ -51,4 +53,17 @@ it("every team, chapter and club button colour exists", () => {
     }
   }
   expect([...missing]).toEqual([]);
+});
+
+describe("a new group picks its campus", () => {
+  const stock = { primary: "#004225", secondary: "#0B1F3A" };
+  const tamu = getUniversityById("texas-am");
+  it("starts in the campus colors", () => {
+    expect(colorsForCampus(stock, tamu)).toEqual({ primary: "#500000", secondary: "#FFFFFF" });
+    expect(colorsForCampus(stock, tamu, { id: "custom" }).primary).toBe("#500000");
+  });
+  it("keeps its national group's color, and changes nothing for an unlisted campus", () => {
+    expect(colorsForCampus({ primary: "#00498F", secondary: "#FFD700" }, tamu, { id: "alpha-epsilon-pi" }).primary).toBe("#00498F");
+    expect(colorsForCampus(stock, undefined)).toEqual(stock);
+  });
 });

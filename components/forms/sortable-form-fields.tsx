@@ -82,8 +82,8 @@ function SortableFieldRow({
           />
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">Kind of answer</label>
-              <select
+              <label htmlFor="kind-of-answer" className="text-sm font-medium">Kind of answer</label>
+              <select id="kind-of-answer"
                 className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 value={field.type}
                 onChange={(e) => onUpdate(field.id, { type: e.target.value as FormFieldItem["type"] })}
@@ -115,8 +115,8 @@ function SortableFieldRow({
               onChange={(e) => onUpdate(field.id, { page: Math.max(1, parseInt(e.target.value, 10) || 1) })}
             />
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">When to show it</label>
-              <select
+              <label htmlFor="when-to-show-it" className="text-sm font-medium">When to show it</label>
+              <select id="when-to-show-it"
                 className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 value={field.showWhen?.fieldId ?? ""}
                 onChange={(e) => {

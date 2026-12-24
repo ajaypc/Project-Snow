@@ -90,7 +90,7 @@ export function FinanceForecastsSection({
         title="No budget yet"
         description="Create a budget to see forecasts."
         action={(
-          <div className="flex flex-wrap gap-2 justify-center">
+          <div className="flex flex-wrap gap-2">
             {onCreateBudget ? (
               <Button size="sm" variant="secondary" onClick={onCreateBudget}>Create budget</Button>
             ) : (

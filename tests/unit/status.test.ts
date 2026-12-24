@@ -28,6 +28,6 @@ describe("NME progress", () => {
       { id: "o1", is_required: false },
       { id: "o2", is_required: false },
     ];
-    expect(nmeProgress(modules, ["r0", "r1", "o1"])).toMatchObject({ done: 2, total: 6, percent: 33, label: "2 of 6 required modules" });
+    expect(nmeProgress(modules, ["r0", "r1", "o1"])).toMatchObject({ done: 2, total: 6, percent: 33, label: "2 of 6 required lessons" });
   });
 });

@@ -133,7 +133,7 @@ export default function TryoutsPage() {
     <div className="ds-page-stack">
       <PageHeader
         title="Tryouts"
-        description={`${tryouts.length} candidates · ${byStatus.accepted.length} accepted`}
+        description={`${tryouts.length} ${tryouts.length === 1 ? "candidate" : "candidates"} · ${byStatus.accepted.length} accepted`}
         action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add candidate</Button>}
       />
 
@@ -215,7 +215,7 @@ export default function TryoutsPage() {
                     <p className="font-medium text-sm">{t.candidate_name}</p>
                     <Badge label={t.status} color={t.status === "accepted" ? "green" : t.status === "cut" ? "red" : t.status === "invited" ? "blue" : "yellow"} />
                   </div>
-                  <p className="text-xs text-muted-foreground">{t.position ?? "—"} · {t.experience_level}</p>
+                  <p className="text-xs text-muted-foreground">{t.position || "No position given"}</p>
                   {t.overall_score && <p className="text-xs text-muted-foreground">Score: {t.overall_score}/5</p>}
                 </div>
                 <div className="flex gap-2 flex-shrink-0">
@@ -253,13 +253,13 @@ export default function TryoutsPage() {
             { label: "Availability", key: "availability", placeholder: "M/W/F 4-6pm" },
           ].map((field) => (
             <div key={field.key} className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">{field.label}</label>
-              <input type={field.type ?? "text"} className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder={field.placeholder} value={String(newCandidate[field.key as keyof typeof newCandidate])} onChange={(e) => setNewCandidate({ ...newCandidate, [field.key]: e.target.value })} />
+              <label htmlFor={`candidate-${field.key}`} className="text-sm font-medium">{field.label}</label>
+              <input id={`candidate-${field.key}`} type={field.type ?? "text"} className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder={field.placeholder} value={String(newCandidate[field.key as keyof typeof newCandidate])} onChange={(e) => setNewCandidate({ ...newCandidate, [field.key]: e.target.value })} />
             </div>
           ))}
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <label className="text-sm font-medium">Prior teams</label>
-            <input className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="HS varsity, club team..." value={newCandidate.priorTeams} onChange={(e) => setNewCandidate({ ...newCandidate, priorTeams: e.target.value })} />
+            <label htmlFor="candidate-prior-teams" className="text-sm font-medium">Prior teams</label>
+            <input id="candidate-prior-teams" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="HS varsity, club team..." value={newCandidate.priorTeams} onChange={(e) => setNewCandidate({ ...newCandidate, priorTeams: e.target.value })} />
           </div>
         </div>
       </Modal>
@@ -272,10 +272,10 @@ export default function TryoutsPage() {
           {EVAL_FIELDS.map((field) => (
             <div key={field.key}>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-sm font-medium">{field.label}</label>
+                <label htmlFor={`score-${field.key}`} className="text-sm font-medium">{field.label}</label>
                 <span className="text-sm font-bold text-sports-600">{evalScores[field.key]}/5</span>
               </div>
-              <input type="range" min="1" max="5" step="1" className="w-full accent-sports-600" value={evalScores[field.key]} onChange={(e) => setEvalScores({ ...evalScores, [field.key]: parseInt(e.target.value) })} />
+              <input id={`score-${field.key}`} type="range" min="1" max="5" step="1" className="w-full accent-sports-600" value={evalScores[field.key]} onChange={(e) => setEvalScores({ ...evalScores, [field.key]: parseInt(e.target.value) })} />
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>1 – Poor</span><span>5 – Excellent</span>
               </div>
@@ -286,8 +286,8 @@ export default function TryoutsPage() {
             <ProgressBar value={(Object.values(evalScores).reduce((a, b) => a + b, 0) / Object.values(evalScores).length) * 20} color="blue" className="mt-2" />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Notes</label>
-            <textarea className="min-h-[80px] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" placeholder="Captain/coach notes..." value={evalNotes} onChange={(e) => setEvalNotes(e.target.value)} />
+            <label htmlFor="evaluation-notes" className="text-sm font-medium">Notes</label>
+            <textarea id="evaluation-notes" className="min-h-[80px] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" placeholder="Captain/coach notes..." value={evalNotes} onChange={(e) => setEvalNotes(e.target.value)} />
           </div>
         </div>
       </Modal>

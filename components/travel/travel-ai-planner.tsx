@@ -68,7 +68,7 @@ export function TravelAiPlanner({ orgId, product, onApply }: TravelAiPlannerProp
         "Brotherhood retreat at Lake Travis, 2 nights, team-building activities",
       ]
     : [
-        "Away tournament in Columbus OH, 22 players, 2-night hotel, van rental from campus",
+        "Away tournament in Dallas, 22 players, 2-night hotel, van rental from campus",
         "Regional championship weekend, flights + equipment transport",
       ];
 

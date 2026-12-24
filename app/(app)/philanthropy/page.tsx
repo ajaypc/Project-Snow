@@ -10,7 +10,7 @@ import {
   Badge, Button, Card, CardHeader, EmptyState,
   Modal, Input, PageHeader, ProgressBar, StatCard, Textarea,
 } from "@/components/ui";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, counted } from "@/lib/utils";
 import type { PhilanthropyCampaign } from "@/types";
 import { usePermissions } from "@/hooks/use-permissions";
 import { getProductId } from "@/lib/org-product";
@@ -120,7 +120,7 @@ export default function PhilanthropyPage() {
     <div className="ds-page-stack">
       <PageHeader
         title={getProductId(orgType) === "greek" ? "Philanthropy" : "Fundraising"}
-        description={`${campaigns.length} campaigns · ${formatCurrency(totalRaised)} raised total`}
+        description={`${counted(campaigns.length, "campaign")} · ${formatCurrency(totalRaised)} raised total`}
         action={canEdit && <Button size="sm" className="officer-touch" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New campaign</Button>}
       />
 

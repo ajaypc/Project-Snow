@@ -8,6 +8,7 @@ import {
   Badge, Button, Card, EmptyState, Modal, Textarea,
 } from "@/components/ui";
 import type { PnmLead } from "@/types";
+import { counted, sentenceCase } from "@/lib/utils";
 
 interface Evaluation {
   id: string;
@@ -123,7 +124,7 @@ export function PnmVotingPanel({ orgId, leads }: Props) {
               <span className="w-6 text-center font-bold text-muted-foreground">{i + 1}</span>
               <div className="flex-1">
                 <p className="font-medium text-sm">{lead.full_name}</p>
-                <p className="text-xs text-muted-foreground">{lead.status.replace(/_/g, " ")} · {evaluations.filter((e) => e.pnm_id === lead.id).length} votes</p>
+                <p className="text-xs text-muted-foreground">{sentenceCase(lead.status)} · {counted(evaluations.filter((e) => e.pnm_id === lead.id).length, "rating")}</p>
               </div>
               {avg !== null ? (
                 <div className="flex items-center gap-1">
@@ -131,9 +132,9 @@ export function PnmVotingPanel({ orgId, leads }: Props) {
                   <span className="font-bold">{avg}</span>
                 </div>
               ) : (
-                <Badge label="No votes" color="gray" />
+                <Badge label="Not rated" color="gray" />
               )}
-              <Button size="sm" variant="secondary" onClick={() => setSelectedPnm(lead)}>Vote</Button>
+              <Button size="sm" variant="secondary" onClick={() => setSelectedPnm(lead)}>Rate</Button>
             </Card>
           ))}
         </div>
@@ -154,10 +155,11 @@ export function PnmVotingPanel({ orgId, leads }: Props) {
           {CRITERIA.map((c) => (
             <div key={c.key}>
               <div className="flex justify-between mb-1">
-                <label className="text-sm font-medium">{c.label}</label>
+                <label htmlFor={`rate-${c.key}`} className="text-sm font-medium">{c.label}</label>
                 <span className="text-sm text-muted-foreground">{scores[c.key] ?? 3}/5</span>
               </div>
               <input
+                id={`rate-${c.key}`}
                 type="range"
                 min={1}
                 max={5}

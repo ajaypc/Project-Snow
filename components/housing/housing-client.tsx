@@ -623,7 +623,7 @@ export function HousingClient() {
       <Modal open={roomOpen} onClose={() => setRoomOpen(false)} title="Add room" footer={
         <>
           <Button variant="secondary" onClick={() => setRoomOpen(false)}>Cancel</Button>
-          <Button loading={busy} onClick={addRoom}>Save</Button>
+          <Button loading={busy} onClick={addRoom} disabled={!roomForm.roomNumber}>Save</Button>
         </>
       }>
         <div className="space-y-3">

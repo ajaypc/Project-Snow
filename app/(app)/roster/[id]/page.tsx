@@ -1,3 +1,4 @@
+import { avatarInitials } from "@/lib/avatar";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +12,7 @@ import {
   Briefcase, Calendar, ChevronLeft, GraduationCap,
   Heart, Mail, MapPin, Phone, Shield, Star, Users,
 } from "lucide-react";
-import { formatDate, getStatusColor } from "@/lib/utils";
+import { formatDate, getStatusColor, sentenceCase } from "@/lib/utils";
 import { ROLE_LABELS } from "@/lib/permissions";
 import type { MemberProfile, Payment } from "@/types";
 import {
@@ -82,7 +83,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
               <img src={member.profile_photo_url} alt={member.full_name} className="w-20 h-20 rounded-2xl object-cover border-2 border-border" />
             ) : (
               <div className="w-20 h-20 rounded-2xl bg-greek-100 dark:bg-greek-950/50 flex items-center justify-center text-2xl font-bold text-greek-700">
-                {member.full_name.slice(0, 2).toUpperCase()}
+                {avatarInitials(member.full_name)}
               </div>
             )}
             <div className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-background ${member.membership_status === "active" ? "bg-green-500" : "bg-gray-400"}`} />
@@ -146,6 +147,9 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
                 <span className="text-sm text-foreground">{String(item.value)}</span>
               </div>
             ))}
+            {![member.class_year, member.graduation_year, member.major, member.hometown, member.birthday, member.interests?.length].some(Boolean) && (
+              <p className="text-sm text-muted-foreground">Nothing added yet. Members fill this in under Profile &amp; account.</p>
+            )}
             {member.interests && member.interests.length > 0 && (
               <div className="pt-1">
                 <p className="text-xs text-muted-foreground mb-1.5">Interests</p>
@@ -164,11 +168,15 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
           <div className="space-y-4">
             <div>
               <p className="text-xs text-muted-foreground mb-2">Attendance</p>
-              <ProgressBar value={member.attendance_rate} label={`${attendanceCount} events attended · ${member.attendance_rate}%`} color={member.attendance_rate >= 80 ? "green" : "yellow"} size="md" />
+              {attendanceCount === 0 && member.attendance_rate === 100
+                ? <p className="text-sm text-muted-foreground">No events yet</p>
+                : <ProgressBar value={member.attendance_rate} label={`${attendanceCount} ${attendanceCount === 1 ? "event" : "events"} attended · ${member.attendance_rate}%`} color={member.attendance_rate >= 80 ? "green" : "yellow"} size="md" />}
             </div>
             <div>
               <p className="text-xs text-muted-foreground mb-2">Forms</p>
-              <ProgressBar value={member.forms_required > 0 ? Math.round((member.forms_completed / member.forms_required) * 100) : 100} label={`${member.forms_completed}/${member.forms_required} completed`} color={member.forms_completed === member.forms_required ? "green" : "red"} />
+              {member.forms_required === 0
+                ? <p className="text-sm text-muted-foreground">No required forms</p>
+                : <ProgressBar value={member.forms_required > 0 ? Math.round((member.forms_completed / member.forms_required) * 100) : 100} label={`${member.forms_completed}/${member.forms_required} completed`} color={member.forms_completed === member.forms_required ? "green" : "red"} />}
             </div>
           </div>
         </Card>
@@ -181,7 +189,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
                 <div className="p-2 bg-surface-1 rounded"><p className="text-xs text-muted-foreground">Paid</p><p className="text-sm font-bold text-green-600">${paid.toFixed(0)}</p></div>
                 <div className="p-2 bg-surface-1 rounded"><p className="text-xs text-muted-foreground">Outstanding</p><p className={`text-sm font-bold ${outstanding > 0 ? "text-red-500" : "text-muted-foreground"}`}>${outstanding.toFixed(0)}</p></div>
               </div>
-              <Badge label={member.payment_status} color={member.payment_status === "current" ? "green" : "red"} />
+              <Badge label={outstanding <= 0 ? "Nothing owed" : member.payment_status === "current" ? "Due" : sentenceCase(member.payment_status)} color={outstanding <= 0 ? "green" : member.payment_status === "current" ? "yellow" : "red"} />
             </div>
           </Card>
         ) : null}

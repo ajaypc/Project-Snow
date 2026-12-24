@@ -251,7 +251,7 @@ export function TravelListPage() {
         tabs={[
           { id: "trips", label: "Upcoming", count: upcoming.length },
           { id: "past", label: "Past", count: past.length },
-          ...(isGreek ? [{ id: "templates", label: "Templates", count: templates.length }] : []),
+          ...(isGreek || tab === "templates" ? [{ id: "templates", label: "Templates", count: templates.length }] : []),
         ]}
         active={tab}
         onChange={setTab}
@@ -334,7 +334,7 @@ export function TravelListPage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button onClick={createTrip}>Create trip</Button>
+            <Button onClick={createTrip} disabled={product === "greek" ? !greekForm.name || !greekForm.startDate : !sportsForm.title || !sportsForm.departureDate}>Create trip</Button>
           </>
         }
       >
@@ -386,7 +386,7 @@ export function TravelListPage() {
           </div>
         ) : (
           <div className="ds-page-stack" style={{ gap: 12 }}>
-            <Input label="Trip title *" value={sportsForm.title} onChange={(e) => setSportsForm({ ...sportsForm, title: e.target.value })} placeholder="State Championships – Columbus" />
+            <Input label="Trip title *" value={sportsForm.title} onChange={(e) => setSportsForm({ ...sportsForm, title: e.target.value })} placeholder="Away match in Austin" />
             <Select
               label="Trip type"
               value={sportsForm.type ?? "away_game"}

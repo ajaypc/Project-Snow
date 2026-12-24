@@ -31,5 +31,5 @@ export function nmeProgress(
   const done = required.filter((m) => completed.has(m.id)).length;
   const total = required.length;
   const percent = total > 0 ? Math.round((done / total) * 100) : null;
-  return { done, total, percent, label: `${done} of ${total} required modules` };
+  return { done, total, percent, label: `${done} of ${total} required lessons` };
 }

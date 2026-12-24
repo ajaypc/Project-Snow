@@ -184,12 +184,12 @@ export function GreekMatchSettings({
             <CardHeader title="Your GreekMatch profile" action={<Badge label="Active" color="green" dot />} />
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium">Display name</label>
-                <input className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={form.displayName} onChange={(e) => onChange({ displayName: e.target.value })} />
+                <label htmlFor="display-name" className="text-sm font-medium">Display name</label>
+                <input id="display-name" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={form.displayName} onChange={(e) => onChange({ displayName: e.target.value })} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium">Age</label>
-                <input type="number" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={form.age} onChange={(e) => onChange({ age: e.target.value })} />
+                <label htmlFor="age" className="text-sm font-medium">Age</label>
+                <input id="age" type="number" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={form.age} onChange={(e) => onChange({ age: e.target.value })} />
               </div>
             </div>
 

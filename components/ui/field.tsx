@@ -8,12 +8,15 @@ const control =
   "disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-error";
 
 function FieldShell({ label, required, error, hint, htmlFor, children }: { label?: string; required?: boolean; error?: string; hint?: string; htmlFor: string; children: React.ReactNode }) {
+  // Some labels already end in a star; show it once either way.
+  const starred = required || /\s*\*$/.test(label ?? "");
+  const text = label?.replace(/\s*\*$/, "");
   return (
     <div className="flex flex-col gap-1">
       {label && (
         <label htmlFor={htmlFor} className="text-xs font-medium text-muted">
-          {label}
-          {required && <span className="ml-1 text-error" aria-hidden>*</span>}
+          {text}
+          {starred && <span className="ml-1 text-error" aria-hidden>*</span>}
         </label>
       )}
       {children}

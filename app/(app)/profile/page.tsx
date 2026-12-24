@@ -321,7 +321,7 @@ export default function ProfilePage() {
     <div className="space-y-5 max-w-2xl mx-auto">
       <PageHeader title="Profile & account" description="Your details, sign-in and alerts" />
 
-      {orgId && <NmeProgressBanner orgId={orgId} />}
+      {orgId && memberProfile?.membership_status === "new_member" && <NmeProgressBanner orgId={orgId} />}
 
       <ProfileHeader
         fullName={form.fullName || memberProfile?.full_name || "You"}

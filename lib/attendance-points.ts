@@ -193,10 +193,14 @@ export async function sumMemberPoints(
   }, 0);
 }
 
+/**
+ * Points a player needs before travelling: only when the team set a number.
+ * Teams have no Points page, so a default would stop everyone from travelling.
+ */
 export async function getPointsEligibilityMin(supabase: SupabaseClient, orgId: string): Promise<number> {
   const { data: org } = await supabase.from("organizations").select("settings").eq("id", orgId).single();
   const settings = (org?.settings ?? {}) as Record<string, unknown>;
-  return Number(settings.points_eligibility_min ?? DEFAULT_ELIGIBILITY_MIN);
+  return Number(settings.points_eligibility_min ?? 0);
 }
 
 /** The database allows one award per person per event or task, and one per request (migration 222). */

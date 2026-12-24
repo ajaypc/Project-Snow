@@ -73,7 +73,6 @@ export async function POST(request: Request) {
   const lateFeeDaysAfterDue = body.lateFeeDaysAfterDue != null ? Number(body.lateFeeDaysAfterDue) : undefined;
   const balanceAlertThreshold = body.balanceAlertThreshold != null ? Number(body.balanceAlertThreshold) : undefined;
   const complete = Boolean(body.complete);
-  const importRoster = Boolean(body.importRoster);
 
   const patch: Record<string, unknown> = {
     org_id: orgId,
@@ -109,36 +108,7 @@ export async function POST(request: Request) {
     });
   }
 
-  if (complete && importRoster && semesterDuesAmount != null && semesterDuesAmount > 0) {
-    const service = await getServiceDb();
-    const { data: members } = await service
-      .from("member_profiles")
-      .select("id")
-      .eq("org_id", orgId)
-      .in("membership_status", ["active", "new_member"]);
-
-    const { data: item } = await service.from("payment_items").insert({
-      org_id: orgId,
-      title: settings?.semester_label ?? "Semester dues",
-      amount: semesterDuesAmount,
-      category: "dues",
-      due_date: semesterDuesDueDate ?? null,
-    }).select("id").single();
-
-    if (item && members?.length) {
-      const rows = members.map((m) => ({
-        org_id: orgId,
-        member_id: m.id,
-        payment_item_id: item.id,
-        amount: semesterDuesAmount,
-        paid_amount: 0,
-        status: "pending",
-        due_date: semesterDuesDueDate ?? null,
-        late_fee: Number(settings?.late_fee_amount ?? 0),
-      }));
-      await service.from("payments").insert(rows);
-    }
-  }
-
+  // Dues are charged by /api/finance/dues/launch-semester alone. This route used
+  // to charge them as well, so finishing the setup billed everyone twice.
   return NextResponse.json({ settings });
 }

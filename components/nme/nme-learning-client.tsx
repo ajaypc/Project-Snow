@@ -122,9 +122,10 @@ export function NmeLearningClient({ orgId }: { orgId: string }) {
           ))}
         </div>
       ) : modules.length === 0 ? (
-        <Card>
+        // Editors already read this in the card above.
+        can("manage_nme") || can("edit_roster") ? null : <Card>
           <p className="type-small" style={{ color: "var(--color-text-secondary)" }}>
-            No lessons yet.
+            No lessons yet. They show here once an officer adds them.
           </p>
         </Card>
       ) : (
@@ -134,7 +135,7 @@ export function NmeLearningClient({ orgId }: { orgId: string }) {
             const locked = !done && isLocked(mod);
             const kind = inferNmeContentKind(mod.quiz_questions, mod.content, mod.content_kind);
             const badge = typeBadge(kind);
-            const status = done ? "Complete" : locked ? "Not started" : "In progress";
+            const status = done ? "Complete" : locked ? "Locked" : "Not started";
 
             return (
               <Card key={mod.id}>
@@ -144,7 +145,7 @@ export function NmeLearningClient({ orgId }: { orgId: string }) {
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
                   <Badge label={badge.label} color="gray" />
-                  <Badge label={status} color={done ? "green" : locked ? "gray" : "blue"} />
+                  <Badge label={status} color={done ? "green" : "gray"} />
                   {mod.is_required && <Badge label="Required" color="purple" />}
                 </div>
                 {mod.description && (
@@ -154,7 +155,7 @@ export function NmeLearningClient({ orgId }: { orgId: string }) {
                 )}
                 {!done && !locked && (
                   <Button size="sm" onClick={() => setActiveModule(mod)}>
-                    {status === "In progress" ? "Continue" : "Start"}
+                    Start
                   </Button>
                 )}
                 {done && (

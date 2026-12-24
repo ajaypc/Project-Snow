@@ -8,6 +8,7 @@ import {
 } from "@/components/ui";
 import { BankConnectCard } from "@/components/finance/bank-connect-card";
 import { DEFAULT_BUDGET_CATEGORIES } from "@/lib/finance-categories";
+import { formatCurrency } from "@/lib/utils";
 
 type SetupPath = "stripe" | "plaid" | "both" | "manual";
 
@@ -32,7 +33,7 @@ export function FinanceSetupWizard({
   const [path, setPath] = useState<SetupPath | null>(null);
   const [plaidDone, setPlaidDone] = useState(false);
   const [stripeDone, setStripeDone] = useState(Boolean(stripeConnected && stripeChargesEnabled));
-  const [importRoster, setImportRoster] = useState(true);
+  const [chargeNow, setChargeNow] = useState(false);
   const [form, setForm] = useState({
     semesterLabel: "Current semester",
     semesterDuesAmount: "",
@@ -76,7 +77,6 @@ export function FinanceSetupWizard({
         balanceAlertThreshold: form.balanceAlertThreshold
           ? Number(form.balanceAlertThreshold)
           : undefined,
-        importRoster: complete && importRoster,
         complete,
         ...partial,
       }),
@@ -184,12 +184,6 @@ export function FinanceSetupWizard({
               {stripeDone && <p className="text-sm text-green-600 dark:text-green-400">Card payments are ready.</p>}
             </div>
           )}
-          {needsStripe && (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={importRoster} onChange={(e) => setImportRoster(e.target.checked)} />
-              Charge every active member these dues when I finish
-            </label>
-          )}
         </div>
       );
     }
@@ -216,6 +210,15 @@ export function FinanceSetupWizard({
           <Input label="Semester" value={form.semesterLabel} onChange={(e) => setForm((f) => ({ ...f, semesterLabel: e.target.value }))} />
           <Input label="Dues per member ($)" type="number" value={form.semesterDuesAmount} onChange={(e) => setForm((f) => ({ ...f, semesterDuesAmount: e.target.value }))} />
           <Input label="Due date" type="date" value={form.semesterDuesDueDate} onChange={(e) => setForm((f) => ({ ...f, semesterDuesDueDate: e.target.value }))} />
+          {Number(form.semesterDuesAmount) > 0 && (
+            <label className="flex min-h-[40px] items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={chargeNow} onChange={(e) => setChargeNow(e.target.checked)} />
+              <span>
+                Charge every active member {formatCurrency(Number(form.semesterDuesAmount))} when I finish
+                <span className="block text-xs text-muted">Leave this off if you already charged this semester&apos;s dues.</span>
+              </span>
+            </label>
+          )}
           <Input label="Budget for the semester ($)" type="number" value={form.totalBudgetTarget} onChange={(e) => setForm((f) => ({ ...f, totalBudgetTarget: e.target.value }))} />
           <p className="text-xs text-muted-foreground">
             Categories: {DEFAULT_BUDGET_CATEGORIES.map((c) => c.label).join(", ")}
@@ -268,18 +271,25 @@ export function FinanceSetupWizard({
     const ok = await saveSetup({}, true);
     if (!ok) return;
 
-    if (form.semesterDuesAmount && path !== "manual") {
-      await fetch("/api/finance/dues/launch-semester", {
+    if (chargeNow && Number(form.semesterDuesAmount) > 0) {
+      const res = await fetch("/api/finance/dues/launch-semester", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           orgId,
           amount: Number(form.semesterDuesAmount),
           dueDate: form.semesterDuesDueDate || undefined,
-          title: form.semesterLabel,
+          title: /dues/i.test(form.semesterLabel) ? form.semesterLabel : `${form.semesterLabel} dues`,
           lateFee: Number(form.lateFeeAmount) || 0,
         }),
       });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        toast.error(`Your setup is saved, but nobody was charged. ${err.error ?? "Add the charge on the Dues page."}`);
+        onComplete();
+        onClose();
+        return;
+      }
     }
 
     toast.success("Finance setup complete");

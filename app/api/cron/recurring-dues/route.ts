@@ -3,6 +3,7 @@ import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 import { createClient } from "@supabase/supabase-js";
 import { fetchAllRows, PLATFORM_WIDE } from "@/lib/supabase/paging";
 import { logError } from "@/lib/api/errors";
+import { isSupporter } from "@/lib/member-kinds";
 
 function getServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
   const supabase = getServiceClient();
   const { data: items, error } = await fetchAllRows(() => supabase
     .from("payment_items")
-    .select("id, org_id, title, amount, category, due_date, recurring_interval, last_recurring_at, created_at")
+    .select("id, org_id, title, amount, category, due_date, recurring_interval, last_recurring_at, created_at, include_supporters")
     .eq("recurring", true), PLATFORM_WIDE);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -66,9 +67,9 @@ export async function GET(request: Request) {
       .eq("id", item.id)
       .eq("last_recurring_at", claimedAt);
 
-    const { data: members, error: membersError } = await fetchAllRows(() => supabase
+    const { data: people, error: membersError } = await fetchAllRows(() => supabase
       .from("member_profiles")
-      .select("id")
+      .select("id, role")
       .eq("org_id", item.org_id)
       .in("membership_status", ["active", "new_member"]));
     if (membersError) {
@@ -77,6 +78,7 @@ export async function GET(request: Request) {
       continue;
     }
 
+    const members = people.filter((m) => item.include_supporters !== false || !isSupporter(m.role));
     if (!members.length) continue;
 
     const dueDate = new Date();

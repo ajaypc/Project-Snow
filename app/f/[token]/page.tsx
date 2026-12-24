@@ -106,19 +106,19 @@ export default function PublicFormPage() {
         <Input label="Email (optional)" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         {form.fields.map((field) => (
           <div key={field.id} className="space-y-1.5">
-            <label className="text-sm font-medium">
+            <label id={`${field.id}-label`} htmlFor={field.id} className="text-sm font-medium">
               {field.label}
               {field.required && <span className="text-red-500 ml-1">*</span>}
             </label>
             {field.type === "textarea" ? (
-              <textarea
+              <textarea id={field.id}
                 className="w-full min-h-[80px] rounded-lg border border-border px-3 py-2 text-sm"
                 value={String(answers[field.id] ?? "")}
                 onChange={(e) => setAnswers({ ...answers, [field.id]: e.target.value })}
               />
             ) : field.type === "checkbox" ? (
               <label className="flex items-center gap-2 text-sm">
-                <input
+                <input id={field.id} aria-describedby={`${field.id}-label`}
                   type="checkbox"
                   checked={Boolean(answers[field.id])}
                   onChange={(e) => setAnswers({ ...answers, [field.id]: e.target.checked })}
@@ -131,7 +131,7 @@ export default function PublicFormPage() {
                 onChange={(v) => setAnswers({ ...answers, [field.id]: v })}
               />
             ) : field.type === "select" ? (
-              <select
+              <select id={field.id}
                 className="h-9 w-full rounded-lg border border-border px-3 text-sm"
                 value={String(answers[field.id] ?? "")}
                 onChange={(e) => setAnswers({ ...answers, [field.id]: e.target.value })}
@@ -140,7 +140,7 @@ export default function PublicFormPage() {
                 {field.options?.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             ) : (
-              <input
+              <input id={field.id}
                 type={field.type === "number" ? "number" : field.type === "date" ? "date" : "text"}
                 className="h-9 w-full rounded-lg border border-border px-3 text-sm"
                 placeholder={field.placeholder}

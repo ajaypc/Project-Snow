@@ -43,7 +43,7 @@ interface TaskDef { key: string; title: string; position: string; daysBefore: nu
 
 const COMMON_TASKS: TaskDef[] = [
   { key: "book_venue", title: "Confirm the venue", position: "social_chair", daysBefore: 21 },
-  { key: "announce", title: "Announce the event to the chapter", position: "secretary", daysBefore: 14 },
+  { key: "announce", title: "Announce the event", position: "secretary", daysBefore: 14 },
   { key: "risk_checklist", title: "Finish the risk checklist", position: "risk_manager", daysBefore: 7 },
 ];
 
