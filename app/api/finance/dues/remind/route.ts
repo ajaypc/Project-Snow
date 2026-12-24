@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       orgId: String(orgId),
       type: "payment_reminder",
       title: "Dues reminder",
-      body: `You have ${owed > 0 ? `$${owed.toFixed(2)}` : "an balance"} due. Tap to pay.`,
+      body: `You have ${owed > 0 ? `$${owed.toFixed(2)}` : "a balance"} due. Tap to pay.`,
       link: "/payments",
     });
     sent += 1;
