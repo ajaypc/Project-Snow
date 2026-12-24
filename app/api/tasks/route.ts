@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isRepeatAward } from "@/lib/attendance-points";
 import { logActivity } from "@/lib/activity";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -54,14 +55,17 @@ async function awardTaskPointReward(
   }
 
   for (const memberId of [...new Set(memberIds)]) {
-    await supabase.from("member_point_entries").insert({
+    const { error } = await supabase.from("member_point_entries").insert({
       org_id: opts.orgId,
       member_id: memberId,
       points: opts.reward,
       reason: `Completed task: ${opts.taskTitle}`,
       entry_type: "earned",
       created_by: opts.actorUserId,
+      task_id: opts.taskId,
     });
+    // Finishing a reopened task again pays nothing more.
+    if (error && !isRepeatAward(error)) console.error("[tasks] points not awarded", error.message);
   }
 }
 
@@ -392,7 +396,7 @@ export async function PATCH(request: Request) {
     // Point entries are officer-write; the reward for finishing a task is
     // recorded by the server.
     await awardTaskPointReward(await createServiceClient(), {
-      orgId,
+      orgId: existing.org_id,
       taskId: id,
       taskTitle: String(existing.title),
       reward,

@@ -27,10 +27,12 @@ export interface FakeDb {
   seats: Permission[];
   /** `table.op` that should fail, e.g. "payment_items.update" or "rpc.has_permission". */
   failOn: Set<string>;
+  /** Unique rules, as [table, columns]. Rows with a column missing are not compared. */
+  unique: Array<[table: string, columns: string[]]>;
 }
 
 export function createFakeDb(): FakeDb {
-  return { userId: "u1", tables: {}, writes: [], seats: [], failOn: new Set() };
+  return { userId: "u1", tables: {}, writes: [], seats: [], failOn: new Set(), unique: [] };
 }
 
 export function writesTo(db: FakeDb, table: string): Write[] {
@@ -51,7 +53,7 @@ export function fakeClient(db: FakeDb, client: "user" | "service") {
       return query;
     };
 
-    function run(): { data: Row[] | null; error: { message: string } | null } {
+    function run(): { data: Row[] | null; error: { message: string; code?: string } | null } {
       if (op !== "select") {
         db.writes.push({ client, table, op, values });
       }
@@ -59,13 +61,17 @@ export function fakeClient(db: FakeDb, client: "user" | "service") {
       const rows = (db.tables[table] ??= []);
       if (op === "insert" || op === "upsert") {
         const added = [values].flat().map((v) => ({ id: `new-${(nextId += 1)}`, ...v }));
+        const repeats = op === "insert" && db.unique.some(([t, columns]) => t === table && added.some((a: Row) =>
+          rows.some((row) => columns.every((c) => a[c] != null && a[c] === row[c]))));
+        if (repeats) return { data: null, error: { message: "duplicate key", code: "23505" } };
         rows.push(...added);
         return { data: added, error: null };
       }
       const matched = rows.filter((row) => tests.every((test) => test(row)));
       if (op === "delete") db.tables[table] = rows.filter((row) => !matched.includes(row));
       if (op === "update") matched.forEach((row) => Object.assign(row, values));
-      return { data: matched, error: null };
+      // Copies, as a real database gives: a later update must not change them.
+      return { data: matched.map((row) => ({ ...row })), error: null };
     }
 
     const one = async () => {

@@ -199,6 +199,11 @@ export async function getPointsEligibilityMin(supabase: SupabaseClient, orgId: s
   return Number(settings.points_eligibility_min ?? DEFAULT_ELIGIBILITY_MIN);
 }
 
+/** The database allows one award per person per event or task, and one per request (migration 222). */
+export function isRepeatAward(error: { code?: string } | null): boolean {
+  return error?.code === "23505";
+}
+
 export async function awardCheckInPoints(params: {
   supabase: SupabaseClient;
   orgId: string;
@@ -264,6 +269,7 @@ export async function awardCheckInPoints(params: {
     created_by: createdBy ?? null,
   });
 
+  if (isRepeatAward(error)) return { awarded: false, points: 0, reason: "already_awarded" };
   if (error) return { awarded: false, points: 0, reason: error.message };
   return { awarded: true, points };
 }

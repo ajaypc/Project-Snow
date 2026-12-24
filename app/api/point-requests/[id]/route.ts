@@ -29,9 +29,8 @@ export async function PATCH(
     .single();
 
   if (!reqRow) return NextResponse.json({ error: "Request not found" }, { status: 404 });
-  if (reqRow.status !== "pending") {
-    return NextResponse.json({ error: "This request was already reviewed" }, { status: 400 });
-  }
+  const alreadyReviewed = () => NextResponse.json({ error: "This request was already reviewed" }, { status: 400 });
+  if (reqRow.status !== "pending") return alreadyReviewed();
 
   const memberUserId = (reqRow.member_profiles as { user_id?: string } | null)?.user_id;
   const memberName = (reqRow.member_profiles as { full_name?: string } | null)?.full_name ?? "Member";
@@ -52,10 +51,12 @@ export async function PATCH(
         updated_at: new Date().toISOString(),
       })
       .eq("id", id)
+      .eq("status", "pending")
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (!data) return alreadyReviewed();
 
     if (memberUserId) {
       await createNotification(supabase, {
@@ -72,6 +73,23 @@ export async function PATCH(
   }
 
   if (action === "approve") {
+    // Take the request first: of two officers answering at once, one gets it.
+    const { data: taken, error: takeErr } = await supabase
+      .from("point_requests")
+      .update({
+        status: "approved",
+        reviewed_by: user.id,
+        reviewed_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id)
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
+
+    if (takeErr) return NextResponse.json({ error: takeErr.message }, { status: 500 });
+    if (!taken) return alreadyReviewed();
+
     const { data: entry, error: entryErr } = await supabase
       .from("member_point_entries")
       .insert({
@@ -88,17 +106,18 @@ export async function PATCH(
       .select()
       .single();
 
-    if (entryErr) return NextResponse.json({ error: entryErr.message }, { status: 500 });
+    if (entryErr) {
+      // No points were given, so put it back for another try.
+      await supabase
+        .from("point_requests")
+        .update({ status: "pending", reviewed_by: null, reviewed_at: null, updated_at: new Date().toISOString() })
+        .eq("id", id);
+      return NextResponse.json({ error: entryErr.message }, { status: 500 });
+    }
 
     const { data, error } = await supabase
       .from("point_requests")
-      .update({
-        status: "approved",
-        reviewed_by: user.id,
-        reviewed_at: new Date().toISOString(),
-        point_entry_id: entry.id,
-        updated_at: new Date().toISOString(),
-      })
+      .update({ point_entry_id: entry.id })
       .eq("id", id)
       .select()
       .single();
