@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "orgId and candidateName required" }, { status: 400 });
   }
 
-  const denied = await requirePermission(supabase, orgId, "edit_roster");
+  const denied = await requirePermission(supabase, orgId, "manage_tryouts");
   if (denied) return denied;
 
   const { data, error } = await supabase.from("sports_tryouts").insert({
@@ -63,7 +63,7 @@ export async function PATCH(request: Request) {
   const { id, orgId, status, evalScores, evalNotes } = body;
   if (!id || !orgId) return NextResponse.json({ error: "id and orgId required" }, { status: 400 });
 
-  const denied = await requirePermission(supabase, orgId, "edit_roster");
+  const denied = await requirePermission(supabase, orgId, "manage_tryouts");
   if (denied) return denied;
 
   const updates: Record<string, unknown> = {};
