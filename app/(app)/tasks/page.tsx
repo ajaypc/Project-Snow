@@ -7,11 +7,13 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useOrg } from "@/hooks/use-org";
+import { usePermissions } from "@/hooks/use-permissions";
 import { Badge, Button, Card, EmptyState, Input, Modal,
   PageHeader, Select, StatCard, Tabs, Textarea,
 } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import { isPastDateKey } from "@/lib/datetime";
+import { TASK_REWARD_SETTERS } from "@/lib/point-access";
 import type { Task, TaskStatus, TaskPriority } from "@/types";
 import { STATUS_ICON, PRIORITY_DOT } from "@/components/tasks/task-card";
 import { TASK_TYPES, taskTypeFromTags, taskTypeLabel, tagsWithType, type TaskTypeValue } from "@/lib/task-config";
@@ -28,6 +30,8 @@ interface PositionOption {
 
 export default function TasksPage() {
   const { orgId, userId, orgTimeZone, loading: orgLoading } = useOrg();
+  const { can } = usePermissions();
+  const canSetReward = TASK_REWARD_SETTERS.some(can);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("board");
@@ -143,6 +147,11 @@ export default function TasksPage() {
     if (!orgId || !form.title) return;
     const extraTags = form.tags ? form.tags.split(",").map((t) => t.trim()).filter(Boolean) : [];
     const tags = tagsWithType(extraTags, form.taskType);
+    const rewardFields = canSetReward ? {
+      pointReward: parseInt(form.pointReward, 10) || 0,
+      pointRewardRecipient: form.pointRewardRecipient,
+      pointRewardOpen: form.pointRewardOpen,
+    } : {};
 
     if (editTask) {
       const res = await fetch("/api/tasks", {
@@ -160,9 +169,7 @@ export default function TasksPage() {
           status: editTask.status,
           tags,
           is_recurring: form.isRecurring,
-          pointReward: parseInt(form.pointReward, 10) || 0,
-          pointRewardRecipient: form.pointRewardRecipient,
-          pointRewardOpen: form.pointRewardOpen,
+          ...rewardFields,
           customRewardText: form.customRewardText || null,
           notifyViaSms: notifyViaSms && (selectedMemberIds.length > 0 || Boolean(form.position)),
         }),
@@ -185,9 +192,7 @@ export default function TasksPage() {
           ...(form.position ? { assignedPosition: form.position } : { assigneeMemberIds: selectedMemberIds }),
           tags,
           isRecurring: form.isRecurring,
-          pointReward: parseInt(form.pointReward, 10) || 0,
-          pointRewardRecipient: form.pointRewardRecipient,
-          pointRewardOpen: form.pointRewardOpen,
+          ...rewardFields,
           customRewardText: form.customRewardText || null,
           notifyViaSms: notifyViaSms && (selectedMemberIds.length > 0 || Boolean(form.position)),
         }),
@@ -506,28 +511,34 @@ export default function TasksPage() {
             )}
           </div>
           )}
-          <Input
-            label="Point reward"
-            type="number"
-            min={0}
-            value={form.pointReward}
-            onChange={(e) => setForm({ ...form, pointReward: e.target.value })}
-          />
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={form.pointRewardOpen}
-              onChange={(e) => setForm({ ...form, pointRewardOpen: e.target.checked })}
-            />
-            <span className="text-sm">Open to all members (anyone can complete for reward)</span>
-          </label>
+          {canSetReward ? (
+            <>
+              <Input
+                label="Point reward"
+                type="number"
+                min={0}
+                value={form.pointReward}
+                onChange={(e) => setForm({ ...form, pointReward: e.target.value })}
+              />
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.pointRewardOpen}
+                  onChange={(e) => setForm({ ...form, pointRewardOpen: e.target.checked })}
+                />
+                <span className="text-sm">Open to all members (anyone can complete for reward)</span>
+              </label>
+            </>
+          ) : Number(form.pointReward) > 0 && (
+            <p className="text-sm text-muted-foreground">Point reward: {form.pointReward}</p>
+          )}
           <Input
             label="Custom reward (optional)"
             placeholder="e.g. Free formal ticket, chapter merch..."
             value={form.customRewardText}
             onChange={(e) => setForm({ ...form, customRewardText: e.target.value })}
           />
-          {Number(form.pointReward) > 0 && (
+          {canSetReward && Number(form.pointReward) > 0 && (
             <Select
               label="Award points to"
               value={form.pointRewardRecipient}

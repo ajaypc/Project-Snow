@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { isRepeatAward } from "@/lib/attendance-points";
 import { logActivity } from "@/lib/activity";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { loadCan } from "@/lib/api-org-role";
 import { createNotification } from "@/lib/notifications";
+import { TASK_REWARD_REFUSED, TASK_REWARD_SETTERS } from "@/lib/point-access";
 import { resolveAssignees, syncTaskAssignees } from "@/lib/task-assignee";
 import { notifyTaskAssigneesViaSms } from "@/lib/task-sms";
 
@@ -67,6 +69,10 @@ async function awardTaskPointReward(
     // Finishing a reopened task again pays nothing more.
     if (error && !isRepeatAward(error)) console.error("[tasks] points not awarded", error.message);
   }
+}
+
+async function maySetTaskReward(supabase: SupabaseClient, orgId: string): Promise<boolean> {
+  return TASK_REWARD_SETTERS.some(await loadCan(supabase, orgId));
 }
 
 function normalizeAssigneeNames(body: Record<string, unknown>): string[] {
@@ -150,6 +156,10 @@ export async function POST(request: Request) {
   } = body;
   if (!orgId || !title?.trim()) {
     return NextResponse.json({ error: "orgId and title required" }, { status: 400 });
+  }
+
+  if (Number(pointReward) > 0 && !(await maySetTaskReward(supabase, orgId))) {
+    return NextResponse.json({ error: TASK_REWARD_REFUSED }, { status: 403 });
   }
 
   let assigneeNames = normalizeAssigneeNames(body);
@@ -275,7 +285,7 @@ export async function PATCH(request: Request) {
 
   const { data: existing } = await supabase
     .from("tasks")
-    .select("org_id, title, due_date, priority, status, point_reward, point_reward_recipient")
+    .select("org_id, title, due_date, priority, status, point_reward, point_reward_recipient, point_reward_open")
     .eq("id", id)
     .single();
   if (!existing) return NextResponse.json({ error: "Task not found" }, { status: 404 });
@@ -297,6 +307,13 @@ export async function PATCH(request: Request) {
   if (rest.customRewardText !== undefined) {
     updates.custom_reward_text = rest.customRewardText ? String(rest.customRewardText).trim() : null;
     delete updates.customRewardText;
+  }
+  const before = { point_reward: existing.point_reward ?? 0, point_reward_recipient: existing.point_reward_recipient ?? "completer", point_reward_open: existing.point_reward_open ?? false };
+  const after = { ...before, ...updates };
+  const changesReward = Math.max(Number(before.point_reward), Number(after.point_reward)) > 0
+    && (Object.keys(before) as Array<keyof typeof before>).some((key) => after[key] !== before[key]);
+  if (changesReward && !(await maySetTaskReward(supabase, existing.org_id))) {
+    return NextResponse.json({ error: TASK_REWARD_REFUSED }, { status: 403 });
   }
   if (status) {
     updates.status = status;
