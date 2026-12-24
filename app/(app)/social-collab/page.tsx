@@ -9,7 +9,7 @@ import { useOrg } from "@/hooks/use-org";
 import {
   Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Textarea,
 } from "@/components/ui";
-import { formatDate } from "@/lib/utils";
+import { counted, formatDate } from "@/lib/utils";
 import { GreekChapterPicker } from "@/components/interchapter/greek-chapter-picker";
 
 interface ChecklistItem {
@@ -236,7 +236,7 @@ export default function SocialCollabPage() {
                     <p className="text-xs text-muted-foreground mt-1">Target: {formatDate(post.scheduled_date)}</p>
                   )}
                   {post.photo_ids && post.photo_ids.length > 0 && (
-                    <p className="text-xs text-muted-foreground">{post.photo_ids.length} photo(s) linked</p>
+                    <p className="text-xs text-muted-foreground">{counted(post.photo_ids.length, "photo")} linked</p>
                   )}
                 </div>
                 <Badge label={post.status.replace("_", " ")} color="blue" />

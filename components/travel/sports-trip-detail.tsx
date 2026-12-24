@@ -8,7 +8,7 @@ import { toastResponseError } from "@/lib/client/mutate";
 import {
   Badge, Button, Card, CardHeader, EmptyState, Input, Modal, PageHeader, ProgressBar, Select,
 } from "@/components/ui";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { counted, formatCurrency, formatDate } from "@/lib/utils";
 import { TripLocationPanel } from "@/components/travel/trip-location-panel";
 import { TripLogisticsPanel } from "@/components/travel/trip-logistics-panel";
 import { ItineraryLegsPanel } from "@/components/travel/itinerary-legs-panel";
@@ -203,7 +203,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
                 Trip calculator
               </Button>
               {canPushCharges && savedPerPlayer > 0 && (
-                <Button size="sm" className="officer-touch bg-sports-600 hover:bg-sports-700" icon={<CreditCard size={14} />} onClick={() => setPushOpen(true)}>
+                <Button size="sm" className="officer-touch" icon={<CreditCard size={14} />} onClick={() => setPushOpen(true)}>
                   Charge players
                 </Button>
               )}
@@ -406,7 +406,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
       )}
 
       <Modal open={calcOpen} onClose={() => setCalcOpen(false)} title="Save trip budget" size="lg"
-        footer={<><Button variant="secondary" onClick={() => setCalcOpen(false)}>Cancel</Button><Button className="bg-sports-600 hover:bg-sports-700" onClick={saveCosts}>Save to trip</Button></>}
+        footer={<><Button variant="secondary" onClick={() => setCalcOpen(false)}>Cancel</Button><Button onClick={saveCosts}>Save to trip</Button></>}
       >
         <div className="space-y-4">
           <Input label="Players on trip" type="number" value={String(playerCount)} onChange={(e) => setPlayerCount(parseInt(e.target.value, 10) || 0)} />
@@ -415,7 +415,9 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
               <span className="text-sm w-40 capitalize flex-shrink-0">{key.replace(/_/g, " ")}</span>
               <input
                 type="number"
-                className="flex-1 h-8 rounded-lg border border-border px-3 text-sm"
+                aria-label={key.replace(/_/g, " ")}
+                className="ds-input flex-1"
+                placeholder="0"
                 value={costs[key] || ""}
                 onChange={(e) => setCosts({ ...costs, [key]: parseFloat(e.target.value) || 0 })}
               />
@@ -433,11 +435,11 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
         open={pushOpen}
         onClose={() => setPushOpen(false)}
         title="Charge players for this trip"
-        description={`Create pending payment records for all ${roster.length} roster player(s) at ${formatCurrency(savedPerPlayer)} each.`}
+        description={`Adds ${formatCurrency(savedPerPlayer)} to the dues of ${counted(roster.length, "player")}.`}
         footer={
           <>
             <Button variant="secondary" onClick={() => setPushOpen(false)}>Cancel</Button>
-            <Button className="bg-sports-600 hover:bg-sports-700" loading={pushing} onClick={pushCharges}>
+            <Button loading={pushing} onClick={pushCharges}>
               Charge them
             </Button>
           </>

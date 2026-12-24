@@ -56,7 +56,7 @@ export function ItineraryLegsPanel({
                 Add a step
               </Button>
               {onSave && (
-                <Button size="sm" className="bg-sports-600 hover:bg-sports-700" loading={saving} onClick={onSave}>
+                <Button size="sm" loading={saving} onClick={onSave}>
                   Save
                 </Button>
               )}

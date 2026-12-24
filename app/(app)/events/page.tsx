@@ -118,7 +118,7 @@ export default function EventsPage() {
       <div className="flex items-end justify-between gap-3 border-b border-border">
         <Tabs
           className="border-b-0"
-          tabs={TABS.map((t) => ({ id: t.id, label: t.label }))}
+          tabs={TABS.filter((t) => t.id !== "draft" || can("manage_events") || events.some((e) => e.status === "draft")).map((t) => ({ id: t.id, label: t.label }))}
           active={tab}
           onChange={(id) => { setTab(id); setSelectedDate(null); }}
         />

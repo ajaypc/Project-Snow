@@ -12,7 +12,7 @@ import {
   Badge, Button, Card, EmptyState, Input,
   Modal, PageHeader, Select, StatCard, Tabs, Textarea,
 } from "@/components/ui";
-import { formatDate } from "@/lib/utils";
+import { counted, formatDate } from "@/lib/utils";
 import { filterActiveMembers } from "@/lib/member-filters";
 
 interface RestorativeAction {
@@ -383,7 +383,7 @@ export default function StandardsPage() {
                     <span className="text-xs text-muted-foreground">Opened {formatDate(c.created_at)}</span>
                     {c.hearing_date && <span className="text-xs text-blue-600">Hearing: {formatDate(c.hearing_date)}</span>}
                     {(c.sanctions?.length ?? 0) > 0 && (
-                      <span className="text-xs text-red-600">{c.sanctions.length} sanction(s)</span>
+                      <span className="text-xs text-red-600">{counted(c.sanctions.length, "consequence")}</span>
                     )}
                   </div>
                 </div>

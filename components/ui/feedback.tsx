@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { FailureCode } from "./failure-code";
 
 export function Skeleton({ className, style }: { className?: string; style?: React.CSSProperties }) {
   return <div className={cn("ds-skeleton", className)} style={style} aria-hidden />;
@@ -27,7 +28,7 @@ const alertVariants = cva("rounded-card border px-4 py-3", {
 interface AlertProps {
   type?: "info" | "success" | "warning" | "error";
   title: string;
-  description?: string;
+  description?: React.ReactNode;
   /** What the person can do about it. */
   action?: React.ReactNode;
   className?: string;
@@ -72,7 +73,7 @@ export function ErrorState({ title = "Could not load this", description, onRetry
     <Alert
       type="error"
       title={title}
-      description={description ?? "Check your connection and try again."}
+      description={<>{description ?? "Check your connection and try again."}<FailureCode /></>}
       className={className}
       action={
         onRetry ? (

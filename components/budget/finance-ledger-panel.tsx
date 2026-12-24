@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Link2 } from "lucide-react";
 import { Badge, Card, CardHeader } from "@/components/ui";
-import { formatCurrency } from "@/lib/utils";
+import { counted, formatCurrency } from "@/lib/utils";
 import type { FinanceLedger } from "@/lib/budget-sync";
 
 interface FinanceLedgerPanelProps {
@@ -51,14 +51,14 @@ export function FinanceLedgerPanel({ ledger, loading, showHousing = true }: Fina
             <ArrowDownLeft size={12} className="text-green-600" /> Money in
           </p>
           <p className="text-lg font-semibold text-foreground">{formatCurrency(ledger.totalCollected)}</p>
-          <p className="text-xs text-muted-foreground">{ledger.paymentCount} payment(s) with collections</p>
+          <p className="text-xs text-muted-foreground">{counted(ledger.paymentCount, "charge")} with money collected</p>
         </div>
         <div className="rounded-lg bg-red-500/10 p-3">
           <p className="text-xs text-muted-foreground flex items-center gap-1">
             <ArrowUpRight size={12} className="text-red-600" /> Reimbursements paid
           </p>
           <p className="text-lg font-semibold text-foreground">{formatCurrency(ledger.totalPaidReimbursements)}</p>
-          <p className="text-xs text-muted-foreground">{ledger.reimbursementCount} reimbursement record(s)</p>
+          <p className="text-xs text-muted-foreground">{counted(ledger.reimbursementCount, "reimbursement")}</p>
         </div>
         <div className="rounded-lg bg-amber-500/10 p-3">
           <p className="text-xs text-muted-foreground">Approved, not paid</p>

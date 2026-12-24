@@ -3,9 +3,9 @@
 export const COUNCIL_OPTIONS = [
   { value: "", label: "Select council / league…" },
   { value: "ifc", label: "IFC (Interfraternity Council)" },
-  { value: "panhellenic", label: "Panhellenic Council" },
+  { value: "panhellenic", label: "CPC (Collegiate Panhellenic Council)" },
   { value: "nphc", label: "NPHC (National Pan-Hellenic Council)" },
-  { value: "mga", label: "MGA (Multicultural Greek Alliance)" },
+  { value: "mga", label: "MGC (Multicultural Greek Council)" },
   { value: "nala", label: "NALA / NALFO" },
   { value: "professional", label: "Professional Greek Council" },
   { value: "honor", label: "Honor Society Council" },
@@ -14,3 +14,9 @@ export const COUNCIL_OPTIONS = [
   { value: "student_affairs", label: "Student Affairs / SGA" },
   { value: "other", label: "Other / Independent" },
 ] as const;
+
+/** The council's name for a stored value. Older groups may have typed their own. */
+export function councilLabel(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return COUNCIL_OPTIONS.find((o) => o.value === value)?.label ?? value;
+}

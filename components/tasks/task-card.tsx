@@ -6,7 +6,7 @@ import {
 import { formatDate } from "@/lib/utils";
 import { isPastDateKey } from "@/lib/datetime";
 import { useOrg } from "@/hooks/use-org";
-import { taskTypeFromTags, taskTypeLabel } from "@/lib/task-config";
+import { shownTags, taskTypeFromTags, taskTypeLabel } from "@/lib/task-config";
 import type { Task, TaskPriority, TaskStatus } from "@/types";
 
 export const PRIORITY_DOT: Record<TaskPriority, string> = {
@@ -89,7 +89,7 @@ export function TaskCard({ task, onStatusChange, onEdit, onSelect }: TaskCardPro
               {!task.assignee_name && <span className="sr-only"> (vacant)</span>}
             </span>
           )}
-          {task.tags?.slice(0, 2).map((tag) => (
+          {shownTags(task.tags).slice(0, 2).map((tag) => (
             <span key={tag} className="text-[10px] bg-surface-2 rounded-full px-1.5 text-muted-foreground">{tag}</span>
           ))}
         </div>

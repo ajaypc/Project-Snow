@@ -4,6 +4,7 @@ import { requireAnyPermission } from "@/lib/api-org-role";
 import { getProductId } from "@/lib/org-product";
 import { getServiceDb } from "@/lib/finance-api";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
+import { counted } from "@/lib/utils";
 
 export async function POST(
   request: Request,
@@ -152,7 +153,7 @@ export async function POST(
     skipped,
     amountPerPlayer,
     message: toCharge.length > 0
-      ? `Charged ${toCharge.length} player(s) at $${amountPerPlayer.toFixed(2)} each.${skipped > 0 ? ` Skipped ${skipped} already charged.` : ""}`
+      ? `Charged ${counted(toCharge.length, "player")} $${amountPerPlayer.toFixed(2)} each.${skipped > 0 ? ` Skipped ${skipped} already charged.` : ""}`
       : skipped > 0
         ? "All roster players were already charged for this trip."
         : "No charges created",

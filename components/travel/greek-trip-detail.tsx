@@ -14,7 +14,7 @@ import {
   Badge, Button, Card, CardHeader, EmptyState, Input, Modal, PageHeader,
   ProgressBar, Select, StatCard, Tabs,
 } from "@/components/ui";
-import { formatCurrency, formatDate, downloadCsv } from "@/lib/utils";
+import { counted, downloadCsv, formatCurrency, formatDate } from "@/lib/utils";
 import { BUDGET_CATEGORIES, GREEK_TRIP_TYPES } from "@/lib/travel-config";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
@@ -857,7 +857,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
       >
         <div className="ds-page-stack" style={{ gap: 12 }}>
           <p className="type-body" style={{ margin: 0 }}>
-            Charge <strong>{attending}</strong> attending member(s) at{" "}
+            Charge <strong>{counted(attending, "member")}</strong> who {attending === 1 ? "is" : "are"} going{" "}
             <strong>{formatCurrency(perMemberCost)}</strong> each.
           </p>
           <Input

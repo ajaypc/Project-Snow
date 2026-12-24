@@ -11,6 +11,7 @@ import {
   type SkippedAssignment,
   type Term,
 } from "@/lib/housing-charges";
+import { counted } from "@/lib/utils";
 
 /**
  * Rent charges from room assignments into `payments` (item "Housing rent",
@@ -147,7 +148,7 @@ export async function createHousingRentCharges(
       failed: 0,
       planned: plan.charges,
       notCharged: plan.skipped,
-      message: `${plan.charges.length} charge(s) would be created for ${term.label}.`,
+      message: `${counted(plan.charges.length, "charge")} would be created for ${term.label}.`,
     };
   }
   if (plan.charges.length === 0) {
@@ -208,6 +209,6 @@ export async function createHousingRentCharges(
     notCharged: plan.skipped,
     message: failed > 0
       ? "Couldn't create the rent charges. Try again."
-      : `Created ${created} rent charge(s) for ${term.label}.${skipped > 0 ? ` ${skipped} already posted.` : ""}`,
+      : `Created ${counted(created, "rent charge")} for ${term.label}.${skipped > 0 ? ` ${skipped} already posted.` : ""}`,
   };
 }
