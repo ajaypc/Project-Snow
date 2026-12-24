@@ -1,25 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 import { z } from "zod";
-import { can, type RoleName } from "@/lib/permissions";
 import { dbError } from "@/lib/api/errors";
 
 const voteBody = z.object({ pollId: z.string().uuid(), optionIndex: z.number().int().min(0).max(50) });
-
-async function roleForOrg(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
-  orgId: string,
-): Promise<RoleName> {
-  const { data } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("org_id", orgId)
-    .neq("status", "removed")
-    .maybeSingle();
-  return String(data?.role ?? "general_member") as RoleName;
-}
 
 async function writeClient() {
   try {
@@ -71,12 +56,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "eventId, orgId, and question required" }, { status: 400 });
   }
 
-  const role = await roleForOrg(supabase, user.id, orgId);
-  if (!can(role, "manage_events")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requirePermission(supabase, orgId, "manage_events");
+  if (denied) return denied;
 
-  // The role check was for orgId; the event must belong to that organization.
+  // The permission check was for orgId; the event must belong to that organization.
   const { data: ownedEvent } = await supabase
     .from("events")
     .select("id")

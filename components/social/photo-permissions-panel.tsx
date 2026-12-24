@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Shield } from "lucide-react";
 import { Alert, Button, Card, CardHeader, Select } from "@/components/ui";
-import { can, type RoleName } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 
 export interface PhotoPermissions {
   who_can_upload: "all_members" | "officers_only" | "pr_team";
@@ -22,14 +22,14 @@ const DEFAULT_PERMISSIONS: PhotoPermissions = {
 
 interface PhotoPermissionsPanelProps {
   orgId: string | null;
-  role: RoleName;
 }
 
-export function PhotoPermissionsPanel({ orgId, role }: PhotoPermissionsPanelProps) {
+export function PhotoPermissionsPanel({ orgId }: PhotoPermissionsPanelProps) {
+  const { can } = usePermissions();
   const [perms, setPerms] = useState<PhotoPermissions>(DEFAULT_PERMISSIONS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const canEdit = can(role, "manage_org_settings") || can(role, "approve_photos");
+  const canEdit = can("manage_org_settings") || can("approve_photos");
 
   const load = useCallback(async () => {
     if (!orgId) return;

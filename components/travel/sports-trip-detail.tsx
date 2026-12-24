@@ -14,7 +14,7 @@ import { TripLogisticsPanel } from "@/components/travel/trip-logistics-panel";
 import { ItineraryLegsPanel } from "@/components/travel/itinerary-legs-panel";
 import { eligibilityIssueLabel } from "@/lib/sports-eligibility";
 import { legsFromTrip, serializeLegsToText, type ItineraryLeg } from "@/lib/itinerary-legs";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 
 const COST_CATEGORIES = [
@@ -35,7 +35,8 @@ interface SportsTripDetailProps {
 }
 
 export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
-  const { orgId, role, userId } = useOrg();
+  const { orgId, userId } = useOrg();
+  const { can } = usePermissions();
   const [loading, setLoading] = useState(true);
   const [trip, setTrip] = useState<Record<string, unknown> | null>(null);
   const [readiness, setReadiness] = useState<Record<string, unknown> | null>(null);
@@ -53,8 +54,8 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
   const [itineraryLegs, setItineraryLegs] = useState<ItineraryLeg[]>([]);
   const [savingItinerary, setSavingItinerary] = useState(false);
 
-  const canManage = can(role, "manage_travel");
-  const canPushCharges = canManage || can(role, "manage_payments");
+  const canManage = can("manage_travel");
+  const canPushCharges = canManage || can("manage_payments");
 
   const load = useCallback(async (oid: string) => {
     setLoading(true);

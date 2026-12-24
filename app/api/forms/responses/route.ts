@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import { isSportsWaiverType } from "@/lib/sports-waiver-types";
-import { getMemberRole } from "@/lib/api-org-role";
-import { canManageForms } from "@/lib/travel-access";
+import { FORM_MANAGERS } from "@/lib/travel-access";
 import { csvRow } from "@/lib/csv";
 import { responsesCsvRows } from "@/lib/form-signers";
 
@@ -43,9 +43,8 @@ export async function GET(request: Request) {
     }
 
     // Exports are for officers (members only ever see their own response anyway).
-    if (!canManageForms(await getMemberRole(supabase, user.id, orgId))) {
-      return NextResponse.json({ error: "Officer access required" }, { status: 403 });
-    }
+    const denied = await requireAnyPermission(supabase, orgId, FORM_MANAGERS, "Officer access required");
+    if (denied) return denied;
 
     const fields = (form.fields as Array<{ id: string; label: string; type?: string }>) ?? [];
     const table = responsesCsvRows({

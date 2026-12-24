@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isNotificationTypeEnabled, parseNotificationPreferences } from "@/lib/notification-preferences";
 import { isPushConfigured, sendPushToUser } from "@/lib/push-notifications";
-import { can, type Permission, type RoleName } from "@/lib/permissions";
+import type { Permission, RoleName } from "@/lib/permissions";
 import { createServiceClient } from "@/lib/supabase/server";
 
 /**
@@ -160,7 +160,9 @@ export async function resolveNotifyRecipients(
         for (const id of data as unknown[]) if (id) ids.add(String(id));
       } else {
         // The shared function is missing (older database): fall back to roles.
-        for (const m of await loadMembers()) if (can(m.role as RoleName, a.permission)) ids.add(m.user_id);
+        const { data: grants } = await service.from("role_permissions").select("role").eq("permission", a.permission);
+        const roles = new Set((grants ?? []).map((g) => g.role));
+        for (const m of await loadMembers()) if (roles.has(m.role)) ids.add(m.user_id);
       }
     } else if ("seat" in a) {
       for (const id of await currentSeatHolders(service, orgId, a.seat)) ids.add(id);

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { lateFeeDue } from "@/lib/payment-checkout";
 import { createClient } from "@/lib/supabase/server";
+import { getMemberRole, requirePermission } from "@/lib/api-org-role";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
-import { forbidUnless, getMemberRole } from "@/lib/api-org-role";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -14,8 +14,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "orgId, title, and amount required" }, { status: 400 });
   }
 
-  const role = await getMemberRole(supabase, user.id, String(orgId));
-  const denied = forbidUnless(role, "manage_payments");
+  const denied = await requirePermission(supabase, String(orgId), "manage_payments");
   if (denied) return denied;
 
   // Create payment item

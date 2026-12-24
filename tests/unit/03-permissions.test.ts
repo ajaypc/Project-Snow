@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getRolePermissions, PERMISSION_KEYS, PERMISSION_LABELS, ROLE_LABELS, type RoleName } from "@/lib/permissions";
+import { GRANTS_MIGRATION, ROLE_GRANTS } from "./role-grants";
+import { PERMISSION_KEYS, PERMISSION_LABELS, ROLE_LABELS, type RoleName } from "@/lib/permissions";
 
 const mock = vi.hoisted(() => {
   const rpc = vi.fn();
@@ -18,7 +19,7 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { POST as savePosition, PATCH as editPosition } from "@/app/api/positions/route";
 import { POST as assign, DELETE as end } from "@/app/api/positions/holders/route";
-import { getMemberRole, requireEventPermission, requirePermission } from "@/lib/api-org-role";
+import { getMemberRole, loadCan, requireAnyPermission, requireEventPermission, requirePermission } from "@/lib/api-org-role";
 
 const ORG = "11111111-1111-4111-8111-111111111111";
 const POSITION = "22222222-2222-4222-8222-222222222222";
@@ -49,16 +50,25 @@ beforeEach(() => {
   as("president");
 });
 
-describe("the app map and the database seed", () => {
-  it("contain the same permission catalog and every role grant", () => {
-    const migration = readFileSync(resolve("supabase/migrations/100_permission_catalog.sql"), "utf8");
-    const keys = [...migration.matchAll(/^  \('([a-z_]+)', '([^']+)', (?:true|false), (?:true|false)\)/gm)];
+describe("the names in the app and the database seed", () => {
+  const migrations = resolve("supabase/migrations");
+
+  it("contain the same permissions, with the same labels", () => {
+    const seed = readFileSync(resolve(migrations, GRANTS_MIGRATION), "utf8");
+    const keys = [...seed.matchAll(/^  \('([a-z_]+)', '([^']+)', (?:true|false), (?:true|false)\)/gm)];
     expect(keys.map(([, key]) => key).sort()).toEqual([...PERMISSION_KEYS].sort());
     expect(Object.fromEntries(keys.map(([, key, label]) => [key, label]))).toEqual(PERMISSION_LABELS);
-    const map = Object.fromEntries([...migration.matchAll(/^  \('([a-z_]+)', ARRAY\[(.*)\]::text\[\]\)/gm)]
-      .map(([, role, list]) => [role, [...list.matchAll(/'([a-z_]+)'/g)].map(([, key]) => key).sort()]));
-    expect(map).toEqual(Object.fromEntries(Object.keys(ROLE_LABELS).map((role) =>
-      [role, getRolePermissions(role as RoleName).sort()])));
+  });
+
+  it("cover the same roles, and grant only permissions that exist", () => {
+    expect(Object.keys(ROLE_GRANTS).sort()).toEqual(Object.keys(ROLE_LABELS).sort());
+    for (const key of Object.values(ROLE_GRANTS).flat()) expect(PERMISSION_KEYS).toContain(key);
+  });
+
+  it("role-grants.ts reads the only migration that changes role grants", () => {
+    const changes = /(?:INSERT INTO|UPDATE|DELETE FROM|TRUNCATE)\s+(?:TABLE\s+)?(?:public\.)?role_permissions\b/i;
+    const files = readdirSync(migrations).filter((f) => f.endsWith(".sql") && changes.test(readFileSync(resolve(migrations, f), "utf8")));
+    expect(files).toEqual([GRANTS_MIGRATION]);
   });
 });
 
@@ -125,6 +135,25 @@ describe("shared server checks", () => {
     mock.rpc.mockResolvedValueOnce({ data: false }).mockResolvedValueOnce({ data: null, error: { code: "error" } });
     expect((await requirePermission(client, ORG, "manage_housing"))?.status).toBe(403);
     expect((await requirePermission(client, ORG, "manage_housing"))?.status).toBe(503);
+  });
+
+  it("accepts any one of several permissions, and can refuse in its own words", async () => {
+    mock.rpc.mockResolvedValue({ data: ["manage_travel"], error: null });
+    expect(await requireAnyPermission(client, ORG, ["edit_roster", "manage_travel"])).toBeNull();
+    expect(mock.rpc).toHaveBeenCalledWith("effective_permissions", { p_org_id: ORG });
+    const refused = await requireAnyPermission(client, ORG, ["edit_roster"], "Only trip organizers can do this.");
+    expect(refused?.status).toBe(403);
+    expect(await refused?.json()).toEqual({ error: "Only trip organizers can do this." });
+    mock.rpc.mockResolvedValue({ data: null, error: { code: "error" } });
+    expect((await requireAnyPermission(client, ORG, ["manage_travel"]))?.status).toBe(503);
+  });
+
+  it("loadCan answers from the database, and says no to everything when it can't", async () => {
+    mock.rpc.mockResolvedValueOnce({ data: ["manage_travel"], error: null });
+    const can = await loadCan(client, ORG);
+    expect([can("manage_travel"), can("edit_roster")]).toEqual([true, false]);
+    mock.rpc.mockResolvedValueOnce({ data: null, error: { code: "error" } });
+    expect((await loadCan(client, ORG))("manage_travel")).toBe(false);
   });
 
   it("filters invited and removed memberships in the legacy role lookup", async () => {

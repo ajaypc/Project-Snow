@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { canViewDocument, createDocumentSignedUrl } from "@/lib/document-access";
 import type { RoleName } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { loadCan } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
   }
 
   const role = String(membership.role ?? "general_member") as RoleName;
-  if (!canViewDocument(role, Boolean(doc.is_private))) {
+  if (!canViewDocument(await loadCan(supabase, orgId), role, Boolean(doc.is_private))) {
     return NextResponse.json({ error: "You do not have access to this document" }, { status: 403 });
   }
 

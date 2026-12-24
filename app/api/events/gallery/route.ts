@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { attachPhotoDisplayUrls, photoDisplayUrl } from "@/lib/photo-access";
-import { can, type RoleName } from "@/lib/permissions";
+import { loadCan } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
 
   const { data: membership } = await supabase
     .from("org_members")
-    .select("role")
+    .select("id")
     .eq("org_id", orgId)
     .eq("user_id", user.id)
     .neq("status", "removed")
@@ -27,8 +27,8 @@ export async function GET(request: Request) {
 
   if (!membership) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const role = String(membership.role) as RoleName;
-  const isOfficer = can(role, "approve_photos") || can(role, "manage_events");
+  const can = await loadCan(supabase, orgId);
+  const isOfficer = can("approve_photos") || can("manage_events");
 
   const { data: album } = await supabase
     .from("photo_albums")

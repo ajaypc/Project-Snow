@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { attachPhotoDisplayUrls } from "@/lib/photo-access";
 import { createClient } from "@/lib/supabase/server";
 import { createNotification } from "@/lib/notifications";
-import { getMemberRole } from "@/lib/api-org-role";
+import { getMemberRole, loadCan } from "@/lib/api-org-role";
 import {
   canUploadPhotos,
   getOrgPhotoPermissions,
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
 
   const role = await getMemberRole(supabase, user.id, String(orgId));
   const perms = await getOrgPhotoPermissions(supabase, String(orgId));
-  if (!role || !canUploadPhotos(role, perms)) {
+  if (!role || !canUploadPhotos(await loadCan(supabase, String(orgId)), perms)) {
     return NextResponse.json({ error: "Your chapter restricts photo uploads to officers or the PR team" }, { status: 403 });
   }
 

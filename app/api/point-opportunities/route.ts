@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { canManagePoints, getOrgRole } from "@/lib/point-access";
+import { requireAnyPermission } from "@/lib/api-org-role";
+import { POINT_MANAGERS } from "@/lib/point-access";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -34,10 +35,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "orgId and name required" }, { status: 400 });
   }
 
-  const role = await getOrgRole(supabase, orgId, user.id);
-  if (!canManagePoints(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, POINT_MANAGERS);
+  if (denied) return denied;
 
   const pts = Math.max(1, Math.min(100, parseInt(String(points ?? 1), 10) || 1));
 
@@ -66,10 +65,8 @@ export async function PATCH(request: Request) {
   const { orgId, id, name, description, points, category, active } = await request.json();
   if (!orgId || !id) return NextResponse.json({ error: "orgId and id required" }, { status: 400 });
 
-  const role = await getOrgRole(supabase, orgId, user.id);
-  if (!canManagePoints(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, POINT_MANAGERS);
+  if (denied) return denied;
 
   const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (name !== undefined) updates.name = String(name).trim();

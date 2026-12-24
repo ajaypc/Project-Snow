@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { loadCan, requireAnyPermission } from "@/lib/api-org-role";
 import { DEFAULT_ELIGIBILITY_MIN, getEligibilityMin, getPointRules } from "@/lib/attendance-points";
-import { canManagePoints, getMemberProfileForUser, getOrgRole } from "@/lib/point-access";
+import { getMemberProfileForUser, POINT_MANAGERS } from "@/lib/point-access";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -11,8 +12,7 @@ export async function GET(request: Request) {
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
-  const role = await getOrgRole(supabase, orgId, user.id);
-  const isOfficer = canManagePoints(role);
+  const isOfficer = POINT_MANAGERS.some(await loadCan(supabase, orgId));
 
   let entriesQuery = supabase
     .from("member_point_entries")
@@ -55,10 +55,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "orgId, memberId, and points required" }, { status: 400 });
   }
 
-  const role = await getOrgRole(supabase, orgId, user.id);
-  if (!canManagePoints(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, POINT_MANAGERS);
+  if (denied) return denied;
 
   const { data, error } = await supabase.from("member_point_entries").insert({
     org_id: orgId,

@@ -28,7 +28,7 @@ import {
   thresholdOf,
   type ApprovalStep,
 } from "@/lib/reimbursement-routing";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { mutate } from "@/lib/client/mutate";
 
 const STATUS_COLOR: Record<string, string> = {
@@ -52,6 +52,7 @@ function lineLabel(l: LineOption): string {
 export default function ReimbursementsPage() {
   const supabase = createClient();
   const { orgId, userId, role: myRole } = useOrg();
+  const { can } = usePermissions();
   const fileRef = useRef<HTMLInputElement>(null);
   const attachRef = useRef<HTMLInputElement>(null);
   const [reimbs, setReimbs] = useState<Reimbursement[]>([]);
@@ -92,7 +93,7 @@ export default function ReimbursementsPage() {
   const [events, setEvents] = useState<Array<{ id: string; title: string }>>([]);
   const [budgetSummary, setBudgetSummary] = useState<{ remaining: number; budgeted: number; spent: number } | null>(null);
 
-  const canReview = can(myRole, "manage_payments") || can(myRole, "manage_budget");
+  const canReview = can("manage_payments") || can("manage_budget");
   const canSetThreshold = ["owner", "president"].includes(myRole);
 
   const load = useCallback(async (oid: string) => {

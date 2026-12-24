@@ -1,35 +1,17 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
+import { loadCan, requireAnyPermission } from "@/lib/api-org-role";
 import {
   DEFAULT_ELIGIBILITY_MIN,
   DEFAULT_POINT_RULES,
   getEligibilityMin,
   getPointRules,
   normalizePointRule,
+  POINT_RULE_EDITORS,
   saveEligibilityMin,
   savePointRules,
   type PointRule,
 } from "@/lib/attendance-points";
-
-async function roleForOrg(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
-  orgId: string,
-): Promise<RoleName> {
-  const { data } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("org_id", orgId)
-    .neq("status", "removed")
-    .maybeSingle();
-  return String(data?.role ?? "general_member") as RoleName;
-}
-
-function canManageRules(role: RoleName): boolean {
-  return can(role, "manage_events") || can(role, "edit_roster") || can(role, "manage_org_settings");
-}
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -41,8 +23,8 @@ export async function GET(request: Request) {
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
-  const role = await roleForOrg(supabase, user.id, orgId);
-  const [rules, eligibilityMin] = await Promise.all([
+  const [can, rules, eligibilityMin] = await Promise.all([
+    loadCan(supabase, orgId),
     getPointRules(supabase, orgId),
     getEligibilityMin(supabase, orgId),
   ]);
@@ -52,7 +34,7 @@ export async function GET(request: Request) {
     defaults: DEFAULT_POINT_RULES,
     eligibilityMin,
     defaultEligibilityMin: DEFAULT_ELIGIBILITY_MIN,
-    canManage: canManageRules(role),
+    canManage: POINT_RULE_EDITORS.some(can),
     persisted: rules.length > 0,
   });
 }
@@ -73,10 +55,8 @@ export async function PUT(request: Request) {
 
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });
 
-  const role = await roleForOrg(supabase, user.id, orgId);
-  if (!canManageRules(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, POINT_RULE_EDITORS);
+  if (denied) return denied;
 
   if (eligibilityMin != null) {
     const elig = await saveEligibilityMin(supabase, orgId, eligibilityMin);

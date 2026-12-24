@@ -1,16 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
-
-async function getRole(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, orgId: string) {
-  const { data } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("org_id", orgId)
-    .maybeSingle();
-  return String(data?.role ?? "general_member") as RoleName;
-}
+import { requireAnyPermission } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -61,10 +51,8 @@ export async function POST(request: Request) {
   const { orgId, action } = body;
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });
 
-  const role = await getRole(supabase, user.id, orgId);
-  if (!can(role, "manage_equipment") && !can(role, "admin")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, ["manage_equipment", "admin"]);
+  if (denied) return denied;
 
   if (action === "add_item") {
     const { itemName, category, quantityTotal, storageLocation, notes } = body;

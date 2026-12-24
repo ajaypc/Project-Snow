@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { KeyRound, ExternalLink } from "lucide-react";
 import { Alert, Badge, Card, CardHeader, ProgressBar } from "@/components/ui";
-import { can, type RoleName } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 
 interface KeyStatus {
   id: string;
@@ -14,15 +14,12 @@ interface KeyStatus {
   hint?: string;
 }
 
-interface IntegrationKeysStatusPanelProps {
-  role: RoleName;
-}
-
-export function IntegrationKeysStatusPanel({ role }: IntegrationKeysStatusPanelProps) {
+export function IntegrationKeysStatusPanel() {
+  const { can } = usePermissions();
   const [rows, setRows] = useState<KeyStatus[]>([]);
   const [stripeReachable, setStripeReachable] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
-  const isAdmin = can(role, "manage_org_settings");
+  const isAdmin = can("manage_org_settings");
 
   useEffect(() => {
     fetch("/api/integrations/status")

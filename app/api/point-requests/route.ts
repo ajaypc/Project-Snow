@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { canManagePoints, getMemberProfileForUser, getOrgRole } from "@/lib/point-access";
+import { loadCan } from "@/lib/api-org-role";
+import { getMemberProfileForUser, POINT_MANAGERS } from "@/lib/point-access";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -12,8 +13,7 @@ export async function GET(request: Request) {
   const status = searchParams.get("status");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
-  const role = await getOrgRole(supabase, orgId, user.id);
-  const isOfficer = canManagePoints(role);
+  const isOfficer = POINT_MANAGERS.some(await loadCan(supabase, orgId));
 
   let query = supabase
     .from("point_requests")

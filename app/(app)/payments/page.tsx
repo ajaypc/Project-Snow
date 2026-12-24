@@ -20,14 +20,15 @@ import { HardshipReviewPanel } from "@/components/payments/hardship-review-panel
 import { StripeDestinationBanner } from "@/components/payments/stripe-destination-banner";
 import { StripeReconciliationPanel } from "@/components/payments/stripe-reconciliation-panel";
 import { ReminderComposerModal } from "@/components/payments/reminder-composer-modal";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { computeLedger } from "@/lib/finance-ledger";
 import type { FinanceSnapshot } from "@/lib/metrics/finance";
 import { useOrg } from "@/hooks/use-org";
 
 export default function PaymentsPage() {
   const router = useRouter();
-  const { orgId, userId, role: myRole, orgTimeZone } = useOrg();
+  const { orgId, userId, orgTimeZone } = useOrg();
+  const { can } = usePermissions();
   const [payments, setPayments] = useState<PaymentWithMember[]>([]);
   const [members, setMembers] = useState<MemberProfile[]>([]);
   const [planCount, setPlanCount] = useState(0);
@@ -96,8 +97,8 @@ export default function PaymentsPage() {
     setMyMemberId(me?.id ?? null);
   }, [userId, members]);
 
-  const canViewAll = can(myRole, "view_payments") || can(myRole, "manage_payments") || can(myRole, "manage_budget");
-  const canManage = can(myRole, "manage_payments");
+  const canViewAll = can("view_payments") || can("manage_payments") || can("manage_budget");
+  const canManage = can("manage_payments");
 
   const visiblePayments = canViewAll
     ? payments
@@ -215,7 +216,7 @@ export default function PaymentsPage() {
                 { label: "Payment plans", onClick: () => router.push("/payments/plan") },
                 { label: "Request hardship help", onClick: () => router.push("/payments/hardship") },
                 { label: "Reimbursements", onClick: () => router.push("/reimbursements") },
-                ...(can(myRole, "manage_budget") || can(myRole, "view_payments")
+                ...(can("manage_budget") || can("view_payments")
                   ? [{ label: "Budget", onClick: () => router.push("/finance") }]
                   : []),
                 { label: "Export (CSV)", onClick: exportPayments },

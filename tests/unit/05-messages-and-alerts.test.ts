@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeSupabase } from "./05-fake-supabase";
+import { ROLE_GRANTS } from "./role-grants";
 
 vi.mock("@/lib/supabase/server", () => ({ createServiceClient: vi.fn(), createClient: vi.fn() }));
 vi.mock("@/lib/twilio", () => ({
@@ -51,6 +52,7 @@ function fixture() {
   }));
 
   return createFakeSupabase({
+    role_permissions: Object.entries(ROLE_GRANTS).flatMap(([role, keys]) => keys.map((permission) => ({ role, permission }))),
     org_members: orgMembers,
     member_profiles: memberProfiles,
     profiles,

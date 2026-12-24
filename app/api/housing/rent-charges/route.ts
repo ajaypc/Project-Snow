@@ -3,7 +3,7 @@ import { z } from "zod";
 import { orgRoute, uuid, jsonError } from "@/lib/api/org-route";
 import { createHousingRentCharges } from "@/lib/housing-rent";
 import { validateTerm } from "@/lib/housing-charges";
-import { canManageHousing } from "@/lib/housing-access";
+import { requirePermission } from "@/lib/api-org-role";
 
 const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -19,8 +19,9 @@ export const POST = orgRoute(
       preview: z.boolean().optional(),
     }),
   },
-  async ({ supabase, user, orgId, role, body }) => {
-    if (!canManageHousing(role)) return jsonError("Only housing and finance officers can post rent.", 403);
+  async ({ supabase, user, orgId, body }) => {
+    const denied = await requirePermission(supabase, orgId, "manage_housing", "Only housing and finance officers can post rent.");
+    if (denied) return denied;
     const invalid = validateTerm(body.term);
     if (invalid) return jsonError(invalid, 400);
 

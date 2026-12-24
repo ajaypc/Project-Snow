@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, orgRoute, uuid } from "@/lib/api/org-route";
-import { canManageStudyHours } from "@/lib/travel-access";
+import { requirePermission } from "@/lib/api-org-role";
 
 /**
  * Per-member weekly goal (academic probation). Officers write; RLS lets only
@@ -25,8 +25,9 @@ export const POST = orgRoute(
       reason: z.string().max(200).optional(),
     }),
   },
-  async ({ supabase, orgId, role, body }) => {
-    if (!canManageStudyHours(role)) return jsonError("Officer access required", 403);
+  async ({ supabase, orgId, body }) => {
+    const denied = await requirePermission(supabase, orgId, "edit_roster", "Officer access required");
+    if (denied) return denied;
     const { data: member } = await supabase.from("member_profiles").select("id").eq("id", body.memberId).eq("org_id", orgId).maybeSingle();
     if (!member) return jsonError("Member not found", 404);
     const { data, error } = await supabase
@@ -44,8 +45,9 @@ export const POST = orgRoute(
 
 export const DELETE = orgRoute(
   { query: z.object({ org_id: uuid, member_id: uuid }) },
-  async ({ supabase, orgId, role, query }) => {
-    if (!canManageStudyHours(role)) return jsonError("Officer access required", 403);
+  async ({ supabase, orgId, query }) => {
+    const denied = await requirePermission(supabase, orgId, "edit_roster", "Officer access required");
+    if (denied) return denied;
     const { error } = await supabase
       .from("study_hours_goal_overrides")
       .delete()

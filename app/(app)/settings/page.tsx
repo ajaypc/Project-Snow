@@ -288,7 +288,7 @@ export default function SettingsPage() {
           {platformAdmin ? (
             <PlatformKeysPanel />
           ) : (
-            <IntegrationKeysStatusPanel role={myRole} />
+            <IntegrationKeysStatusPanel />
           )}
         </div>
       )}

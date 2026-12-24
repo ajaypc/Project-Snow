@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getMemberRole } from "@/lib/api-org-role";
-import { canManageTrip } from "@/lib/travel-access";
+import { getMemberRole, loadCan } from "@/lib/api-org-role";
+import { TRIP_MANAGERS } from "@/lib/travel-access";
 import { confirmProblem } from "@/lib/trip-waivers";
 import { logActivity } from "@/lib/activity";
 
@@ -21,7 +21,7 @@ export async function POST(
 
   const role = await getMemberRole(supabase, user.id, orgId);
   if (!role) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const manager = canManageTrip(role);
+  const manager = TRIP_MANAGERS.some(await loadCan(supabase, orgId));
 
   const { data: trip } = await supabase
     .from("greek_travel_trips")

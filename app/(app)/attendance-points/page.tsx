@@ -32,7 +32,7 @@ import { PointsRulesEditor } from "@/components/points/points-rules-editor";
 import { PointsSystemOverview } from "@/components/points/points-system-overview";
 import { DEFAULT_ELIGIBILITY_MIN, mergeRulesWithCatalog, type PointRule } from "@/lib/attendance-points";
 import { eventTypesForOrgType } from "@/lib/org-product";
-import { can, type RoleName } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { filterRosterMembers } from "@/lib/member-filters";
 import { useOrg } from "@/hooks/use-org";
 import { formatDate } from "@/lib/utils";
@@ -49,7 +49,8 @@ interface PointEntry {
 }
 
 export default function AttendancePointsPage() {
-  const { orgId, orgType, role, userId } = useOrg();
+  const { orgId, orgType, userId } = useOrg();
+  const { can } = usePermissions();
   const [tab, setTab] = useState("overview");
   const [members, setMembers] = useState<MemberProfile[]>([]);
   const [entries, setEntries] = useState<PointEntry[]>([]);
@@ -117,8 +118,8 @@ export default function AttendancePointsPage() {
   const canManageLocal =
     isOfficerView ||
     canManage ||
-    can(role as RoleName, "manage_events") ||
-    can(role as RoleName, "edit_roster");
+    can("manage_events") ||
+    can("edit_roster");
 
   const categories = useMemo(() => {
     const set = new Set<string>();

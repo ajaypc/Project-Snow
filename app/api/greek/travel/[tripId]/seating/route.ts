@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, orgRoute, uuid } from "@/lib/api/org-route";
-import { canManageTrip } from "@/lib/travel-access";
+import { requireAnyPermission } from "@/lib/api-org-role";
+import { TRIP_MANAGERS } from "@/lib/travel-access";
 import { assignRiderProblem, autoAssign, MAX_SEATS, type SeatDriver, type SeatRider } from "@/lib/trip-seating";
 import { logActivity } from "@/lib/activity";
 
@@ -30,8 +31,9 @@ function tripIdFromUrl(request: Request): string | null {
   return id && uuid.safeParse(id).success ? id : null;
 }
 
-export const POST = orgRoute({ body }, async ({ request, supabase, user, orgId, role, body: input }) => {
-  if (!canManageTrip(role)) return jsonError("Only trip organizers can arrange cars", 403);
+export const POST = orgRoute({ body }, async ({ request, supabase, user, orgId, body: input }) => {
+  const denied = await requireAnyPermission(supabase, orgId, TRIP_MANAGERS, "Only trip organizers can arrange cars");
+  if (denied) return denied;
   const tripId = tripIdFromUrl(request);
   if (!tripId) return jsonError("Trip not found", 404);
 

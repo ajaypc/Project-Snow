@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { useOrg } from "@/hooks/use-org";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import {
   Badge, Button, Card, CardHeader, EmptyState, Modal, PageHeader, Skeleton,
   MemberIdentity,
@@ -33,14 +33,15 @@ interface MemberRow {
 }
 
 export default function ClubCommitteesPage() {
-  const { orgId, orgType, role } = useOrg();
+  const { orgId, orgType } = useOrg();
+  const { can } = usePermissions();
   const [members, setMembers] = useState<MemberRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [editMember, setEditMember] = useState<MemberRow | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
 
-  const canEdit = can(role, "edit_roster");
+  const canEdit = can("edit_roster");
 
   const load = useCallback(async (oid: string) => {
     setLoading(true);
