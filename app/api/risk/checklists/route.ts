@@ -14,7 +14,7 @@ export async function GET(request: Request) {
 
   const { data, error } = await supabase
     .from("risk_checklists")
-    .select("*")
+    .select("*, risk_checklist_items(key, label, required, proof_kind, min_people, done, proof_url, proof_note, people, sort_order)")
     .eq("org_id", orgId)
     .order("created_at", { ascending: false });
 

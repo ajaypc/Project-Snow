@@ -17,6 +17,7 @@ import type {
   Payment,
   Task,
 } from "@/types";
+import { isPastDateKey } from "@/lib/datetime";
 
 export interface SetupStep {
   id: string;
@@ -141,7 +142,7 @@ function buildDeadlineItems(
       dueAt: t.due_date,
       href: "/tasks",
       meta: t.assignee_name ?? undefined,
-      overdue: new Date(t.due_date).getTime() < nowMs,
+      overdue: isPastDateKey(t.due_date),
     });
   }
 
@@ -159,7 +160,7 @@ function buildDeadlineItems(
       dueAt: pay.due_date,
       href: "/payments",
       meta: `$${remaining.toFixed(0)} remaining`,
-      overdue: pay.status === "overdue" || new Date(pay.due_date).getTime() < nowMs,
+      overdue: pay.status === "overdue" || isPastDateKey(pay.due_date),
     });
   }
 

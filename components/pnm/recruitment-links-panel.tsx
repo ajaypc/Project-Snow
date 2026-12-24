@@ -11,8 +11,17 @@ interface RecruitmentLinksPanelProps {
   joinSlug: string | null;
 }
 
+/** "spring-rush-2027": the recruitment coming up next. */
+function currentCampaign(): string {
+  const now = new Date();
+  const month = now.getMonth();
+  // Fall recruitment ends by October; after that people plan the spring one.
+  if (month >= 9) return `spring-rush-${now.getFullYear() + 1}`;
+  return `${month >= 4 ? "fall" : "spring"}-rush-${now.getFullYear()}`;
+}
+
 export function RecruitmentLinksPanel({ orgName, joinSlug }: RecruitmentLinksPanelProps) {
-  const [campaign, setCampaign] = useState("spring-rush-2026");
+  const [campaign, setCampaign] = useState(currentCampaign);
   const [refMember, setRefMember] = useState("");
 
   if (!joinSlug) {
@@ -76,7 +85,7 @@ export function RecruitmentLinksPanel({ orgName, joinSlug }: RecruitmentLinksPan
           label="Campaign name"
           value={campaign}
           onChange={(e) => setCampaign(e.target.value)}
-          placeholder="spring-rush-2026"
+          placeholder={currentCampaign()}
         />
         <Input
           label="Member sharing it"

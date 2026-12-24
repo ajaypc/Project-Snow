@@ -12,6 +12,8 @@ import { MyTodos } from "@/components/dashboard/my-todos";
 interface MemberHomeProps {
   profile: MemberProfile | null;
   balance: MemberBalance;
+  /** Whether this group takes cards; without it "Pay now" leads to a page that says you can't. */
+  cardPayments: boolean;
   nextEvent: NextEventDetail | null;
   laterEvents: OverviewEvent[];
   todos: Todo[];
@@ -23,7 +25,7 @@ const quietLink = "text-xs font-medium text-muted no-underline hover:text-foregr
 const card = "rounded-lg bg-bg-raised";
 const todoRow = "flex min-h-12 items-center gap-3 border-b border-border py-2 text-sm no-underline";
 
-function OweCard({ balance }: { balance: MemberBalance }) {
+function OweCard({ balance, cardPayments }: { balance: MemberBalance; cardPayments: boolean }) {
   if (balance.owed <= 0) {
     return (
       <div className={`${card} flex items-center gap-3 px-5 py-4`}>
@@ -45,7 +47,7 @@ function OweCard({ balance }: { balance: MemberBalance }) {
         </span>
       </span>
       <Button asChild variant="accent" size="lg">
-        <Link href="/payments">Pay now</Link>
+        <Link href="/payments">{cardPayments ? "Pay now" : "See dues"}</Link>
       </Button>
     </div>
   );
@@ -87,13 +89,13 @@ function EventCard({ event }: { event: NextEventDetail }) {
 }
 
 /** A member's first screen: what they owe, what's next, and what the chapter is saying. */
-export function MemberHome({ profile, balance, nextEvent, laterEvents, todos, announcements, photos }: MemberHomeProps) {
+export function MemberHome({ profile, balance, cardPayments, nextEvent, laterEvents, todos, announcements, photos }: MemberHomeProps) {
   return (
     <div className="mx-auto flex w-full max-w-[640px] flex-col gap-6">
-      {profile?.org_id && <NmeProgressBanner orgId={profile.org_id} />}
+      {profile?.org_id && profile.membership_status === "new_member" && <NmeProgressBanner orgId={profile.org_id} />}
 
       {profile ? (
-        <OweCard balance={balance} />
+        <OweCard balance={balance} cardPayments={cardPayments} />
       ) : (
         <EmptyState
           title="Your profile is not linked to the roster yet"

@@ -241,15 +241,6 @@ export default function DocumentsPage() {
             <span className="opacity-80">({docs.filter((d) => d.folder_id === f.id).length})</span>
           </button>
         ))}
-        {canManageDocs && (
-          <button
-            type="button"
-            onClick={() => setFolderOpen(true)}
-            className="text-xs px-3 py-1.5 rounded-full border border-dashed border-border text-muted-foreground hover:border-greek-400 flex items-center gap-1"
-          >
-            <FolderPlus size={12} /> New folder
-          </button>
-        )}
       </div>
 
       <div className="overflow-x-auto scrollbar-hide">

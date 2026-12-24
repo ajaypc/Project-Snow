@@ -10,7 +10,7 @@ Work only against the local database (`http://127.0.0.1:54321`). Never point a l
 ## First time
 
 1. Start Docker, then `supabase start`. It applies every file in `supabase/migrations`.
-2. Create `.env.local` (git ignores it) from the names in `.env.example`. The app needs `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (values from `supabase status`) and `NEXT_PUBLIC_APP_URL=http://localhost:3000`. Leave Stripe, Twilio, Resend and push keys out, so nothing can be sent or charged.
+2. Create `.env.local` (git ignores it) from the names in `.env.example`. The app needs `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (values from `supabase status`) and `NEXT_PUBLIC_APP_URL=http://localhost:3000`. Event tickets and door codes also need `TICKET_HMAC_SECRET`; any random value works here (`openssl rand -hex 32`), and without it those requests fail in a production build. Leave Stripe, Twilio, Resend and push keys out, so nothing can be sent or charged.
 3. Add three fake groups with one login per role:
 
    ```bash

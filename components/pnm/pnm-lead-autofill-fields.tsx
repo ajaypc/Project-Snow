@@ -76,8 +76,8 @@ export function PnmLeadAutofillFields({ values, onChange, members, universityId 
         strict={false}
       />
       <div className="col-span-2 ds-field">
-        <label className="type-label">Member they know</label>
-        <input
+        <label htmlFor="member-they-know" className="type-label">Member they know</label>
+        <input id="member-they-know"
           className="ds-input"
           placeholder="Type a name…"
           value={memberSearch}

@@ -16,6 +16,7 @@ import { formatDate } from "@/lib/utils";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 import { SocialCalendarGrid } from "@/components/social/social-calendar-grid";
+import { todayInZone } from "@/lib/datetime";
 
 interface CalendarPost {
   id: string;
@@ -113,7 +114,8 @@ export default function SocialCalendarPage() {
         caption: form.caption,
         scheduledDate: form.scheduledDate,
         postType: form.postType,
-        status: form.status,
+        // A post with a date is on the calendar; without one it is a draft.
+        status: form.status === "draft" && form.scheduledDate ? "scheduled" : form.status,
         photoIds: form.photoIds,
       }),
     });
@@ -122,7 +124,7 @@ export default function SocialCalendarPage() {
       toast.error((err as { error?: string }).error ?? "Couldn't save the post. Try again.");
       return;
     }
-    toast.success("Post added to the calendar");
+    toast.success(form.scheduledDate ? "Post added to the calendar" : "Draft saved");
     setCreateOpen(false);
     setForm({ title: "", caption: "", scheduledDate: "", postType: "feed", status: "draft", photoIds: [] });
     load(orgId);
@@ -158,7 +160,7 @@ export default function SocialCalendarPage() {
     toast.success(status === "posted" ? "Marked as posted" : status === "approved" ? "Post approved" : "Post updated");
   }
 
-  const upcoming = posts.filter((p) => p.status !== "posted" && p.scheduled_date && new Date(p.scheduled_date) >= new Date());
+  const upcoming = posts.filter((p) => p.status !== "posted" && p.status !== "draft" && p.scheduled_date && p.scheduled_date.slice(0, 10) >= todayInZone());
   const drafts = posts.filter((p) => p.status === "draft");
   const posted = posts.filter((p) => p.status === "posted");
 

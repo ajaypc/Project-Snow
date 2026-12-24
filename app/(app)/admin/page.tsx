@@ -157,7 +157,7 @@ export default async function AdminPage() {
             <div>
               <p className="text-xs text-muted-foreground mb-2 font-medium">By payment</p>
               {[
-                { label: "Paid up", count: Math.max(0, metrics.rosterTotal - finance.summary.membersOwing), color: "bg-green-500" },
+                { label: "Nothing owed", count: Math.max(0, metrics.rosterTotal - finance.summary.membersOwing), color: "bg-green-500" },
                 { label: "Owe, not yet due", count: finance.summary.membersOwing - finance.summary.membersOverdue, color: "bg-yellow-500" },
                 { label: "Overdue", count: finance.summary.membersOverdue, color: "bg-red-500" },
               ].map((item) => (

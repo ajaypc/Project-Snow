@@ -14,6 +14,7 @@ import {
   SPORTS_WAIVER_TYPES,
   waiverTypeLabel,
 } from "@/lib/sports-waiver-types";
+import { isPlayer } from "@/lib/member-kinds";
 
 interface FormRow {
   id: string;
@@ -37,12 +38,13 @@ export function WaiversClient() {
   const load = useCallback(async (oid: string, uid: string) => {
     setLoading(true);
     const [membersRes, waiversRes, mpRes, formsRes] = await Promise.all([
-      supabase.from("member_profiles").select("id, full_name, membership_status").eq("org_id", oid).eq("membership_status", "active"),
+      supabase.from("member_profiles").select("id, full_name, role, membership_status").eq("org_id", oid).in("membership_status", ["active", "new_member"]).order("full_name"),
       supabase.from("sports_waivers").select("*").eq("org_id", oid),
       supabase.from("member_profiles").select("id").eq("org_id", oid).eq("user_id", uid).maybeSingle(),
       fetch(`/api/forms?org_id=${encodeURIComponent(oid)}`),
     ]);
-    setMembers((membersRes.data ?? []) as Array<Record<string, unknown>>);
+    // Parents, alumni, coaches and campus staff don't play, so they don't sign.
+    setMembers((membersRes.data ?? []).filter((m) => isPlayer(m.role)) as Array<Record<string, unknown>>);
     setWaivers((waiversRes.data ?? []) as Array<Record<string, unknown>>);
     if (mpRes.data) setMyMemberId(mpRes.data.id);
     if (formsRes.ok) {
@@ -59,9 +61,11 @@ export function WaiversClient() {
   const formByType = new Map(forms.map((f) => [f.type, f]));
 
   const requiredTypes = REQUIRED_SPORTS_WAIVER_KEYS;
+  const playerIds = new Set(members.map((m) => String(m.id)));
+  const iPlay = Boolean(myMemberId && playerIds.has(myMemberId));
   const totalRequired = members.length * requiredTypes.length;
   const completed = waivers.filter(
-    (w) => w.status === "completed" && (requiredTypes as readonly string[]).includes(String(w.waiver_type)),
+    (w) => playerIds.has(String(w.member_id)) && w.status === "completed" && (requiredTypes as readonly string[]).includes(String(w.waiver_type)),
   ).length;
   const completionRate = totalRequired > 0 ? Math.round((completed / totalRequired) * 100) : 100;
 
@@ -89,8 +93,8 @@ export function WaiversClient() {
         }
       />
 
-      {myMemberId && myMissing.length > 0 && (
-        <Card className="border-amber-200 bg-amber-50/50">
+      {iPlay && myMissing.length > 0 && (
+        <Card className="border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/20">
           <CardHeader title="Waivers you need to sign" icon={<AlertTriangle size={16} />} />
           {toSign.length > 0 && (
             <p className="text-sm text-muted-foreground mb-3">Open each one, read it and type your name to sign.</p>
@@ -121,7 +125,7 @@ export function WaiversClient() {
       </div>
 
       <Card>
-        <CardHeader title="Your waivers" />
+        <CardHeader title="Waiver forms" />
         {forms.length === 0 ? (
           <EmptyState
             icon={<FileText size={24} />}

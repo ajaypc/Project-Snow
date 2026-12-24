@@ -11,6 +11,8 @@ import {
 import { usePermissions } from "@/hooks/use-permissions";
 import { isClubOrg } from "@/lib/utils";
 import type { MemberProfile } from "@/types";
+import { todayInZone } from "@/lib/datetime";
+import { formatDate } from "@/lib/utils";
 
 const SERVICE_TYPES = [
   { value: "community_service", label: "Community service" },
@@ -20,6 +22,12 @@ const SERVICE_TYPES = [
   { value: "environmental", label: "Environmental" },
   { value: "other", label: "Other" },
 ];
+
+/** The activity is saved as "who — type — notes"; the first two have their own place on the card. */
+function notesOf(e: HourEntry): string {
+  if (!e.organization_served) return "";
+  return e.activity.split(" — ").filter((part) => part !== e.organization_served && part !== e.service_type).join(" — ");
+}
 
 interface HourEntry {
   id: string;
@@ -34,7 +42,7 @@ interface HourEntry {
 }
 
 export default function ClubServiceHoursPage() {
-  const { orgId, orgType } = useOrg();
+  const { orgId, orgType, orgTimeZone } = useOrg();
   const { can } = usePermissions();
   const [entries, setEntries] = useState<HourEntry[]>([]);
   const [members, setMembers] = useState<MemberProfile[]>([]);
@@ -48,7 +56,7 @@ export default function ClubServiceHoursPage() {
     organizationServed: "",
     serviceType: "community_service",
     activityNotes: "",
-    eventDate: "",
+    eventDate: todayInZone(orgTimeZone),
   });
 
   const load = useCallback(async (oid: string) => {
@@ -92,14 +100,13 @@ export default function ClubServiceHoursPage() {
       toast.success("Goal updated");
       setGoalEdit(false);
       load(orgId);
-    }
+    } else toast.error("Couldn't save the goal. Try again.");
   }
 
+  const canLog = Number(form.hours) > 0 && Boolean(form.organizationServed.trim()) && (!canVerify || Boolean(form.memberId));
+
   async function logHours() {
-    if (!orgId || !form.hours || !form.organizationServed.trim()) {
-      toast.error("Enter the hours and who you helped");
-      return;
-    }
+    if (!orgId || !canLog) return;
     const member = members.find((m) => m.id === form.memberId);
     const res = await fetch("/api/club/service-hours", {
       method: "POST",
@@ -124,7 +131,7 @@ export default function ClubServiceHoursPage() {
         organizationServed: "",
         serviceType: "community_service",
         activityNotes: "",
-        eventDate: "",
+        eventDate: todayInZone(orgTimeZone),
       });
       load(orgId);
     } else {
@@ -225,14 +232,14 @@ export default function ClubServiceHoursPage() {
                   <p className="font-medium text-foreground">
                     {e.organization_served ?? e.activity}
                   </p>
-                  {e.organization_served && e.activity !== e.organization_served && (
-                    <p className="text-sm text-muted-foreground mt-0.5">{e.activity}</p>
+                  {notesOf(e) && (
+                    <p className="text-sm text-muted-foreground mt-0.5">{notesOf(e)}</p>
                   )}
                   <p className="text-xs text-muted-foreground mt-1">
                     {(e.member_profiles as { full_name?: string } | null)?.full_name ?? e.member_name ?? "Member"}
                     {" · "}{e.hours}h
                     {e.service_type ? ` · ${serviceTypeLabel(e.service_type)}` : ""}
-                    {e.event_date ? ` · ${e.event_date}` : ""}
+                    {e.event_date ? ` · ${formatDate(e.event_date)}` : ""}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
@@ -257,7 +264,7 @@ export default function ClubServiceHoursPage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button onClick={logHours}>Save</Button>
+            <Button onClick={logHours} disabled={!canLog}>Save</Button>
           </>
         }
       >

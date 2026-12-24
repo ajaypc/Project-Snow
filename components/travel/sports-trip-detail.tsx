@@ -263,7 +263,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
         <ProgressBar value={readinessScore} label={`${readinessScore}% ready`} color={readinessScore >= 80 ? "green" : readinessScore >= 50 ? "yellow" : "red"} size="md" />
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
           {checks.map((c) => (
-            <div key={c.label} className={`p-2 rounded-lg text-xs ${c.ok ? "bg-green-50 dark:bg-green-950/20 text-green-700" : "bg-red-50 dark:bg-red-950/20 text-red-600"}`}>
+            <div key={c.label} className={`p-2 rounded-lg text-xs ${c.ok ? "bg-green-50 dark:bg-green-950/20 text-green-800 dark:text-green-200" : "bg-red-50 dark:bg-red-950/20 text-red-800 dark:text-red-200"}`}>
               <p className="font-medium">{c.label}</p>
               {c.detail && <p className="opacity-80">{c.detail}</p>}
             </div>

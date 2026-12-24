@@ -15,6 +15,7 @@ import {
   Button, Card, CardHeader, EmptyState, Modal,
   PageHeader, Select, StatCard, Textarea,
 } from "@/components/ui";
+import { isPlayer } from "@/lib/member-kinds";
 
 interface Player {
   id: string;
@@ -49,10 +50,10 @@ export default function CoachesPage() {
       fetch(`/api/coaching?org_id=${oid}`).then((r) => (r.ok ? r.json() : [])),
     ]);
     if (playersRes.ok) {
-      const all = (await playersRes.json()) as Array<Player & { membership_status: string }>;
+      const all = (await playersRes.json()) as Array<Player & { membership_status: string; role: string }>;
       setPlayers(
         all
-          .filter((m) => m.membership_status === "active" || m.membership_status === "new_member")
+          .filter((m) => isPlayer(m.role) && (m.membership_status === "active" || m.membership_status === "new_member"))
           .sort((a, b) => {
             const pa = a.position ?? "";
             const pb = b.position ?? "";

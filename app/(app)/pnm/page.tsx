@@ -511,8 +511,8 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
             <strong>Only people who agreed get a text.</strong> They can reply STOP to opt out. Texts don&apos;t go out between 9 PM and 9 AM.
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Message</label>
-            <textarea
+            <label htmlFor="message" className="text-sm font-medium">Message</label>
+            <textarea id="message"
               className="min-h-[100px] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
               placeholder="Hi {{name}}, ..."
               value={textBody}

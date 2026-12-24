@@ -114,7 +114,11 @@ export function computeHealthScore(input: HealthScoreInput): {
   }
 
   const pnmTotal = input.pnmLeads.filter((p) => p.status !== "removed").length;
-  if (pnmTotal > 0) {
+  // Until a bid goes out nobody could have accepted, so adding recruits must not lower the score.
+  const bidsOut = input.pnmLeads.some((p) => ["bid_extended", "accepted", "declined"].includes(p.status));
+  if (pnmTotal > 0 && !bidsOut) {
+    meta.recruitmentConversion = buildMeta("recruitmentConversion", 0, false, "No bids out yet");
+  } else if (pnmTotal > 0) {
     const pnmAccepted = input.pnmLeads.filter((p) => p.status === "accepted").length;
     const score = clampScore((pnmAccepted / pnmTotal) * 100);
     breakdown.recruitmentConversion = score;
@@ -245,7 +249,9 @@ export function computeHealthScore(input: HealthScoreInput): {
     }
   }
 
-  const finalComposite = weightSum > 0 ? clampScore(composite / weightSum) : null;
+  // Members being active and no reimbursement waiting is true of an empty group too.
+  const realData = (Object.keys(meta) as HealthMetricKey[]).some((k) => meta[k].hasData && k !== "memberRetention" && k !== "reimbursementHealth");
+  const finalComposite = weightSum > 0 && realData ? clampScore(composite / weightSum) : null;
 
   return {
     breakdown,

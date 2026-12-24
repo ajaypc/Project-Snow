@@ -49,6 +49,7 @@ beforeEach(() => {
     org_members: [{ id: "om1", org_id: ORG, user_id: "u1", role: "president", status: "active" }],
     member_profiles: [{ id: "m1", org_id: ORG, membership_status: "active", ...profile }],
     payments: many((i) => ({ member_id: "m1", amount: 10, paid_amount: 4, status: "partial", due_date: i === MANY - 1 ? "2020-01-01" : "2020-02-01", payment_items: { category: "dues" }, member_profiles: profile })),
+    get payment_charges() { return this.payments; },
     payment_plans: many((i) => ({ created_at: String(i).padStart(5, "0"), payments: { member_id: "m1" } })),
     reimbursements: many((i) => ({ amount: 2, status: "paid", category: "Food", submitted_by: i < 1200 ? "u1" : "u2", created_at: String(i).padStart(5, "0") })),
     finance_transactions: many((i) => ({ source: "plaid", amount: -1, category_key: "misc", occurred_at: new Date(Date.now() - i * 1000).toISOString(), description: i === MANY - 1 ? "Oldest" : "Coffee" })),
@@ -85,7 +86,7 @@ describe("money screens", () => {
     db.tables.org_members[0].role = "general_member";
     expect(await (await get(reimbursements)).json()).toHaveLength(1200);
   });
-  it.each([["payments", payments, "payments"], ["finance dashboard", dashboard, "payments"], ["spending", dashboard, "finance_transactions"], ["ledger", ledger, "reimbursements"], ["reimbursements", reimbursements, "reimbursements"]])(
+  it.each([["payments", payments, "payment_charges"], ["finance dashboard", dashboard, "payments"], ["spending", dashboard, "finance_transactions"], ["ledger", ledger, "reimbursements"], ["reimbursements", reimbursements, "reimbursements"]])(
     "%s: a failed read is an error, not a zero", async (_name, route, table) => {
       db.failOn.add(`${table}.select`);
       expect((await get(route)).status).toBe(500);

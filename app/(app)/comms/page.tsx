@@ -412,13 +412,13 @@ export default function CommsPage() {
       >
         <div className="space-y-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Title</label>
-            <input className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="Announcement title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+            <label htmlFor="title" className="text-sm font-medium">Title</label>
+            <input id="title" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="Announcement title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
           </div>
           <Textarea label="Message" placeholder="Write your announcement..." value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} className="min-h-[120px]" />
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Audience</label>
-            <select className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={draft.audience} onChange={(e) => setDraft({ ...draft, audience: e.target.value })}>
+            <label htmlFor="audience" className="text-sm font-medium">Audience</label>
+            <select id="audience" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={draft.audience} onChange={(e) => setDraft({ ...draft, audience: e.target.value })}>
               {COMMS_AUDIENCES.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
             </select>
           </div>
@@ -480,12 +480,12 @@ export default function CommsPage() {
       >
         <div className="space-y-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Subject line</label>
-            <input className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="Spring formal: what to know" value={emailDraft.subject} onChange={(e) => setEmailDraft({ ...emailDraft, subject: e.target.value })} />
+            <label htmlFor="subject-line" className="text-sm font-medium">Subject line</label>
+            <input id="subject-line" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="Spring formal: what to know" value={emailDraft.subject} onChange={(e) => setEmailDraft({ ...emailDraft, subject: e.target.value })} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Audience</label>
-            <select className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={emailDraft.audience} onChange={(e) => setEmailDraft({ ...emailDraft, audience: e.target.value })}>
+            <label htmlFor="audience-2" className="text-sm font-medium">Audience</label>
+            <select id="audience-2" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={emailDraft.audience} onChange={(e) => setEmailDraft({ ...emailDraft, audience: e.target.value })}>
               {COMMS_AUDIENCES.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
             </select>
           </div>

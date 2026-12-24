@@ -170,8 +170,8 @@ export default function TransitionPage() {
                 options={[{ value: "spring", label: "Spring" }, { value: "fall", label: "Fall" }]}
               />
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium">Year</label>
-                <input type="number" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} />
+                <label htmlFor="year" className="text-sm font-medium">Year</label>
+                <input id="year" type="number" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} />
               </div>
             </div>
             {SECTIONS.map((section) => (

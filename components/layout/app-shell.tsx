@@ -85,7 +85,7 @@ export function AppShell({
         </SheetContent>
       </Dialog>
 
-      <div className="ds-main">
+      <main className="ds-main">
         <div className="ds-main-inner">
           {impersonating && impersonateOrgName && (
             <ImpersonationBanner orgName={impersonateOrgName} />
@@ -106,7 +106,7 @@ export function AppShell({
             </PlatformRouteGuard>
           </OrgSuspensionGuard>
         </div>
-      </div>
+      </main>
 
       <BottomNav orgType={org?.type ?? "general_org"} onMore={() => setSidebarOpen(true)} />
     </div>

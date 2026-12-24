@@ -39,7 +39,7 @@ export function EquipmentClient() {
   const [addOpen, setAddOpen] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [itemForm, setItemForm] = useState({ itemName: "", category: "equipment", quantityTotal: "1", storageLocation: "" });
+  const [itemForm, setItemForm] = useState({ itemName: "", category: "Equipment", quantityTotal: "1", storageLocation: "" });
   const [issueForm, setIssueForm] = useState({ equipmentId: "", memberId: "" });
   const [bulkForm, setBulkForm] = useState({ equipmentId: "", jerseyNumber: "", uniformSize: "" });
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
@@ -211,7 +211,7 @@ export function EquipmentClient() {
               <div key={item.id} className="flex items-center justify-between p-3 rounded-lg border border-border flex-wrap gap-2">
                 <div>
                   <p className="font-medium text-sm">{item.item_name}</p>
-                  <p className="text-xs text-muted-foreground">{item.category}</p>
+                  <p className="text-xs text-muted-foreground first-letter:uppercase">{item.category}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge label={`${item.quantity_available}/${item.quantity_total} free`} color={item.quantity_available === 0 ? "red" : "green"} />
@@ -258,16 +258,16 @@ export function EquipmentClient() {
         </Card>
       )}
 
-      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add equipment" footer={<><Button variant="secondary" onClick={() => setAddOpen(false)}>Cancel</Button><Button onClick={addItem}>Save</Button></>}>
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add equipment" footer={<><Button variant="secondary" onClick={() => setAddOpen(false)}>Cancel</Button><Button onClick={addItem} disabled={!itemForm.itemName.trim()}>Save</Button></>}>
         <div className="space-y-3">
           <Input label="Item name" value={itemForm.itemName} onChange={(e) => setItemForm({ ...itemForm, itemName: e.target.value })} />
           <Input label="Category" value={itemForm.category} onChange={(e) => setItemForm({ ...itemForm, category: e.target.value })} />
           <Input label="Quantity" type="number" value={itemForm.quantityTotal} onChange={(e) => setItemForm({ ...itemForm, quantityTotal: e.target.value })} />
-          <Input label="Storage" value={itemForm.storageLocation} onChange={(e) => setItemForm({ ...itemForm, storageLocation: e.target.value })} />
+          <Input label="Where it's kept (optional)" placeholder="Equipment closet" value={itemForm.storageLocation} onChange={(e) => setItemForm({ ...itemForm, storageLocation: e.target.value })} />
         </div>
       </Modal>
 
-      <Modal open={issueOpen} onClose={() => setIssueOpen(false)} title="Give to one player" footer={<><Button variant="secondary" onClick={() => setIssueOpen(false)}>Cancel</Button><Button onClick={issueItem}>Issue</Button></>}>
+      <Modal open={issueOpen} onClose={() => setIssueOpen(false)} title="Give to one player" footer={<><Button variant="secondary" onClick={() => setIssueOpen(false)}>Cancel</Button><Button onClick={issueItem} disabled={!issueForm.equipmentId || !issueForm.memberId}>Give</Button></>}>
         <div className="space-y-3">
           <Select label="Item" value={issueForm.equipmentId} onChange={(e) => setIssueForm({ ...issueForm, equipmentId: e.target.value })} options={[{ value: "", label: "Select" }, ...equipment.filter((e) => e.quantity_available > 0).map((e) => ({ value: e.id, label: e.item_name }))]} />
           <Select label="Member" value={issueForm.memberId} onChange={(e) => setIssueForm({ ...issueForm, memberId: e.target.value })} options={[{ value: "", label: "Select" }, ...members.map((m) => ({ value: m.id, label: m.full_name }))]} />

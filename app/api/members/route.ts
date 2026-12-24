@@ -13,6 +13,7 @@ import {
 import { enrichMemberPhotos } from "@/lib/member-photo";
 import type { MemberProfile } from "@/types";
 import { logError } from "@/lib/api/errors";
+import { isPastDateKey } from "@/lib/datetime";
 
 async function attachProfileAvatars(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -115,7 +116,7 @@ export async function GET(request: Request) {
       prev.amountDue += amount;
       prev.amountPaid += paid;
       prev.balance += Math.max(0, amount - paid);
-      if (p.status === "overdue" || (p.status === "pending" && p.due_date && new Date(String(p.due_date)) < new Date())) {
+      if (p.status === "overdue" || (p.status === "pending" && isPastDateKey(p.due_date as string | null))) {
         prev.overdue = true;
       }
       byMember.set(mid, prev);

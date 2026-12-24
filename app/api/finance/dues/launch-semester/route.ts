@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireFinanceOfficer, getServiceDb } from "@/lib/finance-api";
 import { getConnectAccountStatus, isStripeConnectEnabled } from "@/lib/stripe-connect";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
+import { isSupporter } from "@/lib/member-kinds";
 
 export async function POST(request: Request) {
   const body = await request.json();
@@ -54,11 +55,11 @@ export async function POST(request: Request) {
 
   const { data: members } = await service
     .from("member_profiles")
-    .select("id, user_id, full_name")
+    .select("id, user_id, full_name, role")
     .eq("org_id", orgId)
     .in("membership_status", ["active", "new_member"]);
 
-  const rows = (members ?? []).map((m) => ({
+  const rows = (members ?? []).filter((m) => !isSupporter(m.role)).map((m) => ({
     org_id: orgId,
     member_id: m.id,
     payment_item_id: item.id,

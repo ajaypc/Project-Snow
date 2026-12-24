@@ -326,8 +326,9 @@ export function SocialAssetsClient({ orgId, org, canManage }: { orgId: string; o
           <Select label="Type" value={form.assetType} onChange={(e) => setForm({ ...form, assetType: e.target.value })} options={ASSET_TYPES} />
           <Textarea label="Content" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className="min-h-[120px]" placeholder="Caption, story script, or notes..." />
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">File (optional)</label>
+            <label htmlFor="asset-file" className="text-sm font-medium">File (optional)</label>
             <input
+              id="asset-file"
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
               className="text-sm"

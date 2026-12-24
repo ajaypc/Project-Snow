@@ -19,6 +19,7 @@ import {
   StatCard,
 } from "@/components/ui";
 import type { MemberProfile } from "@/types";
+import { isSupporter } from "@/lib/member-kinds";
 
 interface MatchRow {
   id: string;
@@ -158,7 +159,7 @@ export default function BigLittlePage() {
     toast.success(status === "revealed" ? "Match revealed" : "Match confirmed");
   }
 
-  const activeMembers = members.filter((m) => m.membership_status === "active" || m.membership_status === "new_member");
+  const activeMembers = members.filter((m) => !isSupporter(m.role) && (m.membership_status === "active" || m.membership_status === "new_member"));
   const matchedBigIds = new Set(matches.map((m) => m.big_id));
   const matchedLittleIds = new Set(matches.map((m) => m.little_id));
 
@@ -255,7 +256,7 @@ export default function BigLittlePage() {
                       <Avatar name={m.full_name} src={m.profile_photo_url} size="sm" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{m.full_name}</p>
-                        <p className="text-xs text-muted-foreground">{m.class_year ?? "—"} · {m.major ?? "—"}</p>
+                        <p className="text-xs text-muted-foreground">{[m.class_year, m.major].filter(Boolean).join(" · ") || "No class year or major yet"}</p>
                       </div>
                       {canEdit && <Button size="sm" variant="secondary" onClick={() => { setSelectedBig(m.id); setMatchOpen(true); }}>Match</Button>}
                     </div>
@@ -276,7 +277,7 @@ export default function BigLittlePage() {
                       <Avatar name={m.full_name} src={m.profile_photo_url} size="sm" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{m.full_name}</p>
-                        <p className="text-xs text-muted-foreground">{m.class_year ?? "—"} · {m.major ?? "—"}</p>
+                        <p className="text-xs text-muted-foreground">{[m.class_year, m.major].filter(Boolean).join(" · ") || "No class year or major yet"}</p>
                       </div>
                       {canEdit && <Button size="sm" variant="secondary" onClick={() => { setSelectedLittle(m.id); setMatchOpen(true); }}>Match</Button>}
                     </div>
@@ -366,17 +367,17 @@ export default function BigLittlePage() {
       >
         <div className="space-y-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Big</label>
-            <select className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={selectedBig} onChange={(e) => setSelectedBig(e.target.value)}>
+            <label htmlFor="big" className="text-sm font-medium">Big</label>
+            <select id="big" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={selectedBig} onChange={(e) => setSelectedBig(e.target.value)}>
               <option value="">Select big...</option>
-              {bigOptions.map((m) => <option key={m.id} value={m.id}>{m.full_name} ({m.class_year ?? "—"})</option>)}
+              {bigOptions.map((m) => <option key={m.id} value={m.id}>{m.full_name}{m.class_year ? ` (${m.class_year})` : ""}</option>)}
             </select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Little</label>
-            <select className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={selectedLittle} onChange={(e) => setSelectedLittle(e.target.value)}>
+            <label htmlFor="little" className="text-sm font-medium">Little</label>
+            <select id="little" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={selectedLittle} onChange={(e) => setSelectedLittle(e.target.value)}>
               <option value="">Select little...</option>
-              {littleOptions.map((m) => <option key={m.id} value={m.id}>{m.full_name} ({m.class_year ?? "—"})</option>)}
+              {littleOptions.map((m) => <option key={m.id} value={m.id}>{m.full_name}{m.class_year ? ` (${m.class_year})` : ""}</option>)}
             </select>
           </div>
           {selectedBig && selectedLittle && selectedBig === selectedLittle && (
@@ -393,8 +394,8 @@ export default function BigLittlePage() {
             </div>
           )}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Reveal date (optional)</label>
-            <input type="date" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={revealDate} onChange={(e) => setRevealDate(e.target.value)} />
+            <label htmlFor="reveal-date-optional" className="text-sm font-medium">Reveal date (optional)</label>
+            <input id="reveal-date-optional" type="date" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={revealDate} onChange={(e) => setRevealDate(e.target.value)} />
           </div>
         </div>
       </Modal>

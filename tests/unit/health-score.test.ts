@@ -4,7 +4,7 @@ import { computeHealthScore, metricsNeedingWork } from "@/lib/health-score";
 const base = {
   members: [{ membership_status: "active", payment_status: "current", attendance_rate: 100, forms_completed: 0, forms_required: 0 }],
   payments: [{ amount: 100, paid_amount: 228, status: "paid" }],
-  pnmLeads: [{ status: "lead" }, { status: "lead" }],
+  pnmLeads: [{ status: "bid_extended" }, { status: "declined" }],
   events: [],
   rsvps: [],
   tasks: [{ status: "todo" }],

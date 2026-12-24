@@ -8,6 +8,7 @@ import { Card } from "@/components/ui";
 import { assessMemberEligibility, eligibilityIssueLabel } from "@/lib/sports-eligibility";
 import { getPointsEligibilityMin } from "@/lib/attendance-points";
 import { isSportsOrg } from "@/lib/utils";
+import { isPlayer } from "@/lib/member-kinds";
 
 export function SportsEligibilitySummary({ orgId }: { orgId: string }) {
   const [summary, setSummary] = useState<{ eligible: number; blocked: number; topIssues: string[] } | null>(null);
@@ -19,7 +20,7 @@ export function SportsEligibilitySummary({ orgId }: { orgId: string }) {
       if (!org || !isSportsOrg(String(org.type))) return;
 
       const [membersRes, waiversRes, pointsRes, pointsMin] = await Promise.all([
-        supabase.from("member_profiles").select("id, membership_status, payment_status, attendance_rate, is_injured").eq("org_id", orgId).in("membership_status", ["active", "new_member"]),
+        supabase.from("member_profiles").select("id, role, membership_status, payment_status, attendance_rate, is_injured").eq("org_id", orgId).in("membership_status", ["active", "new_member"]),
         fetchAllRows(() => supabase.from("sports_waivers").select("id, member_id, waiver_type, status").eq("org_id", orgId).eq("status", "completed")),
         fetchAllRows(() => supabase.from("member_point_entries").select("id, member_id, points, entry_type").eq("org_id", orgId)),
         getPointsEligibilityMin(supabase, orgId),
@@ -48,7 +49,7 @@ export function SportsEligibilitySummary({ orgId }: { orgId: string }) {
       const issueCounts = new Map<string, number>();
       const requirePoints = pointsMin > 0;
 
-      for (const m of membersRes.data ?? []) {
+      for (const m of (membersRes.data ?? []).filter((row) => isPlayer(row.role))) {
         const { eligible: ok, issues } = assessMemberEligibility({
           membershipStatus: String(m.membership_status),
           paymentStatus: String(m.payment_status),
@@ -81,7 +82,7 @@ export function SportsEligibilitySummary({ orgId }: { orgId: string }) {
     <Card padding="sm" className="border-sports-200 dark:border-sports-800 bg-sports-50/30 dark:bg-sports-950/20">
       <p className="type-label" style={{ marginBottom: 8 }}>Travel eligibility</p>
       <p className="text-sm">
-        <strong>{summary.eligible}</strong> players can travel · <strong>{summary.blocked}</strong> are missing something
+        <strong>{summary.eligible}</strong> {summary.eligible === 1 ? "player" : "players"} can travel · <strong>{summary.blocked}</strong> {summary.blocked === 1 ? "is" : "are"} missing something
       </p>
       {summary.topIssues.length > 0 && (
         <p className="text-xs text-muted-foreground mt-1">Most common: {summary.topIssues.join(", ")}</p>

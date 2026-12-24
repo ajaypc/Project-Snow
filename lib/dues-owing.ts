@@ -1,4 +1,5 @@
 /** Who still owes money, worked out from charges. Pure, so it can be tested. */
+import { isPastDateKey } from "@/lib/datetime";
 
 export interface OwingCharge {
   member_id: string | null;
@@ -23,7 +24,7 @@ export function membersOwing(charges: OwingCharge[], now: Date = new Date()): Ow
     if (!c.member_id || c.status === "waived" || c.status === "cancelled" || c.status === "refunded") continue;
     const owed = Math.max(0, Number(c.amount) - Number(c.paid_amount));
     if (!(owed > 0)) continue;
-    const late = c.status === "overdue" || (c.due_date ? new Date(c.due_date) < now : false);
+    const late = c.status === "overdue" || isPastDateKey(c.due_date, undefined, now);
     const row = byMember.get(c.member_id) ?? { memberId: c.member_id, owed: 0, overdue: false, dueDate: null };
     row.owed += owed;
     row.overdue = row.overdue || late;

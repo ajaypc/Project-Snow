@@ -9,7 +9,7 @@ import {
   Badge, Button, Card, CardHeader, EmptyState, Input, Modal, PageHeader, ProgressBar, Select, StatCard,
 } from "@/components/ui";
 import { mutate, toastResponseError } from "@/lib/client/mutate";
-import { addDaysToKey, formatInZone } from "@/lib/datetime";
+import { addDaysToKey, formatInZone, todayInZone } from "@/lib/datetime";
 import { filterActiveMembers } from "@/lib/member-filters";
 import { usePermissions } from "@/hooks/use-permissions";
 import { canVerifySession, currentWeekStart, type MemberWeekProgress } from "@/lib/study-hours";
@@ -115,7 +115,7 @@ export default function StudyHoursPage() {
   const isThisWeek = shownWeek === thisWeek;
 
   function openLog() {
-    setForm({ memberId: isOfficer ? "" : myMemberId ?? "", sessionDate: "", location: "", hours: "2", notes: "" });
+    setForm({ memberId: isOfficer ? "" : myMemberId ?? "", sessionDate: todayInZone(orgTimeZone), location: "", hours: "2", notes: "" });
     setOpen(true);
   }
 
@@ -328,7 +328,7 @@ export default function StudyHoursPage() {
             {leaderboard.map((m, i) => (
               <div key={m.name} className="flex items-center justify-between text-sm p-2 rounded-lg bg-surface-1">
                 <span className="font-medium">#{leaderboardRanks[i]} {m.name}</span>
-                <span className="text-muted-foreground">{m.verified.toFixed(1)}h verified · {m.sessions} sessions</span>
+                <span className="text-muted-foreground">{m.verified.toFixed(1)}h verified · {m.sessions} {m.sessions === 1 ? "session" : "sessions"}</span>
               </div>
             ))}
           </div>
@@ -372,7 +372,7 @@ export default function StudyHoursPage() {
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title="Log study hours"
-        footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button onClick={logHours}>Save</Button></>}
+        footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button onClick={logHours} disabled={!form.sessionDate || !(Number(form.hours) > 0) || (isOfficer && !form.memberId)}>Save</Button></>}
       >
         <div className="space-y-3">
           {isOfficer ? (

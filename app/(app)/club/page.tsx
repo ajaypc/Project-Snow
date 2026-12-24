@@ -15,22 +15,23 @@ import { MemberSnapshot } from "@/components/dashboard/member-snapshot";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { Calendar, DollarSign, HandHeart, Users, Zap } from "lucide-react";
 import type { Event, MemberProfile, Task } from "@/types";
+import { memberBalance } from "@/lib/member-home";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Club home" };
 
-function campusDescription(university: ReturnType<typeof getUniversityById>): string | undefined {
+function campusDescription(university: ReturnType<typeof getUniversityById>, campus: string | null): string | undefined {
   if (university) {
     return `${university.name} colors active · Change campus in Settings`;
   }
-  return "Set your university in Settings for campus colors";
+  return campus || "Set your university in Settings for campus colors";
 }
 
 export default async function ClubDashboardPage() {
   const { orgId, role, userId } = await requireOrgProduct(["club"]);
   const isOfficer = isDashboardOfficer(role);
   const supabase = await createClient();
-  const { data: orgRow } = await supabase.from("organizations").select("name, settings").eq("id", orgId).single();
+  const { data: orgRow } = await supabase.from("organizations").select("name, settings, campus").eq("id", orgId).single();
   const orgName = String(orgRow?.name ?? "");
   const settings = (orgRow?.settings ?? {}) as Record<string, unknown>;
   const university = getUniversityById(
@@ -52,6 +53,10 @@ export default async function ClubDashboardPage() {
       ? await supabase.from("club_service_hours").select("hours, verified").eq("org_id", orgId).eq("member_id", memberId)
       : { data: [] as Array<{ hours: number; verified: boolean }> };
 
+    const { data: charges } = myProfile?.id
+      ? await supabase.from("payments").select("member_id, amount, paid_amount, status, due_date").eq("org_id", orgId).eq("member_id", myProfile.id).not("status", "in", "(waived,refunded)")
+      : { data: [] };
+    const balance = memberBalance(charges ?? [], myProfile?.id);
     const events = (eventsRes.data ?? []) as Event[];
     const assigneeIds = new Set(((assigneesRes.data ?? []) as Array<{ task_id: string }>).map((r) => r.task_id));
     const myTasks = ((tasksRes.data ?? []) as Task[]).filter(
@@ -68,7 +73,7 @@ export default async function ClubDashboardPage() {
         isOfficer={false}
         description="Your service hours, events, and tasks"
       >
-        <MemberSnapshot profile={myProfile} events={events} myTasks={myTasks} />
+        <MemberSnapshot profile={myProfile} events={events} myTasks={myTasks} balance={balance} />
 
         <div className="ds-stat-grid">
           <StatCard title="Your service hours" value={myHours.toFixed(1)} delta={`${myVerified.toFixed(1)} verified`} icon={<HandHeart size={18} />} />
@@ -112,7 +117,7 @@ export default async function ClubDashboardPage() {
   const seesApplicants = can("edit_roster") || can("manage_org_settings");
   const [membersRes, paymentsRes, eventsRes, appsRes, hoursRes, tasksRes, seesDuesRes] = await Promise.all([
     supabase.from("member_profiles").select("id, membership_status, payment_status").eq("org_id", orgId),
-    fetchAllRows(() => supabase.from("payments").select("id, amount, paid_amount, status").eq("org_id", orgId)),
+    fetchAllRows(() => supabase.from("payment_charges").select("id, amount, paid_amount, status").eq("org_id", orgId)),
     supabase.from("events").select("id, title, starts_at, type").eq("org_id", orgId).gte("starts_at", new Date().toISOString()).order("starts_at").limit(5),
     supabase.from("club_membership_applications").select("id, full_name, status, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(6),
     fetchAllRows(() => supabase.from("club_service_hours").select("id, hours, verified").eq("org_id", orgId)),
@@ -142,7 +147,7 @@ export default async function ClubDashboardPage() {
       title="Club home"
       orgName={orgName}
       isOfficer
-      description={campusDescription(university)}
+      description={campusDescription(university, orgRow?.campus ? String(orgRow.campus) : null)}
       action={(
         <div className="flex items-center gap-3 flex-wrap justify-end">
           {seesDues && totalExpected > 0 && <ClubPulseBadge activeMembers={activeMembers} collectionRate={collectionRate} />}

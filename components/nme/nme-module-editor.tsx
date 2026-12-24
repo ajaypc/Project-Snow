@@ -146,7 +146,7 @@ export function NmeModuleEditor({
         action={<Button size="sm" icon={<Plus size={14} />} onClick={openCreate}>Add lesson</Button>}
       />
       {modules.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No lessons yet. Start with ours or add your own.</p>
+        <p className="text-sm text-muted-foreground">No lessons yet. Add your own to get started.</p>
       ) : (
         <div className="space-y-2">
           {modules.map((mod) => (

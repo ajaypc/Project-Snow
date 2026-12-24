@@ -233,7 +233,7 @@ export default function NewEventPage() {
           />
         )}
 
-        <Input label="Event title" required placeholder={`Spring Formal ${new Date().getFullYear()}`} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+        <Input label="Event title" required placeholder="Spring social" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
 
         <div className="grid sm:grid-cols-2 gap-3">
           <Select

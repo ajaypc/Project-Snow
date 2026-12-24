@@ -82,8 +82,8 @@ export function LocationFields({
 
       {orgId && presets.length > 0 && (
         <div>
-          <label className="text-xs font-medium text-muted-foreground">Saved location</label>
-          <select
+          <label htmlFor="saved-location" className="text-xs font-medium text-muted-foreground">Saved location</label>
+          <select id="saved-location"
             className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
             defaultValue=""
             disabled={disabled}
@@ -104,14 +104,14 @@ export function LocationFields({
         <>
           <Input
             label="Destination (city / region)"
-            placeholder="Columbus, OH"
+            placeholder="Austin, TX"
             value={values.destination}
             onChange={(e) => onChange({ destination: e.target.value })}
             disabled={disabled}
           />
           <Input
             label="Venue / facility name"
-            placeholder="Nationwide Arena, hotel name..."
+            placeholder="Stadium, field or hotel name"
             value={values.venueName}
             onChange={(e) => onChange({ venueName: e.target.value })}
             disabled={disabled}

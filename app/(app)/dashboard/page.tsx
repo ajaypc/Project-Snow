@@ -34,6 +34,7 @@ import {
   Heart, Image as ImageIcon, Shield, TrendingUp, Trophy, Users, Zap,
 } from "lucide-react";
 import type { MemberProfile } from "@/types";
+import { isPastDateKey } from "@/lib/datetime";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Dashboard" };
@@ -96,7 +97,7 @@ export default async function DashboardPage() {
   // What needs an officer today, most urgent first.
   const outstanding = finance.summary.outstanding;
   const overdueTasks = tasks.filter(
-    (t) => t.status !== "done" && t.status !== "cancelled" && t.due_date && new Date(t.due_date) < new Date(),
+    (t) => t.status !== "done" && t.status !== "cancelled" && isPastDateKey(t.due_date, activeMembership.orgTimeZone),
   ).length;
   const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
   const attention: AttentionItem[] = [];
@@ -180,6 +181,7 @@ export default async function DashboardPage() {
         <MemberHome
           profile={myProfile}
           balance={balance}
+          cardPayments={Boolean(org.stripe_account_id)}
           nextEvent={nextEvent}
           laterEvents={nextEvent ? events.slice(1, 4) : events.slice(0, 3)}
           todos={todos}
@@ -288,7 +290,7 @@ export default async function DashboardPage() {
                 ) : (
                   <ul className="m-0 list-none p-0">
                     {tasks.map((t) => {
-                      const isOverdue = Boolean(t.due_date && new Date(t.due_date) < new Date());
+                      const isOverdue = isPastDateKey(t.due_date, timeZone);
                       return (
                         <li key={t.id}>
                           <Link href="/tasks" className="flex min-h-11 items-center gap-3 border-b border-border py-2 text-sm no-underline transition-colors duration-fast hover:bg-bg-subtle">
