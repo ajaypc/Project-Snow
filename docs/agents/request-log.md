@@ -32,6 +32,7 @@ When a signed-in person leaves a page they opened by address or reload, their br
 
 ## What is left out
 
+- Who was on the Risk page or sent an incident report, because reports can be anonymous.
 - Names, emails and anything typed. Only ids are written.
 - Everything after `?` in an address.
 - Private links: `/pay/…` is written as `/pay/[link]`. A new page that opens with a private link must be added to `PRIVATE_LINK` in `lib/request-id.ts`.
