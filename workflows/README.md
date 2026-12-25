@@ -2,6 +2,12 @@
 
 One short GIF for each job, by role: `workflows/<role>/<task>/<kind of group>.gif`. The coloured label says whose screen it is, and the caption says what they are doing. The groups and people are made up. This page is written by `scripts/workflow-gifs/run-jobs.mjs`.
 
+**[Open the player](https://ajaypc.github.io/Project-Snow/)** to go slower, faster or one step at a time. It is `index.html` in this folder. To use it on your computer, run this and open http://localhost:4000:
+
+```
+python3 -m http.server 4000 --directory workflows
+```
+
 ## Owner
 
 | Job | Watch it |
@@ -208,5 +214,7 @@ node scripts/workflow-gifs/run-jobs.mjs treasurer see-dues    # only jobs with t
 ```
 
 A job fails when the app refuses a request, a page crashes, or the result never shows. A picture of the screen is saved in `test-results/`. Use `BROWSER_WORKERS=1` on a slow computer. Each job makes its own group and logins and deletes them after, and the scripts only run against this computer.
+
+After recording, commit, then run `bash scripts/workflow-gifs/publish-player.sh <remote>` to update the public player.
 
 The steps are in `scripts/workflow-gifs/jobs.mjs`. The longer ones, with several people, are in `workflows.mjs`.
