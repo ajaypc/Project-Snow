@@ -3,6 +3,7 @@ import {
   updateSupabaseSession,
   withSessionCookies,
 } from "@/lib/supabase/middleware";
+import { safeNextPath } from "@/lib/auth-providers";
 import { isModulePathAllowedForUser } from "@/lib/module-access";
 import { ACTIVE_ORG_COOKIE } from "@/lib/active-org-cookie";
 import { idOrNull, LOG_ORG_HEADER, LOG_USER_HEADER, newRequestId, REQUEST_ID_HEADER } from "@/lib/request-id";
@@ -73,8 +74,7 @@ async function decide(request: NextRequest): Promise<NextResponse> {
     pathname.startsWith("/forgot-password");
 
   if (isAuthRoute && user) {
-    const next = request.nextUrl.searchParams.get("next");
-    const dest = next && next.startsWith("/") ? next : "/home";
+    const dest = safeNextPath(request.nextUrl.searchParams.get("next"), "/home");
     const redirect = NextResponse.redirect(new URL(dest, request.url));
     return withSessionCookies(redirect, latestCookies);
   }
@@ -87,8 +87,10 @@ async function decide(request: NextRequest): Promise<NextResponse> {
   }
 
   if (!isPublicPath(pathname) && !user) {
-    const redirectUrl = new URL("/onboarding", request.url);
-    redirectUrl.searchParams.set("next", pathname);
+    // Most people opening a private page already have an account. The sign-in
+    // page links to making one, and then goes on to the page they asked for.
+    const redirectUrl = new URL("/login", request.url);
+    redirectUrl.searchParams.set("next", pathname + request.nextUrl.search);
     const redirect = NextResponse.redirect(redirectUrl);
     return withSessionCookies(redirect, latestCookies);
   }
