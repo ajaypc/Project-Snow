@@ -14,8 +14,8 @@ describe("what counts as a save", () => {
     expect(workflowName("POST /api/sports/travel/[id]/charges")).toBe("Charge players for a trip");
     expect(saveAction("PATCH", "https://db.test/rest/v1/tasks?id=eq.5", here)).toBe("PATCH table tasks");
   });
-  it("ignores reading, other websites and its own reports", () => {
-    for (const [method, url] of [["GET", "/api/tasks"], ["POST", "https://other.test/api/tasks"], ["POST", "/api/journey"], ["POST", "/api/auth/signin"]]) expect(saveAction(method, url, here)).toBeNull();
+  it("ignores reading, other websites and what a page sends by itself", () => {
+    for (const [method, url] of [["GET", "/api/tasks"], ["POST", "https://other.test/api/tasks"], ["POST", "/api/journey"], ["POST", "/api/auth/signin"], ["POST", "/api/comms/process-scheduled"]]) expect(saveAction(method, url, here)).toBeNull();
   });
   it("never notes anything that would give away who did something private", () => {
     for (const path of ["/api/incidents", "/api/governance/votes", "/api/club/elections/vote", "/api/pnm/bid-votes/ballot", "/api/pnm/evaluations", "/api/greekmatch/matches", "/api/hardship"]) expect(saveAction("POST", path, here)).toBeNull();

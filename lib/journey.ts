@@ -13,7 +13,8 @@ export const MAX_STEPS = 50;
  * anonymous report, how someone voted, or who asked for help with money.
  */
 const PRIVATE = /^\/(api\/)?(risk|incidents|greekmatch|hardship|payments\/hardship|governance\/votes|club\/elections\/vote|pnm\/bid-votes|pnm\/evaluations)(\/|$)/;
-const OWN = /^\/api\/(journey|page-speed|auth|ready)(\/|$)/;
+/** Sent by the page itself, not by something the person did. */
+const OWN = /^\/api\/(journey|page-speed|auth|ready|comms\/process-scheduled)(\/|$)/;
 const ID = /\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(?=\/|$)/gi;
 
 /** The address without its query, record ids or private links. */
