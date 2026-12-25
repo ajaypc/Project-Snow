@@ -53,7 +53,7 @@ python3 -m http.server 4000 --directory workflows
 
 | Job | Watch it |
 | --- | --- |
-| Plan an event, get replies and check people in | [Chapter](social-chair/plan-an-event/chapter.gif) · [Club](social-chair/plan-an-event/club.gif) |
+| Plan an event | [Chapter](social-chair/plan-an-event/chapter.gif) · [Club](social-chair/plan-an-event/club.gif) |
 
 ## Recruitment chair
 

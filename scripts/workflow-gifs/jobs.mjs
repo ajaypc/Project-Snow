@@ -27,7 +27,7 @@ export const PEOPLE = {
 const TOGETHER = [
   ["owner", "start-a-group", "sign-up", "Start a group and invite members"], ["general_member", "join-with-a-code", "join-with-code", "Join with an invite code"],
   ["treasurer", "charge-dues", "dues", "Charge dues"], ["general_member", "ask-to-be-paid-back", "reimbursement", "Ask to be paid back"],
-  ["social_chair", "plan-an-event", "event", "Plan an event, get replies and check people in"], ["recruitment_chair", "add-a-recruit-and-vote", "recruiting", "Add a recruit, vote and make an offer"],
+  ["social_chair", "plan-an-event", "event", "Plan an event"], ["recruitment_chair", "add-a-recruit-and-vote", "recruiting", "Add a recruit, vote and make an offer"],
   ["president", "assign-a-task", "task", "Assign a task"], ["secretary", "award-points", "points", "Award points"],
   ["standards_chair", "handle-a-case", "standards", "Handle a case and an appeal"], ["travel_coordinator", "plan-and-charge-a-trip", "team-trip", "Plan a trip and charge players"],
 ];
