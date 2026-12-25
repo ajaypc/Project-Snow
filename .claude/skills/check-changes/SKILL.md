@@ -21,6 +21,8 @@ For one file: `npx vitest run tests/unit/<name>`. The event tests that need `AGE
 
 `npm run test:e2e` opens every page as each test login, against the copy running on port 3000. Run it after changing a page, a menu item, a button or a permission. For one person: `npm run test:e2e -- every-page -g "chapter treasurer"`. Details and the button list: `tests/browser/README.md`.
 
+`node scripts/workflow-gifs/run-jobs.mjs --check` does each role's real jobs from start to finish, such as charging dues or changing someone's role. Run it after changing how something is saved. Add words from the folder names in `workflows/` to run only some: `--check treasurer`.
+
 ## Prove the fix
 
 Passing tests show that nothing known broke. They don't show that the problem is fixed.
