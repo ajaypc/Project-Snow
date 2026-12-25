@@ -8,7 +8,7 @@ export async function POST(
 ) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { tripId } = await params;
   const body = await request.json();
@@ -18,7 +18,7 @@ export async function POST(
   } = body;
 
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });
-  const tripCheck = await tripManagerCheck(supabase, user.id, tripId, orgId);
+  const tripCheck = await tripManagerCheck(supabase, tripId, orgId);
   if (!tripCheck.ok) return NextResponse.json({ error: tripCheck.error }, { status: tripCheck.status });
 
   const { data: trip } = await supabase
@@ -28,7 +28,7 @@ export async function POST(
     .eq("org_id", orgId)
     .maybeSingle();
 
-  if (!trip) return NextResponse.json({ error: "Trip not found" }, { status: 404 });
+  if (!trip) return NextResponse.json({ error: "We couldn't find that trip." }, { status: 404 });
 
   if (action === "delete" && legId) {
     const { error } = await supabase
@@ -50,7 +50,7 @@ export async function POST(
 
     const list = legs ?? [];
     const idx = list.findIndex((l) => l.id === legId);
-    if (idx < 0) return NextResponse.json({ error: "Leg not found" }, { status: 404 });
+    if (idx < 0) return NextResponse.json({ error: "We couldn't find that step." }, { status: 404 });
 
     const swapIdx = body.direction === "up" ? idx - 1 : idx + 1;
     if (swapIdx < 0 || swapIdx >= list.length) {

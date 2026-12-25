@@ -1,6 +1,7 @@
 import "server-only";
 
 import Stripe from "stripe";
+import { platformFeePercent } from "@/lib/platform-fee";
 import { getPlatformSecretSync } from "@/lib/platform-secrets";
 
 function getStripeSecret(): string | undefined {
@@ -30,18 +31,8 @@ export const stripe = new Proxy({} as Stripe, {
   },
 });
 
-const DEFAULT_PLATFORM_FEE_PERCENT = 0.25;
-
-function applicationFeePercent(): number {
-  const raw = process.env.PLATFORM_STRIPE_APPLICATION_FEE_PERCENT;
-  if (raw === undefined || raw === "") return DEFAULT_PLATFORM_FEE_PERCENT;
-  const percent = Number(raw);
-  if (!Number.isFinite(percent) || percent < 0) return DEFAULT_PLATFORM_FEE_PERCENT;
-  return percent;
-}
-
 function applicationFeeAmountCents(totalCents: number): number | undefined {
-  const percent = applicationFeePercent();
+  const percent = platformFeePercent();
   if (percent <= 0) return undefined;
   return Math.max(0, Math.round(totalCents * (percent / 100)));
 }

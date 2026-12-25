@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Plus, Trophy } from "lucide-react";
 import toast from "react-hot-toast";
 import { toastResponseError } from "@/lib/client/mutate";
+import { usePermissions } from "@/hooks/use-permissions";
 import {
   Badge, Button, Card, CardHeader, EmptyState, Input, Modal, Select,
 } from "@/components/ui";
@@ -35,6 +36,8 @@ interface Bracket {
 }
 
 export function TournamentBracketManager({ orgId }: { orgId: string }) {
+  const { can } = usePermissions();
+  const canEdit = can("manage_events");
   const [brackets, setBrackets] = useState<Bracket[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -55,7 +58,7 @@ export function TournamentBracketManager({ orgId }: { orgId: string }) {
   async function createBracket() {
     const teams = teamsText.split("\n").map((t) => t.trim()).filter(Boolean);
     if (!title || teams.length < 2) {
-      toast.error("Need a title and at least 2 teams");
+      toast.error("Enter a name and at least 2 teams");
       return;
     }
     const res = await fetch("/api/tournaments/brackets", {
@@ -69,7 +72,7 @@ export function TournamentBracketManager({ orgId }: { orgId: string }) {
       setTitle("");
       setTeamsText("");
       load();
-    } else void toastResponseError(res, "Failed to create bracket");
+    } else void toastResponseError(res, "Couldn't create the bracket. Try again.");
   }
 
   async function reportScore(bracketId: string, roundIdx: number, matchId: string, winner: string, score1: number, score2: number) {
@@ -103,10 +106,10 @@ export function TournamentBracketManager({ orgId }: { orgId: string }) {
         <CardHeader
           title="Tournament brackets"
           icon={<Trophy size={16} />}
-          action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Create bracket</Button>}
+          action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Create bracket</Button>}
         />
         {brackets.length === 0 ? (
-          <EmptyState icon={<Trophy size={20} />} title="No brackets yet" description="Create a single-, double-, or round-robin bracket for your tournament." />
+          <EmptyState icon={<Trophy size={20} />} title="No brackets yet" description="Brackets for your tournaments show here." />
         ) : (
           <div className="space-y-2">
             {brackets.map((b) => (
@@ -139,8 +142,8 @@ export function TournamentBracketManager({ orgId }: { orgId: string }) {
             {BRACKET_TYPES.find((t) => t.value === bracketType)?.description}
           </p>
           <div>
-            <label className="text-sm font-medium block mb-1">Teams (one per line)</label>
-            <textarea className="w-full min-h-[120px] rounded-lg border border-border bg-background px-3 py-2 text-sm" placeholder={"Team Alpha\nTeam Beta\nTeam Gamma\nTeam Delta"} value={teamsText} onChange={(e) => setTeamsText(e.target.value)} />
+            <label htmlFor="teams-one-per-line" className="text-sm font-medium block mb-1">Teams (one per line)</label>
+            <textarea id="teams-one-per-line" className="w-full min-h-[120px] rounded-lg border border-border bg-background px-3 py-2 text-sm" placeholder={"Team Alpha\nTeam Beta\nTeam Gamma\nTeam Delta"} value={teamsText} onChange={(e) => setTeamsText(e.target.value)} />
           </div>
         </div>
       </Modal>
@@ -163,7 +166,7 @@ export function TournamentBracketManager({ orgId }: { orgId: string }) {
                           <span>{m.team2}</span>
                           {m.score2 !== null && <span>{m.score2}</span>}
                         </div>
-                        {m.team1 !== "TBD" && m.team2 !== "TBD" && m.team2 !== "BYE" && !m.winner && (
+                        {canEdit && m.team1 !== "TBD" && m.team2 !== "TBD" && m.team2 !== "BYE" && !m.winner && (
                           <div className="flex gap-1 pt-1">
                             <Button size="sm" variant="secondary" className="flex-1 text-xs" onClick={() => reportScore(selected.id, ri, m.id, m.team1, 1, 0)}>{m.team1.split(" ")[0]} W</Button>
                             <Button size="sm" variant="secondary" className="flex-1 text-xs" onClick={() => reportScore(selected.id, ri, m.id, m.team2, 0, 1)}>{m.team2.split(" ")[0]} W</Button>

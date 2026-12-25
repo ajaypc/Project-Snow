@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { fetchAllRows, PLATFORM_WIDE } from "@/lib/supabase/paging";
 import { isPlatformAdminUser } from "@/lib/platform-admin";
 import { getStoredFeatureFlags } from "@/lib/platform-feature-flags";
+import { logError } from "@/lib/api/errors";
 
 export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !isPlatformAdminUser(user)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const service = await createServiceClient();
@@ -15,10 +17,15 @@ export async function GET() {
     service.from("organizations").select("id", { count: "exact", head: true }),
     service.from("member_profiles").select("id", { count: "exact", head: true }),
     service.from("events").select("id", { count: "exact", head: true }),
-    service.from("donations").select("amount"),
+    fetchAllRows(() => service.from("donations").select("id, amount"), PLATFORM_WIDE),
     service.from("profiles").select("id", { count: "exact", head: true }),
-    service.from("payments").select("amount, status").eq("status", "paid"),
+    fetchAllRows(() => service.from("payments").select("id, amount").eq("status", "paid"), PLATFORM_WIDE),
   ]);
+
+  if (donationsRes.error || paymentsRes.error) {
+    logError("platform-admin: totals failed", donationsRes.error ?? paymentsRes.error);
+    return NextResponse.json({ error: "Could not load the totals" }, { status: 500 });
+  }
 
   const totalDonations = (donationsRes.data ?? []).reduce(
     (s, d) => s + Number(d.amount ?? 0),

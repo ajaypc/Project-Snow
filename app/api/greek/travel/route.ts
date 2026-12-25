@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getMemberRole } from "@/lib/api-org-role";
-import { canManageTrip } from "@/lib/travel-access";
+import { requireAnyPermission } from "@/lib/api-org-role";
+import { TRIP_MANAGERS } from "@/lib/travel-access";
 import { starterChecklist } from "@/lib/travel-config";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
@@ -35,9 +35,8 @@ export async function POST(request: Request) {
   if (!orgId || !name || !startDate) {
     return NextResponse.json({ error: "orgId, name, and startDate required" }, { status: 400 });
   }
-  if (!canManageTrip(await getMemberRole(supabase, user.id, String(orgId)))) {
-    return NextResponse.json({ error: "Only trip organizers can do this." }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, String(orgId), TRIP_MANAGERS, "Only trip organizers can do this.");
+  if (denied) return denied;
 
   const { data: trip, error } = await supabase
     .from("greek_travel_trips")

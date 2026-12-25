@@ -21,12 +21,13 @@ const THRESHOLDS = {
   totalWarningPct: 80,
 };
 
-export function computeBudgetAlerts(lines: BudgetLine[]): BudgetAlert[] {
+/** @param plan what the group plans to spend in all, when that is not the sum of its lines */
+export function computeBudgetAlerts(lines: BudgetLine[], plan?: number): BudgetAlert[] {
   const alerts: BudgetAlert[] = [];
   const expenseLines = lines.filter((l) => l.type === "expense");
   const incomeLines = lines.filter((l) => l.type === "income");
 
-  const totalBudgetedExpense = expenseLines.reduce((s, l) => s + Number(l.budgeted), 0);
+  const totalBudgetedExpense = plan ?? expenseLines.reduce((s, l) => s + Number(l.budgeted), 0);
   const totalActualExpense = expenseLines.reduce((s, l) => s + Number(l.actual), 0);
   const totalBudgetedIncome = incomeLines.reduce((s, l) => s + Number(l.budgeted), 0);
   const totalActualIncome = incomeLines.reduce((s, l) => s + Number(l.actual), 0);

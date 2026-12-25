@@ -135,10 +135,10 @@ export default function FillFormPage() {
 
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Submission failed");
+      toast.error(data.error ?? "Your form wasn't sent. Try again.");
       return;
     }
-    toast.success("Form submitted successfully");
+    toast.success("Form sent");
     router.push("/forms");
     router.refresh();
   }
@@ -169,7 +169,7 @@ export default function FillFormPage() {
           <ArrowLeft size={14} /> Back to forms
         </Link>
         <Card>
-          <p className="font-semibold">Already submitted</p>
+          <p className="font-semibold">You already sent this form</p>
           <p className="text-sm text-muted-foreground mt-1">You have already completed &quot;{form.title}&quot;.</p>
         </Card>
       </div>
@@ -183,7 +183,7 @@ export default function FillFormPage() {
       </Link>
       <PageHeader
         title={form.title}
-        description={form.description ?? "Complete all required fields and submit."}
+        description={form.description ?? "Answer every required question, then submit."}
       />
       {form.due_date && (
         <p className={`text-sm ${isPastDateKey(form.due_date.slice(0, 10), orgTimeZone) ? "text-red-600 font-medium" : "text-muted-foreground"}`}>
@@ -201,12 +201,12 @@ export default function FillFormPage() {
       <Card className="space-y-4">
         {pageFields.map((field) => (
           <div key={field.id} className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">
+            <label id={`${field.id}-label`} htmlFor={field.id} className="text-sm font-medium">
               {field.label}
               {field.required && <span className="text-red-500 ml-1">*</span>}
             </label>
             {field.type === "textarea" ? (
-              <textarea
+              <textarea id={field.id}
                 className="min-h-[80px] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring"
                 placeholder={field.placeholder}
                 value={String(answers[field.id] ?? "")}
@@ -214,7 +214,7 @@ export default function FillFormPage() {
               />
             ) : field.type === "checkbox" ? (
               <label className="flex items-center gap-2 cursor-pointer">
-                <input
+                <input id={field.id} aria-describedby={`${field.id}-label`}
                   type="checkbox"
                   className="rounded"
                   checked={Boolean(answers[field.id])}
@@ -228,7 +228,7 @@ export default function FillFormPage() {
                 onChange={(dataUrl) => setAnswer(field.id, dataUrl)}
               />
             ) : field.type === "select" ? (
-              <select
+              <select id={field.id}
                 className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 value={String(answers[field.id] ?? "")}
                 onChange={(e) => setAnswer(field.id, e.target.value)}
@@ -239,7 +239,7 @@ export default function FillFormPage() {
                 ))}
               </select>
             ) : (
-              <input
+              <input id={field.id}
                 type={field.type === "number" ? "number" : field.type === "date" ? "date" : "text"}
                 className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 placeholder={field.placeholder}

@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json().catch(() => ({}));
   const { orgId, prompt, product = "greek", attendeeCount } = body as {
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     .neq("status", "removed")
     .maybeSingle();
 
-  if (!membership) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!membership) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
 
   if (!(await isAnthropicReady())) return aiErrorResponse("ai_not_configured");
   if (!(await reserveAiQuota(user.id))) return aiErrorResponse("ai_quota");

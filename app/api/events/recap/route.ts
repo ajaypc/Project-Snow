@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { eventId, orgId } = await request.json();
   if (!eventId || !orgId) {
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   ]);
 
   const event = eventRes.data;
-  if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!event) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
 
   const rsvps = rsvpRes.data ?? [];
   const going = rsvps.filter((r) => r.status === "going").length;

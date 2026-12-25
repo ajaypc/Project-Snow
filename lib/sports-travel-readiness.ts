@@ -1,6 +1,7 @@
 import { hasItinerary } from "@/lib/itinerary-legs";
 
 import { assessMemberEligibility, type EligibilityIssue } from "@/lib/sports-eligibility";
+import { counted } from "@/lib/utils";
 
 export interface TravelReadinessInput {
   trip: {
@@ -73,7 +74,7 @@ export function computeTravelReadiness(input: TravelReadinessInput): TravelReadi
       key: "roster",
       label: "Travel roster",
       ok: input.rosterCount > 0,
-      detail: `${input.rosterCount} players`,
+      detail: counted(input.rosterCount, "player"),
     },
     {
       key: "confirmed",
@@ -85,27 +86,27 @@ export function computeTravelReadiness(input: TravelReadinessInput): TravelReadi
       key: "waivers",
       label: "Waivers",
       ok: waiverOk && ineligiblePlayers.length < activeCount,
-      detail: ineligiblePlayers.length > 0 ? `${ineligiblePlayers.length} ineligible` : undefined,
+      detail: ineligiblePlayers.length > 0 ? `${ineligiblePlayers.length} not eligible` : undefined,
     },
     {
       key: "drivers",
       label: "Drivers assigned",
-      ok: input.driversCount > 0 || input.rosterCount === 0,
-      detail: `${input.driversCount} drivers`,
+      ok: input.driversCount > 0,
+      detail: counted(input.driversCount, "driver"),
     },
     {
       key: "hotels",
       label: "Hotel assignments",
-      ok: input.hotelAssignedCount > 0 || input.rosterCount === 0,
+      ok: input.hotelAssignedCount > 0,
       detail: `${input.hotelAssignedCount} assigned`,
     },
     {
       key: "fees",
       label: "Trip fees collected",
-      ok: !input.tripFeesPushed || input.rosterCount === 0 || (input.rosterPaidCount ?? 0) >= input.rosterCount,
+      ok: Boolean(input.tripFeesPushed) && input.rosterCount > 0 && (input.rosterPaidCount ?? 0) >= input.rosterCount,
       detail: input.tripFeesPushed
         ? `${input.rosterPaidCount ?? 0}/${input.rosterCount} paid`
-        : "Push charges after saving budget",
+        : "Save the budget, then charge players",
     },
   ];
 

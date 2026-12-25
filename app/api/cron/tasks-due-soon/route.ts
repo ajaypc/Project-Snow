@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 import { createClient } from "@supabase/supabase-js";
+import { fetchAllRows, PLATFORM_WIDE } from "@/lib/supabase/paging";
 import { createNotification } from "@/lib/notifications";
 
 function getServiceClient() {
@@ -12,7 +13,7 @@ function getServiceClient() {
 
 export async function GET(request: Request) {
   if (!isAuthorizedCronRequest(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
   }
 
   const supabase = getServiceClient();
@@ -22,19 +23,19 @@ export async function GET(request: Request) {
   const todayStr = today.toISOString().slice(0, 10);
   const inThreeStr = inThree.toISOString().slice(0, 10);
 
-  const { data: tasks, error } = await supabase
+  const { data: tasks, error } = await fetchAllRows(() => supabase
     .from("tasks")
     .select("id, org_id, title, due_date, assigned_to")
     .not("status", "in", '("done","cancelled")')
     .gte("due_date", todayStr)
-    .lte("due_date", inThreeStr);
+    .lte("due_date", inThreeStr), PLATFORM_WIDE);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   let notified = 0;
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
-  for (const task of tasks ?? []) {
+  for (const task of tasks) {
     const userIds = new Set<string>();
     if (task.assigned_to) userIds.add(String(task.assigned_to));
 
@@ -70,5 +71,5 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ notified, tasksScanned: tasks?.length ?? 0, at: new Date().toISOString() });
+  return NextResponse.json({ notified, tasksScanned: tasks.length, at: new Date().toISOString() });
 }

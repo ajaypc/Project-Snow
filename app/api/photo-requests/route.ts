@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, description, category, albumId, targetMemberIds } = await request.json();
   if (!orgId || !description || !category) {
@@ -34,6 +35,9 @@ export async function POST(request: Request) {
   if (targets.length === 0) {
     return NextResponse.json({ error: "Select at least one member to request photos from" }, { status: 400 });
   }
+
+  const denied = await requirePermission(supabase, orgId, "manage_social");
+  if (denied) return denied;
 
   const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
 
@@ -58,10 +62,13 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, orgId, fulfillments } = await request.json();
   if (!id || !orgId) return NextResponse.json({ error: "id and orgId required" }, { status: 400 });
+
+  const denied = await requirePermission(supabase, orgId, "manage_social");
+  if (denied) return denied;
 
   const { data, error } = await supabase
     .from("photo_requests")

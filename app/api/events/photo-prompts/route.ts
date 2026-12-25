@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import { EVENT_PHOTO_PROMPTS } from "@/lib/event-photo-prompts";
 import { createNotification } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -47,12 +48,15 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, eventId, promptKeys, notifyMembers } = await request.json();
   if (!orgId || !eventId) {
     return NextResponse.json({ error: "orgId and eventId required" }, { status: 400 });
   }
+
+  const denied = await requireAnyPermission(supabase, orgId, ["manage_events", "manage_social"]);
+  if (denied) return denied;
 
   const keys: string[] = Array.isArray(promptKeys) && promptKeys.length > 0
     ? promptKeys
@@ -67,7 +71,7 @@ export async function POST(request: Request) {
     .eq("org_id", orgId)
     .single();
 
-  if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!event) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
 
   let albumId: string | null = null;
   const { data: existingAlbum } = await supabase

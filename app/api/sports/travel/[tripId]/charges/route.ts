@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import { getProductId } from "@/lib/org-product";
 import { getServiceDb } from "@/lib/finance-api";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
+import { counted } from "@/lib/utils";
 
 export async function POST(
   request: Request,
@@ -16,24 +17,23 @@ export async function POST(
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { data: m } = await supabase
     .from("org_members")
-    .select("role, organizations(type)")
+    .select("organizations(type)")
     .eq("user_id", user.id)
     .eq("org_id", orgId)
     .not("status", "in", "(removed,pending_invite,suspended)")
     .single();
 
-  const role = String(m?.role ?? "general_member") as RoleName;
   const orgType = String(((m?.organizations as unknown) as Record<string, unknown>)?.type ?? "");
   if (getProductId(orgType) !== "sports") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
-  if (!can(role, "manage_travel") && !can(role, "manage_payments")) {
-    return NextResponse.json({ error: "Travel or finance officer access required" }, { status: 403 });
-  }
+  // Asked of the database, so seats count and the answer matches its rules.
+  const denied = await requireAnyPermission(supabase, orgId, ["manage_travel", "manage_payments"], "Travel or finance officer access required");
+  if (denied) return denied;
 
   const { data: trip } = await supabase
     .from("sports_travel_trips")
@@ -42,11 +42,11 @@ export async function POST(
     .eq("org_id", orgId)
     .single();
 
-  if (!trip) return NextResponse.json({ error: "Trip not found" }, { status: 404 });
+  if (!trip) return NextResponse.json({ error: "We couldn't find that trip." }, { status: 404 });
 
   const amountPerPlayer = Number(body.amountPerPlayer ?? trip.cost_per_player ?? 0);
   if (!amountPerPlayer || Number.isNaN(amountPerPlayer) || amountPerPlayer <= 0) {
-    return NextResponse.json({ error: "Save trip budget with a per-player cost first" }, { status: 400 });
+    return NextResponse.json({ error: "Save the trip's costs first." }, { status: 400 });
   }
 
   const dueDate = (body.dueDate as string | undefined)
@@ -66,7 +66,7 @@ export async function POST(
     memberIds = (body.memberIds as unknown[]).map(String).filter((id: string) => allowed.has(id));
   }
   if (memberIds.length === 0) {
-    return NextResponse.json({ error: "Add players to the travel roster first" }, { status: 400 });
+    return NextResponse.json({ error: "Add players to the trip first." }, { status: 400 });
   }
 
   const service = await getServiceDb();
@@ -94,7 +94,7 @@ export async function POST(
       trip_id: tripId,
     }).select("id").single();
     if (itemErr || !item) {
-      return NextResponse.json({ error: itemErr?.message ?? "Failed to create charge" }, { status: 500 });
+      return NextResponse.json({ error: itemErr?.message ?? "Couldn't add the charge. Try again." }, { status: 500 });
     }
     paymentItemId = item.id;
   }
@@ -153,7 +153,7 @@ export async function POST(
     skipped,
     amountPerPlayer,
     message: toCharge.length > 0
-      ? `Charged ${toCharge.length} player(s) at $${amountPerPlayer.toFixed(2)} each.${skipped > 0 ? ` Skipped ${skipped} already charged.` : ""}`
+      ? `Charged ${counted(toCharge.length, "player")} $${amountPerPlayer.toFixed(2)} each.${skipped > 0 ? ` Skipped ${skipped} already charged.` : ""}`
       : skipped > 0
         ? "All roster players were already charged for this trip."
         : "No charges created",

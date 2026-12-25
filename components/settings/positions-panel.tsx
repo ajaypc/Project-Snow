@@ -8,7 +8,7 @@ import {
 import { mutate } from "@/lib/client/mutate";
 import { formatInZone } from "@/lib/datetime";
 import { refreshPermissions, usePermissions } from "@/hooks/use-permissions";
-import { NON_DELEGABLE_PERMISSIONS, PERMISSION_KEYS, PERMISSION_LABELS, type Permission } from "@/lib/permissions";
+import { PERMISSION_KEYS, PERMISSION_LABELS, type Permission } from "@/lib/permissions";
 import { POSITION_EDITOR_ROLES } from "@/lib/positions";
 import { useOrg } from "@/hooks/use-org";
 import type { PositionWithHolders } from "@/lib/positions-db";
@@ -27,11 +27,11 @@ export function PositionsPanel({ isAdmin }: { isAdmin: boolean }) {
   const { orgId, orgTimeZone, role, userId } = useOrg();
   const { can } = usePermissions();
   const canEdit = isAdmin && POSITION_EDITOR_ROLES.includes(role);
-  const selectablePermissions = PERMISSION_KEYS.filter((permission) =>
-    can(permission) && !NON_DELEGABLE_PERMISSIONS.includes(permission));
   const [selectedPermissions, setSelectedPermissions] = useState<Permission[]>([]);
-  const [loaded, setLoaded] = useState<{ orgId: string; positions: PositionWithHolders[] } | null>(null);
+  const [loaded, setLoaded] = useState<{ orgId: string; positions: PositionWithHolders[]; delegable: Permission[] } | null>(null);
   const positions = loaded && loaded.orgId === orgId ? loaded.positions : null;
+  const selectablePermissions = PERMISSION_KEYS.filter((permission) =>
+    can(permission) && loaded?.delegable.includes(permission));
   const [failed, setFailed] = useState(false);
   const [roster, setRoster] = useState<RosterOption[]>([]);
 
@@ -55,8 +55,8 @@ export function PositionsPanel({ isAdmin }: { isAdmin: boolean }) {
     try {
       const res = await fetch(`/api/positions?org_id=${encodeURIComponent(orgId)}`);
       if (!res.ok) throw new Error();
-      const data = (await res.json()) as { positions: PositionWithHolders[] };
-      if (version === loadVersion.current) setLoaded({ orgId, positions: data.positions ?? [] });
+      const data = (await res.json()) as { positions: PositionWithHolders[]; delegable?: Permission[] };
+      if (version === loadVersion.current) setLoaded({ orgId, positions: data.positions ?? [], delegable: data.delegable ?? [] });
     } catch {
       if (version === loadVersion.current) setFailed(true);
     }

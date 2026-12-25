@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requireAnyPermission, requirePermission, requireRecordPermission } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
+
+  const denied = await requireAnyPermission(supabase, orgId, ["view_recruitment", "manage_recruitment", "manage_events"]);
+  if (denied) return denied;
 
   const { data, error } = await supabase
     .from("pnm_leads")
@@ -23,7 +27,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
@@ -31,6 +35,10 @@ export async function POST(request: Request) {
     hometown, referralSource, activeMemberConnection, communicationConsent,
     consentSource, campaign, tags,
   } = body;
+  if (!orgId || !fullName) return NextResponse.json({ error: "orgId and fullName required" }, { status: 400 });
+
+  const denied = await requirePermission(supabase, orgId, "manage_recruitment");
+  if (denied) return denied;
 
   const { data, error } = await supabase.from("pnm_leads").insert({
     org_id: orgId,
@@ -58,9 +66,13 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, status, notes, tags, optedOut } = await request.json();
+  if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
+
+  const denied = await requireRecordPermission(supabase, "pnm_leads", id, ["manage_recruitment"]);
+  if (denied) return denied;
 
   const updates: Record<string, unknown> = {};
   if (status !== undefined) updates.status = status;
@@ -79,12 +91,16 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
 
-  await supabase.from("pnm_leads").update({ status: "removed" }).eq("id", id);
+  const denied = await requireRecordPermission(supabase, "pnm_leads", id, ["manage_recruitment"]);
+  if (denied) return denied;
+
+  const { error } = await supabase.from("pnm_leads").update({ status: "removed" }).eq("id", id);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true });
 }

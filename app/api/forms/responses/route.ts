@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import { isSportsWaiverType } from "@/lib/sports-waiver-types";
-import { getMemberRole } from "@/lib/api-org-role";
-import { canManageForms } from "@/lib/travel-access";
+import { FORM_MANAGERS } from "@/lib/travel-access";
 import { csvRow } from "@/lib/csv";
 import { responsesCsvRows } from "@/lib/form-signers";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -30,22 +31,22 @@ export async function GET(request: Request) {
       .eq("org_id", orgId)
       .single();
 
-    if (!form) return NextResponse.json({ error: "Form not found" }, { status: 404 });
+    if (!form) return NextResponse.json({ error: "We couldn't find that form." }, { status: 404 });
 
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllRows(() => supabase
       .from("form_responses")
-      .select("form_id, member_id, responses, signature, submitted_at, member_profiles(full_name, email)")
-      .eq("form_id", formId);
+      .select("id, form_id, member_id, responses, signature, submitted_at, member_profiles(full_name, email)")
+      .eq("form_id", formId));
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    data.sort((a, b) => String(a.submitted_at).localeCompare(String(b.submitted_at)));
 
     if (!exportCsv) {
       return NextResponse.json({ responses: data ?? [] });
     }
 
     // Exports are for officers (members only ever see their own response anyway).
-    if (!canManageForms(await getMemberRole(supabase, user.id, orgId))) {
-      return NextResponse.json({ error: "Officer access required" }, { status: 403 });
-    }
+    const denied = await requireAnyPermission(supabase, orgId, FORM_MANAGERS, "Officer access required");
+    if (denied) return denied;
 
     const fields = (form.fields as Array<{ id: string; label: string; type?: string }>) ?? [];
     const table = responsesCsvRows({
@@ -73,7 +74,7 @@ export async function GET(request: Request) {
     });
   }
 
-  const { data, error } = await supabase.from("form_responses").select("form_id").in("form_id", formIds);
+  const { data, error } = await fetchAllRows(() => supabase.from("form_responses").select("id, form_id").in("form_id", formIds));
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   const counts: Record<string, number> = {};
@@ -88,7 +89,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { formId, responses, signature } = body as {
@@ -102,7 +103,7 @@ export async function POST(request: Request) {
   }
 
   const { data: form } = await supabase.from("forms").select("id, org_id, is_required, type, title").eq("id", formId).single();
-  if (!form) return NextResponse.json({ error: "Form not found" }, { status: 404 });
+  if (!form) return NextResponse.json({ error: "We couldn't find that form." }, { status: 404 });
 
   const { data: member, error: memberErr } = await supabase
     .from("member_profiles")
@@ -112,7 +113,7 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (memberErr || !member) {
-    return NextResponse.json({ error: "Not a member of this organization" }, { status: 403 });
+    return NextResponse.json({ error: "You aren't a member here." }, { status: 403 });
   }
 
   const { data: existing } = await supabase

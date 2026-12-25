@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
-import { forbidUnless, getMemberRole } from "@/lib/api-org-role";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, paymentId, amount, method, notes } = await request.json();
   if (!orgId || !paymentId || !amount) {
@@ -20,10 +20,9 @@ export async function POST(request: Request) {
     .eq("org_id", orgId)
     .single();
 
-  if (!payment) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
+  if (!payment) return NextResponse.json({ error: "We couldn't find that charge." }, { status: 404 });
 
-  const role = await getMemberRole(supabase, user.id, String(orgId));
-  const denied = forbidUnless(role, "manage_payments");
+  const denied = await requirePermission(supabase, String(orgId), "manage_payments");
   if (denied) return denied;
 
   const paidAmount = Number(payment.paid_amount) + Number(amount);

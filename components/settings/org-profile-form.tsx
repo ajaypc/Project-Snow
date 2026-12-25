@@ -4,6 +4,7 @@ import { Building, Save } from "lucide-react";
 import { Button, Card, CardHeader, Input, Select, Section } from "@/components/ui";
 import { ChapterIdentityPicker } from "@/components/settings/chapter-identity-picker";
 import { orgTypeLabel } from "@/lib/utils";
+import { COUNCIL_OPTIONS } from "@/lib/council-options";
 
 export interface OrgProfileFormData {
   name: string;
@@ -30,24 +31,33 @@ export function OrgProfileForm({ form, org, isAdmin, saving, onChange, onSave }:
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader title="Organization profile" icon={<Building size={16} />} />
+        <CardHeader title="Profile" icon={<Building size={16} />} />
         <div className="grid sm:grid-cols-2 gap-4">
           <Input
-            label="Organization name"
+            label="Name"
             required
             value={form.name}
             onChange={(e) => onChange({ name: e.target.value })}
             disabled={!isAdmin}
-            hint="Used in SMS as the sender label (e.g. Alpha Chi: meeting at 7pm)."
+            hint="Texts start with this name, for example Alpha Chi: meeting at 7 PM."
           />
           <Input label="Campus / University" value={form.campus} onChange={(e) => onChange({ campus: e.target.value })} disabled={!isAdmin} />
-          <Input label="Council or League" placeholder="IFC, Panhellenic, Campus Rec" value={form.councilOrLeague} onChange={(e) => onChange({ councilOrLeague: e.target.value })} disabled={!isAdmin} />
+          <Select
+            label="Council or league"
+            value={form.councilOrLeague}
+            onChange={(e) => onChange({ councilOrLeague: e.target.value })}
+            options={COUNCIL_OPTIONS.some((o) => o.value === form.councilOrLeague)
+              ? [...COUNCIL_OPTIONS]
+              // Typed by hand before this was a list: keep it until someone picks another.
+              : [...COUNCIL_OPTIONS, { value: form.councilOrLeague, label: form.councilOrLeague }]}
+            disabled={!isAdmin}
+          />
           <Input label="Contact email" type="email" value={form.contactEmail} onChange={(e) => onChange({ contactEmail: e.target.value })} disabled={!isAdmin} />
           <Select
             label="Privacy"
             value={form.privacy}
             onChange={(e) => onChange({ privacy: e.target.value })}
-            options={[{ value: "private", label: "Private — members only" }, { value: "public", label: "Public — visible to all" }]}
+            options={[{ value: "private", label: "Private: members only" }, { value: "public", label: "Public: anyone can see it" }]}
             disabled={!isAdmin}
           />
         </div>
@@ -76,7 +86,7 @@ export function OrgProfileForm({ form, org, isAdmin, saving, onChange, onSave }:
         )}
       </Card>
 
-      <Section title="About this chapter">
+      <Section title="About">
         {[
           { label: "Type", value: orgTypeLabel(String(org?.type ?? "")) },
           { label: "Created", value: org?.created_at ? new Date(String(org.created_at)).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "—" },

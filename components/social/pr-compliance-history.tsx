@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Shield } from "lucide-react";
 import { Badge, Card, EmptyState } from "@/components/ui";
-import { formatDate } from "@/lib/utils";
+import { counted, formatDate } from "@/lib/utils";
 import { PrComplianceChecklist } from "@/components/social/pr-compliance-checklist";
 
 interface Review {
@@ -57,7 +57,7 @@ export function PrComplianceHistory({ orgId }: { orgId: string }) {
                   <Badge label={r.all_cleared ? "Approved" : "Reviewed"} color={r.all_cleared ? "green" : "yellow"} />
                 </div>
                 {r.photo_ids?.length > 0 && (
-                  <p className="text-xs text-muted-foreground mt-1">{r.photo_ids.length} photo(s) in pack</p>
+                  <p className="text-xs text-muted-foreground mt-1">{counted(r.photo_ids.length, "photo")} in pack</p>
                 )}
               </Card>
             ))}

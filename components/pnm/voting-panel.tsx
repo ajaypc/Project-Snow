@@ -8,6 +8,7 @@ import {
   Badge, Button, Card, EmptyState, Modal, Textarea,
 } from "@/components/ui";
 import type { PnmLead } from "@/types";
+import { counted, sentenceCase } from "@/lib/utils";
 
 interface Evaluation {
   id: string;
@@ -90,10 +91,10 @@ export function PnmVotingPanel({ orgId, leads }: Props) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Failed to submit");
+      toast.error((data as { error?: string }).error ?? "Your evaluation wasn't saved. Try again.");
       return;
     }
-    toast.success("Evaluation submitted");
+    toast.success("Evaluation saved");
     setEvaluations((prev) => [...prev, data as Evaluation]);
     setSelectedPnm(null);
     setScores({});
@@ -109,22 +110,21 @@ export function PnmVotingPanel({ orgId, leads }: Props) {
     <div className="space-y-4">
       <Card padding="sm">
         <p className="text-sm text-muted-foreground">
-          Values-based voting for bid decisions. Evaluations can be anonymous per chapter policy.
-          Only officers with recruitment access can view individual ballots.
+          Rate recruits on your chapter&apos;s values. Only officers who run recruitment can see who said what.
         </p>
       </Card>
 
       {bidCandidates.length === 0 ? (
-        <EmptyState icon={<Gavel size={24} />} title="No PNMs to evaluate" description="Add PNMs to the pipeline first." />
+        <EmptyState icon={<Gavel size={24} />} title="Nobody to evaluate" description="Add recruits first." />
       ) : (
         <div className="space-y-2">
-          <p className="text-sm font-semibold">Bid list builder (by avg score)</p>
+          <p className="text-sm font-semibold">Bid list, highest average first</p>
           {bidCandidates.map(({ lead, avg }, i) => (
             <Card key={lead.id} padding="sm" className="flex items-center gap-3">
               <span className="w-6 text-center font-bold text-muted-foreground">{i + 1}</span>
               <div className="flex-1">
                 <p className="font-medium text-sm">{lead.full_name}</p>
-                <p className="text-xs text-muted-foreground">{lead.status.replace(/_/g, " ")} · {evaluations.filter((e) => e.pnm_id === lead.id).length} votes</p>
+                <p className="text-xs text-muted-foreground">{sentenceCase(lead.status)} · {counted(evaluations.filter((e) => e.pnm_id === lead.id).length, "rating")}</p>
               </div>
               {avg !== null ? (
                 <div className="flex items-center gap-1">
@@ -132,9 +132,9 @@ export function PnmVotingPanel({ orgId, leads }: Props) {
                   <span className="font-bold">{avg}</span>
                 </div>
               ) : (
-                <Badge label="No votes" color="gray" />
+                <Badge label="Not rated" color="gray" />
               )}
-              <Button size="sm" variant="secondary" onClick={() => setSelectedPnm(lead)}>Vote</Button>
+              <Button size="sm" variant="secondary" onClick={() => setSelectedPnm(lead)}>Rate</Button>
             </Card>
           ))}
         </div>
@@ -147,7 +147,7 @@ export function PnmVotingPanel({ orgId, leads }: Props) {
         footer={
           <>
             <Button variant="secondary" onClick={() => setSelectedPnm(null)}>Cancel</Button>
-            <Button onClick={submitEvaluation}>Submit vote</Button>
+            <Button onClick={submitEvaluation}>Save</Button>
           </>
         }
       >
@@ -155,10 +155,11 @@ export function PnmVotingPanel({ orgId, leads }: Props) {
           {CRITERIA.map((c) => (
             <div key={c.key}>
               <div className="flex justify-between mb-1">
-                <label className="text-sm font-medium">{c.label}</label>
+                <label htmlFor={`rate-${c.key}`} className="text-sm font-medium">{c.label}</label>
                 <span className="text-sm text-muted-foreground">{scores[c.key] ?? 3}/5</span>
               </div>
               <input
+                id={`rate-${c.key}`}
                 type="range"
                 min={1}
                 max={5}

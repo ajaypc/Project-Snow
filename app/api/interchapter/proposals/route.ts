@@ -1,28 +1,13 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
-
-async function roleForOrg(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
-  orgId: string,
-): Promise<RoleName> {
-  const { data } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("org_id", orgId)
-    .neq("status", "removed")
-    .maybeSingle();
-  return String(data?.role ?? "general_member") as RoleName;
-}
+import { requirePermission } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
@@ -42,7 +27,7 @@ export async function POST(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, targetOrgId, eventName, eventType, estimatedAttendance, themeIdeas, venueIdeas, budgetEstimate, costSplitProposal, alcohol, riskLevel, philanthropyBeneficiary, proposedDates } = body;
@@ -51,10 +36,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "orgId, targetOrgId, and eventName required" }, { status: 400 });
   }
 
-  const role = await roleForOrg(supabase, user.id, orgId);
-  if (!can(role, "manage_events")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requirePermission(supabase, orgId, "manage_events");
+  if (denied) return denied;
 
   const { data, error } = await supabase
     .from("interchapter_proposals")
@@ -86,27 +69,30 @@ export async function PATCH(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, orgId, status, responseMessage } = await request.json();
   if (!id || !orgId || !status) {
     return NextResponse.json({ error: "id, orgId, and status required" }, { status: 400 });
   }
 
-  const role = await roleForOrg(supabase, user.id, orgId);
-  if (!can(role, "manage_events")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requirePermission(supabase, orgId, "manage_events");
+  if (denied) return denied;
 
   const { data: proposal } = await supabase
     .from("interchapter_proposals")
-    .select("target_org_id, proposing_org_id")
+    .select("target_org_id, proposing_org_id, status")
     .eq("id", id)
     .maybeSingle();
 
-  if (!proposal) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!proposal) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
   if (proposal.target_org_id !== orgId && proposal.proposing_org_id !== orgId) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
+  }
+  // The chapter that was asked accepts; after its counter-proposal, the other one does.
+  const answers = proposal.status === "counter_proposed" ? proposal.proposing_org_id : proposal.target_org_id;
+  if (status === "accepted" && answers !== orgId) {
+    return NextResponse.json({ error: "The other chapter has to accept this proposal" }, { status: 403 });
   }
 
   const { data, error } = await supabase

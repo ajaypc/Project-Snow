@@ -10,8 +10,8 @@ const EXECUTIVE_ROLES = ["owner", "president"];
 const ASSIGNABLE_ROLES = new Set<string>([...GREEK_ROLES, ...SPORTS_ROLES]);
 
 const bodySchema = z.object({
-  orgId: z.string().uuid(),
-  memberId: z.string().uuid(),
+  orgId: z.guid(),
+  memberId: z.guid(),
   role: z.string().refine((r) => ASSIGNABLE_ROLES.has(r), "Unknown role").optional(),
   status: z.enum(["active", "inactive", "alumni", "new_member", "suspended", "removed"]).optional(),
 });
@@ -23,7 +23,7 @@ function forbidden(message: string) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
@@ -42,7 +42,7 @@ export async function PATCH(request: Request) {
     .eq("status", "active")
     .maybeSingle();
   const myRole = String(mine?.role ?? "");
-  if (!ADMIN_ROLES.includes(myRole)) return forbidden("Forbidden");
+  if (!ADMIN_ROLES.includes(myRole)) return forbidden("You don't have permission to do this.");
 
   const { data: target } = await supabase
     .from("org_members")
@@ -50,7 +50,7 @@ export async function PATCH(request: Request) {
     .eq("id", memberId)
     .eq("org_id", orgId)
     .maybeSingle();
-  if (!target) return NextResponse.json({ error: "Member not found" }, { status: 404 });
+  if (!target) return NextResponse.json({ error: "We couldn't find that member." }, { status: 404 });
 
   const targetRole = String(target.role);
   const iAmExecutive = EXECUTIVE_ROLES.includes(myRole);
@@ -90,7 +90,7 @@ export async function PATCH(request: Request) {
     .update(updates)
     .eq("id", memberId)
     .eq("org_id", orgId)
-    .select("*, profiles(full_name, avatar_url), member_profiles(id, full_name, email)")
+    .select("id, org_id, user_id, role, status")
     .maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

@@ -6,7 +6,7 @@ import { homePathForOrgType } from "@/lib/resolve-home";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId } = await request.json();
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (!membership) {
-    return NextResponse.json({ error: "Not a member of this organization" }, { status: 403 });
+    return NextResponse.json({ error: "You aren't a member here." }, { status: 403 });
   }
 
   const org = membership.organizations as { type?: string } | { type?: string }[] | null;

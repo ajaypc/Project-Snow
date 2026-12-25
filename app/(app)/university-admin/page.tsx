@@ -6,8 +6,9 @@ import { AlertTriangle, Building, Download, GraduationCap, Users } from "lucide-
 import toast from "react-hot-toast";
 import { createClient } from "@/lib/supabase/client";
 import { Alert, Badge, Card, EmptyState, Modal, PageHeader, StatCard } from "@/components/ui";
-import { formatDate } from "@/lib/utils";
+import { counted, formatDate } from "@/lib/utils";
 import { orgTypeLabel } from "@/lib/utils";
+import { councilLabel } from "@/lib/council-options";
 
 interface UniversityOrg {
   id: string;
@@ -31,7 +32,7 @@ export default function UniversityAdminPage() {
     org: Record<string, unknown>;
     stats: { members: number; openIncidents: number; highRiskIncidents: number };
     recentEvents: Array<{ id: string; title: string; starts_at: string }>;
-    recentIncidents: Array<{ id: string; title: string; severity: string; status: string; created_at: string }>;
+    recentIncidents: Array<{ id: string; severity: string; status: string; created_at: string }>;
   } | null>(null);
 
   async function openOrg(orgId: string) {
@@ -40,7 +41,7 @@ export default function UniversityAdminPage() {
     const res = await fetch(`/api/university-admin/org?org_id=${encodeURIComponent(orgId)}`);
     const data = await res.json();
     if (res.ok) setOrgDetail(data);
-    else toast.error(data.error ?? "Could not load org");
+    else toast.error(data.error ?? "Couldn't load this organization. Try again.");
   }
 
   useEffect(() => {
@@ -77,8 +78,8 @@ export default function UniversityAdminPage() {
         <PageHeader title="University admin" />
         <Alert
           type="warning"
-          title="Campus access restricted"
-          description="Set UNIVERSITY_ADMIN_EMAILS (and optionally UNIVERSITY_ADMIN_CAMPUSES) in the server environment."
+          title="For campus staff only"
+          description="This page is for university staff who oversee student organizations. If that's you, ask TouseOS support for access."
         />
       </div>
     );
@@ -95,7 +96,7 @@ export default function UniversityAdminPage() {
         `"${o.name.replace(/"/g, '""')}"`,
         o.type,
         o.campus ?? "",
-        o.council_or_league ?? "",
+        councilLabel(o.council_or_league) ?? "",
         o.memberCount,
         o.highRiskIncidents,
       ].join(","),
@@ -114,7 +115,7 @@ export default function UniversityAdminPage() {
     <div className="space-y-6">
       <PageHeader
         title="University admin"
-        description="Read-only oversight of Greek and student orgs on your campus"
+        description="The chapters, teams and clubs on your campus. You can look, not change."
         action={
           orgs.length > 0 ? (
             <button
@@ -161,13 +162,13 @@ export default function UniversityAdminPage() {
                   <p className="text-xs text-muted-foreground">
                     {orgTypeLabel(o.type)}
                     {o.campus ? ` · ${o.campus}` : ""}
-                    {o.council_or_league ? ` · ${o.council_or_league}` : ""}
+                    {o.council_or_league ? ` · ${councilLabel(o.council_or_league)}` : ""}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge label={`${o.memberCount} members`} color="gray" />
                   {o.highRiskIncidents > 0 && (
-                    <Badge label={`${o.highRiskIncidents} high-risk incident(s)`} color="red" />
+                    <Badge label={counted(o.highRiskIncidents, "high-risk incident")} color="red" />
                   )}
                 </div>
               </div>
@@ -199,7 +200,7 @@ export default function UniversityAdminPage() {
                 <ul className="space-y-1 text-sm">
                   {orgDetail.recentIncidents.map((i) => (
                     <li key={i.id} className="flex justify-between gap-2">
-                      <span>{i.title}</span>
+                      <span>{formatDate(i.created_at)} · {i.status}</span>
                       <Badge label={i.severity} color={i.severity === "high" || i.severity === "critical" ? "red" : "yellow"} />
                     </li>
                   ))}

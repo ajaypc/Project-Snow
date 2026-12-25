@@ -59,7 +59,7 @@ export function TravelAiPlanner({ orgId, product, onApply }: TravelAiPlannerProp
     setLoading(false);
     if (!data?.plan) return;
     setPlan(data.plan);
-    toast.success("Travel plan ready — review and apply");
+    toast.success("Your plan is ready. Check it before you use it.");
   }
 
   const examples = product === "greek"
@@ -68,15 +68,15 @@ export function TravelAiPlanner({ orgId, product, onApply }: TravelAiPlannerProp
         "Brotherhood retreat at Lake Travis, 2 nights, team-building activities",
       ]
     : [
-        "Away tournament in Columbus OH, 22 players, 2-night hotel, van rental from campus",
+        "Away tournament in Dallas, 22 players, 2-night hotel, van rental from campus",
         "Regional championship weekend, flights + equipment transport",
       ];
 
   return (
     <Card className="border-greek-200 dark:border-greek-900 bg-gradient-to-br from-greek-50/80 to-transparent dark:from-greek-950/20">
       <CardHeader
-        title="AI travel planner"
-        description="Describe your trip — get itinerary, checklist, and budget estimates"
+        title="Plan a trip with AI"
+        description="Describe the trip and get a schedule, checklist and rough costs"
         icon={<Sparkles size={16} className="text-greek-600" />}
       />
       <div className="space-y-3">
@@ -103,7 +103,7 @@ export function TravelAiPlanner({ orgId, product, onApply }: TravelAiPlannerProp
             disabled={!prompt.trim() || !orgId}
             onClick={generate}
           >
-            Generate plan
+            Make a plan
           </Button>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -154,8 +154,8 @@ export function TravelAiPlanner({ orgId, product, onApply }: TravelAiPlannerProp
                 ))}
               </div>
             )}
-            <Button size="sm" onClick={() => { onApply(plan); toast.success("Applied to new trip form"); }}>
-              Use this plan → create trip
+            <Button size="sm" onClick={() => { onApply(plan); toast.success("Copied into a new trip"); }}>
+              Use this plan
             </Button>
           </div>
         )}

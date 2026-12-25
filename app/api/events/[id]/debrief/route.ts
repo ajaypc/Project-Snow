@@ -24,10 +24,10 @@ const Body = z.object({
 async function context(id: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) } as const;
-  if (!z.string().uuid().safeParse(id).success) return { error: NextResponse.json({ error: "Event not found" }, { status: 404 }) } as const;
+  if (!user) return { error: NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 }) } as const;
+  if (!z.guid().safeParse(id).success) return { error: NextResponse.json({ error: "We couldn't find that event." }, { status: 404 }) } as const;
   const { data: event } = await supabase.from("events").select("id, org_id, title, starts_at").eq("id", id).maybeSingle();
-  if (!event) return { error: NextResponse.json({ error: "Event not found" }, { status: 404 }) } as const;
+  if (!event) return { error: NextResponse.json({ error: "We couldn't find that event." }, { status: 404 }) } as const;
   return { supabase, user, event } as const;
 }
 

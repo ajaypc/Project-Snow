@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { fetchAllIn, fetchAllRows } from "@/lib/supabase/paging";
 import { createNotification } from "@/lib/notifications";
 import { sendBulkEmail, textToHtml } from "@/lib/email";
 import { sendSms } from "@/lib/twilio";
 import { getOrgSmsDisplayName } from "@/lib/sms-branding";
 import { personalizeReminderMessage } from "@/lib/reminder-personalize";
+import { logError } from "@/lib/api/errors";
 
 type PaymentRow = {
   id: string;
@@ -19,7 +21,7 @@ type PaymentRow = {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const {
     orgId,
@@ -39,65 +41,53 @@ export async function POST(request: Request) {
   const defaultBody = customBody?.trim()
     || "Hi [First Name], this is a reminder that your dues of $[Amount] are due on [Date]. Please sign in to TouseOS to make a payment.";
 
-  let query = supabase
+  // A list that didn't load would skip people, or remind people who asked not to be.
+  const cannotLoad = (error: { message: string }) => {
+    logError("payments: reminder read failed", error);
+    return NextResponse.json({ error: "Couldn't load the dues list, so nobody was reminded. Try again." }, { status: 500 });
+  };
+
+  const charges = () => supabase
     .from("payments")
     .select("id, amount, paid_amount, status, member_id, due_date, member_profiles(full_name, email)")
     .eq("org_id", orgId);
-
-  if (paymentIds?.length) {
-    query = query.in("id", paymentIds);
-  } else if (audience === "all_members") {
-    query = query.in("status", ["pending", "overdue", "partial", "paid"]);
-  } else if (audience === "overdue_only") {
-    query = query.eq("status", "overdue");
-  } else {
-    query = query.in("status", ["pending", "overdue", "partial"]);
-  }
+  const wanted = () => {
+    if (audience === "all_members") return charges().in("status", ["pending", "overdue", "partial", "paid"]);
+    if (audience === "overdue_only") return charges().eq("status", "overdue");
+    return charges().in("status", ["pending", "overdue", "partial"]);
+  };
+  const { data: payments, error: paymentsError } = paymentIds?.length
+    ? await fetchAllIn(paymentIds as string[], (ids) => charges().in("id", ids))
+    : await fetchAllRows(wanted);
+  if (paymentsError) return cannotLoad(paymentsError);
+  let filtered = payments as unknown as PaymentRow[];
 
   if (audience === "individual" && memberId) {
-    query = query.eq("member_id", memberId);
+    filtered = filtered.filter((p) => p.member_id === memberId);
   } else if (audience === "individual" && Array.isArray(memberIds) && memberIds.length > 0) {
-    query = query.in("member_id", memberIds);
+    filtered = filtered.filter((p) => memberIds.includes(p.member_id));
   }
 
-  const { data: payments } = await query;
-  let filtered = (payments ?? []) as PaymentRow[];
-
   if (!includeHardship) {
-    const { data: hardshipMembers } = await supabase
+    const { data: hardshipMembers, error } = await fetchAllRows(() => supabase
       .from("hardship_requests")
-      .select("member_id")
+      .select("id, member_id")
       .eq("org_id", orgId)
-      .eq("status", "approved");
-    const hardshipIds = new Set((hardshipMembers ?? []).map((h) => h.member_id));
+      .eq("status", "approved"));
+    if (error) return cannotLoad(error);
+    const hardshipIds = new Set(hardshipMembers.map((h) => h.member_id));
     filtered = filtered.filter((p) => !hardshipIds.has(p.member_id));
   }
 
   if (!includePaymentPlans) {
-    const { data: orgPayments } = await supabase
-      .from("payments")
-      .select("id, member_id")
-      .eq("org_id", orgId)
-      .in("status", ["pending", "overdue", "partial"]);
-
-    const orgPaymentIds = (orgPayments ?? []).map((p) => p.id);
-    const memberByPaymentId = new Map(
-      (orgPayments ?? []).map((p) => [p.id, p.member_id as string]),
-    );
-
-    if (orgPaymentIds.length > 0) {
-      const { data: plans } = await supabase
-        .from("payment_plans")
-        .select("payment_id")
-        .in("payment_id", orgPaymentIds);
-
-      const planMemberIds = new Set(
-        (plans ?? [])
-          .map((plan) => memberByPaymentId.get(plan.payment_id))
-          .filter((id): id is string => Boolean(id)),
-      );
-      filtered = filtered.filter((p) => !planMemberIds.has(p.member_id));
-    }
+    const { data: plans, error } = await fetchAllRows(() => supabase
+      .from("payment_plans")
+      .select("id, payments!inner(member_id)")
+      .eq("payments.org_id", orgId)
+      .in("payments.status", ["pending", "overdue", "partial"]));
+    if (error) return cannotLoad(error);
+    const planMemberIds = new Set((plans as unknown as Array<{ payments: { member_id: string } }>).map((plan) => plan.payments.member_id));
+    filtered = filtered.filter((p) => !planMemberIds.has(p.member_id));
   }
 
   if (audience === "all_unpaid" || audience === "unpaid_only") {
@@ -134,12 +124,12 @@ export async function POST(request: Request) {
   // the caller could already see.
   const phoneByMemberId = new Map<string, string>();
   if (sendText && filtered.length > 0) {
-    const { data: phoneRows, error: phoneError } = await serviceSupabase
+    const { data: phoneRows, error: phoneError } = await fetchAllIn(filtered.map((p) => p.member_id).filter(Boolean), (ids) => serviceSupabase
       .from("member_profiles")
       .select("id, phone")
       .eq("org_id", orgId)
-      .in("id", [...new Set(filtered.map((p) => p.member_id))]);
-    if (phoneError) console.error("Payment reminders: could not read phone numbers", phoneError.message);
+      .in("id", ids));
+    if (phoneError) logError("payments: phone numbers not read", phoneError);
     for (const row of (phoneRows ?? []) as Array<{ id: string; phone: string | null }>) {
       if (row.phone?.trim()) phoneByMemberId.set(row.id, row.phone.trim());
     }

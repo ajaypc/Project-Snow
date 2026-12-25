@@ -15,7 +15,7 @@ export const POST = orgRoute(
     .maybeSingle();
 
   if (error || !task) {
-    return NextResponse.json({ error: "Task not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that task." }, { status: 404 });
   }
 
   const sms = await notifyTaskAssigneesViaSms(supabase, {

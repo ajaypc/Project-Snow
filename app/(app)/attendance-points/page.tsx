@@ -24,6 +24,7 @@ import {
   ProgressBar,
   StatCard,
   Tabs,
+  Select,
 } from "@/components/ui";
 import { MemberPointsBreakdown } from "@/components/points/member-points-breakdown";
 import { PointOpportunitiesPanel, type PointOpportunity } from "@/components/points/point-opportunities-panel";
@@ -32,7 +33,9 @@ import { PointsRulesEditor } from "@/components/points/points-rules-editor";
 import { PointsSystemOverview } from "@/components/points/points-system-overview";
 import { DEFAULT_ELIGIBILITY_MIN, mergeRulesWithCatalog, type PointRule } from "@/lib/attendance-points";
 import { eventTypesForOrgType } from "@/lib/org-product";
-import { can, type RoleName } from "@/lib/permissions";
+import { POINT_MANAGERS } from "@/lib/point-access";
+import { totalPoints } from "@/lib/points-total";
+import { usePermissions } from "@/hooks/use-permissions";
 import { filterRosterMembers } from "@/lib/member-filters";
 import { useOrg } from "@/hooks/use-org";
 import { formatDate } from "@/lib/utils";
@@ -49,7 +52,8 @@ interface PointEntry {
 }
 
 export default function AttendancePointsPage() {
-  const { orgId, orgType, role, userId } = useOrg();
+  const { orgId, orgType, userId } = useOrg();
+  const { can } = usePermissions();
   const [tab, setTab] = useState("overview");
   const [members, setMembers] = useState<MemberProfile[]>([]);
   const [entries, setEntries] = useState<PointEntry[]>([]);
@@ -114,11 +118,9 @@ export default function AttendancePointsPage() {
     if (orgId) load(orgId);
   }, [orgId, load]);
 
-  const canManageLocal =
-    isOfficerView ||
-    canManage ||
-    can(role as RoleName, "manage_events") ||
-    can(role as RoleName, "edit_roster");
+  // Same split as the API: some people may set the rules without awarding points.
+  const canAward = isOfficerView || POINT_MANAGERS.some(can);
+  const canEditRules = canManage || canAward;
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -132,10 +134,7 @@ export default function AttendancePointsPage() {
   }, [entries, opportunities]);
 
   const pointsInCategory = useCallback((memberId: string, cat: string | null) => {
-    return entries
-      .filter((e) => e.member_id === memberId)
-      .filter((e) => !cat || (e.category ?? "General") === cat)
-      .reduce((s, e) => s + (e.entry_type === "deduction" ? -e.points : e.points), 0);
+    return totalPoints(entries.filter((e) => e.member_id === memberId && (!cat || (e.category ?? "General") === cat)));
   }, [entries]);
 
   const memberNameById = useMemo(() => {
@@ -149,9 +148,7 @@ export default function AttendancePointsPage() {
       .map((mem) => {
         const pts = categoryFilter
           ? pointsInCategory(mem.id, categoryFilter)
-          : entries
-              .filter((e) => e.member_id === mem.id)
-              .reduce((s, e) => s + (e.entry_type === "deduction" ? -e.points : e.points), 0);
+          : totalPoints(entries.filter((e) => e.member_id === mem.id));
         return { ...mem, pts };
       })
       .sort((a, b) => b.pts - a.pts);
@@ -183,7 +180,7 @@ export default function AttendancePointsPage() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed");
+      toast.error((err as { error?: string }).error ?? "Couldn't save the points. Try again.");
       return false;
     }
     toast.success(entryType === "deduction" ? "Points deducted" : "Points awarded");
@@ -220,7 +217,7 @@ export default function AttendancePointsPage() {
   }
 
   async function saveThreshold() {
-    if (!orgId || !canManageLocal) return;
+    if (!orgId || !canEditRules) return;
     setSavingThreshold(true);
     const res = await fetch("/api/attendance-point-rules", {
       method: "PUT",
@@ -233,12 +230,12 @@ export default function AttendancePointsPage() {
     setSavingThreshold(false);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Failed to save");
+      toast.error((data as { error?: string }).error ?? "Couldn't save the minimum. Try again.");
       return;
     }
     setEligibilityMin(data.eligibilityMin ?? eligibilityMin);
     setSettingsOpen(false);
-    toast.success("Eligibility threshold updated");
+    toast.success("Minimum points saved");
   }
 
   if (loading) {
@@ -257,10 +254,10 @@ export default function AttendancePointsPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Points System"
-        description="Configure event-type awards, track member standings, and manage eligibility"
+        title="Points"
+        description={canAward ? "See where members stand, award points and set what each event is worth" : "Your points, and what each event is worth"}
         action={
-          canManageLocal ? (
+          canAward ? (
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" icon={<Minus size={14} />} onClick={() => setDeductOpen(true)}>
                 Deduct
@@ -274,20 +271,25 @@ export default function AttendancePointsPage() {
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard title="Members" value={members.length} icon={<Trophy size={18} />} />
-        <StatCard title="Eligible" value={`${eligibleCount}/${members.length || 0}`} icon={<Award size={18} />} />
-        <StatCard title="Active event types" value={activeRules} icon={<Zap size={18} />} />
-        <StatCard title="Eligibility min" value={`${eligibilityMin} pts`} icon={<Settings2 size={18} />} />
+        {canAward && (
+          // Everyone else only gets their own points, so these would be wrong.
+          <>
+            <StatCard title="Members" value={members.length} icon={<Trophy size={18} />} />
+            <StatCard title="Eligible" value={`${eligibleCount}/${members.length || 0}`} icon={<Award size={18} />} />
+          </>
+        )}
+        <StatCard title="Event types that earn points" value={activeRules} icon={<Zap size={18} />} />
+        <StatCard title="Minimum to be eligible" value={`${eligibilityMin} pts`} icon={<Settings2 size={18} />} />
       </div>
 
-      {canManageLocal && (
+      {canEditRules && (
         <div className="flex justify-end -mt-2">
           <button
             type="button"
             className="text-xs text-greek-600 hover:underline inline-flex items-center gap-1"
             onClick={() => setSettingsOpen(true)}
           >
-            <Settings2 size={12} /> Edit eligibility threshold
+            <Settings2 size={12} /> Change the minimum
           </button>
         </div>
       )}
@@ -295,10 +297,10 @@ export default function AttendancePointsPage() {
       <Tabs
         tabs={[
           { id: "overview", label: "Overview" },
-          { id: "requests", label: canManageLocal ? "Requests" : "My requests", count: requests.filter((r) => r.status === "pending").length || undefined },
+          { id: "requests", label: canAward ? "Requests" : "My requests", count: requests.filter((r) => r.status === "pending").length || undefined },
           { id: "opportunities", label: "Opportunities", count: opportunities.filter((o) => o.active).length },
-          ...(canManageLocal ? [
-            { id: "rules", label: "Event types", count: rules.length },
+          ...(canEditRules ? [{ id: "rules", label: "Event types", count: rules.length }] : []),
+          ...(canAward ? [
             { id: "leaderboard", label: "Leaderboard", count: members.length },
             { id: "activity", label: "Activity", count: entries.length },
           ] : []),
@@ -310,12 +312,12 @@ export default function AttendancePointsPage() {
       {tab === "overview" && (
         <PointsSystemOverview
           rules={rules.filter((r) => r.points > 0).map((r) => ({ label: r.label ?? "Points", points: r.points }))}
-          leaderboard={canManageLocal ? leaderboard : []}
+          leaderboard={canAward ? leaderboard : []}
           rankByMemberId={rankByMemberId}
           entries={entries}
           eligibilityMin={eligibilityMin}
           currentMemberId={members.find((m) => m.user_id === userId)?.id ?? null}
-          isOfficer={canManageLocal}
+          isOfficer={canAward}
         />
       )}
 
@@ -324,7 +326,7 @@ export default function AttendancePointsPage() {
           orgId={orgId}
           requests={requests as never}
           opportunities={opportunities.filter((o) => o.active)}
-          canManage={canManageLocal}
+          canManage={canAward}
           onChanged={() => load(orgId)}
         />
       )}
@@ -333,7 +335,7 @@ export default function AttendancePointsPage() {
         <PointOpportunitiesPanel
           orgId={orgId}
           opportunities={opportunities}
-          canManage={canManageLocal}
+          canManage={canAward}
           onChanged={() => load(orgId)}
         />
       )}
@@ -344,12 +346,12 @@ export default function AttendancePointsPage() {
           orgType={orgType}
           initialRules={rules}
           persisted={rulesPersisted}
-          canManage={canManageLocal}
+          canManage={canEditRules}
           onSaved={() => load(orgId)}
         />
       )}
 
-      {tab === "leaderboard" && canManageLocal && (
+      {tab === "leaderboard" && canAward && (
         <Card>
           <CardHeader
             title="Member standings"
@@ -411,14 +413,14 @@ export default function AttendancePointsPage() {
         </Card>
       )}
 
-      {tab === "activity" && canManageLocal && (
+      {tab === "activity" && canAward && (
         <Card>
-          <CardHeader title="Point history" description="Last 100 entries for your organization" />
+          <CardHeader title="Point history" description="The last 100 changes" />
           {entries.length === 0 ? (
             <EmptyState icon={<Award size={20} />} title="No activity" description="Check-ins and manual awards appear here." />
           ) : (
             <div className="divide-y divide-border">
-              {entries.map((e) => (
+              {entries.slice(0, 100).map((e) => (
                 <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                   <div>
                     <p className="font-medium">{memberNameById.get(e.member_id) ?? "Member"}</p>
@@ -461,16 +463,12 @@ export default function AttendancePointsPage() {
         }
       >
         <div className="space-y-3">
-          <select
-            className="w-full h-9 rounded-lg border border-border bg-background px-3 text-sm"
+          <Select
+            label="Member"
             value={awardForm.memberId}
             onChange={(e) => setAwardForm({ ...awardForm, memberId: e.target.value })}
-          >
-            <option value="">Select member</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>{m.full_name}</option>
-            ))}
-          </select>
+            options={[{ value: "", label: "Choose a member" }, ...members.map((m) => ({ value: m.id, label: m.full_name }))]}
+          />
           <Input
             label="Points"
             type="number"
@@ -499,16 +497,12 @@ export default function AttendancePointsPage() {
         }
       >
         <div className="space-y-3">
-          <select
-            className="w-full h-9 rounded-lg border border-border bg-background px-3 text-sm"
+          <Select
+            label="Member"
             value={deductForm.memberId}
             onChange={(e) => setDeductForm({ ...deductForm, memberId: e.target.value })}
-          >
-            <option value="">Select member</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>{m.full_name}</option>
-            ))}
-          </select>
+            options={[{ value: "", label: "Choose a member" }, ...members.map((m) => ({ value: m.id, label: m.full_name }))]}
+          />
           <Input label="Points to deduct" type="number" min={1} value={deductForm.points} onChange={(e) => setDeductForm({ ...deductForm, points: e.target.value })} />
           <Input label="Reason" value={deductForm.reason} onChange={(e) => setDeductForm({ ...deductForm, reason: e.target.value })} placeholder="Missed required event" />
         </div>
@@ -517,7 +511,7 @@ export default function AttendancePointsPage() {
       <Modal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        title="Eligibility threshold"
+        title="Minimum points"
         footer={
           <>
             <Button variant="secondary" onClick={() => setSettingsOpen(false)}>Cancel</Button>
@@ -526,7 +520,7 @@ export default function AttendancePointsPage() {
         }
       >
         <Input
-          label="Minimum points to be eligible"
+          label="Minimum points"
           type="number"
           min={1}
           max={500}
@@ -534,7 +528,7 @@ export default function AttendancePointsPage() {
           onChange={(e) => setThresholdDraft(e.target.value)}
         />
         <p className="text-xs text-muted-foreground mt-2">
-          Members at or above this total show as eligible on the leaderboard.
+          Members with at least this many points show as eligible.
         </p>
       </Modal>
     </div>

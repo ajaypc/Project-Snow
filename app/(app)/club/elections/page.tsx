@@ -7,7 +7,7 @@ import { useOrg } from "@/hooks/use-org";
 import {
   Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select, Skeleton, Textarea,
 } from "@/components/ui";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { isClubOrg } from "@/lib/utils";
 import type { MemberProfile } from "@/types";
 
@@ -28,7 +28,8 @@ interface Candidate {
   display_name: string;
   statement: string | null;
   member_id: string | null;
-  votes: number;
+  /** null while voting is open: only the turnout is shown until it closes. */
+  votes: number | null;
 }
 
 interface Election {
@@ -39,10 +40,12 @@ interface Election {
   status: string;
   candidates: Candidate[];
   myVoteCandidateId: string | null;
+  totalVotes: number;
 }
 
 export default function ClubElectionsPage() {
-  const { orgId, orgType, role } = useOrg();
+  const { orgId, orgType } = useOrg();
+  const { can } = usePermissions();
   const [elections, setElections] = useState<Election[]>([]);
   const [members, setMembers] = useState<MemberProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,15 +72,15 @@ export default function ClubElectionsPage() {
     else setLoading(false);
   }, [orgId, orgType, load]);
 
-  const canManage = can(role, "manage_org_settings");
-  const canAddCandidates = can(role, "edit_roster") || canManage;
+  const canManage = can("manage_org_settings");
+  const canAddCandidates = can("edit_roster") || canManage;
 
   const resolvedPosition =
     form.position === "Other" ? form.positionCustom.trim() : form.position;
 
   async function createElection() {
     if (!orgId || !form.title || !resolvedPosition) {
-      toast.error("Title and position are required");
+      toast.error("Enter a title and choose a position");
       return;
     }
     const res = await fetch("/api/club/elections", {
@@ -98,7 +101,7 @@ export default function ClubElectionsPage() {
       load(orgId);
     } else {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Create failed");
+      toast.error((err as { error?: string }).error ?? "Couldn't create the election. Try again.");
     }
   }
 
@@ -141,7 +144,7 @@ export default function ClubElectionsPage() {
       load(orgId);
     } else {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to add candidate");
+      toast.error((err as { error?: string }).error ?? "Couldn't add this candidate. Try again.");
     }
   }
 
@@ -153,11 +156,11 @@ export default function ClubElectionsPage() {
       body: JSON.stringify({ orgId, electionId, candidateId }),
     });
     if (res.ok) {
-      toast.success("Vote recorded");
+      toast.success("Your vote is in");
       load(orgId);
     } else {
       const err = await res.json();
-      toast.error(err.error ?? "Vote failed");
+      toast.error(err.error ?? "Your vote wasn't saved. Try again.");
     }
   }
 
@@ -169,7 +172,7 @@ export default function ClubElectionsPage() {
     <div className="ds-page-stack">
       <PageHeader
         title="Officer elections"
-        description="Run leadership votes for president, treasurer, philanthropy chair, and more"
+        description="Vote for your next officers"
         action={
           canManage ? (
             <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>
@@ -189,7 +192,7 @@ export default function ClubElectionsPage() {
         <EmptyState
           icon={<Vote size={24} />}
           title="No elections"
-          description="Create an election when it's time to elect officers."
+          description={can("manage_org_settings") ? "Create one when it's time to choose officers." : "When there is an election, you vote here."}
           action={canManage ? <Button size="sm" onClick={() => setCreateOpen(true)}>New election</Button> : undefined}
         />
       ) : (
@@ -216,6 +219,10 @@ export default function ClubElectionsPage() {
                 </div>
               </div>
               {e.description && <p className="text-sm text-muted-foreground mb-3">{e.description}</p>}
+              <p className="text-xs text-muted-foreground mb-3">
+                {e.totalVotes} vote{e.totalVotes !== 1 ? "s" : ""} cast.
+                {e.status === "open" ? " Votes are private, and you can change yours until voting closes. Results show then." : ""}
+              </p>
               {e.candidates.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No candidates yet.</p>
               ) : (
@@ -225,7 +232,7 @@ export default function ClubElectionsPage() {
                       <div className="min-w-0">
                         <p className="font-medium text-sm text-foreground">{c.display_name}</p>
                         {c.statement && <p className="text-xs text-muted-foreground mt-1">{c.statement}</p>}
-                        <p className="text-xs text-muted-foreground mt-1">{c.votes} vote{c.votes !== 1 ? "s" : ""}</p>
+                        {c.votes !== null && <p className="text-xs text-muted-foreground mt-1">{c.votes} vote{c.votes !== 1 ? "s" : ""}</p>}
                       </div>
                       {e.status === "open" && (
                         <Button
@@ -257,7 +264,7 @@ export default function ClubElectionsPage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button onClick={createElection}>Create</Button>
+            <Button onClick={createElection} disabled={!form.title.trim()}>Create</Button>
           </>
         }
       >

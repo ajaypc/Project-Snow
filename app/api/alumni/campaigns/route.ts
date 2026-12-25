@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { forbidUnless, getMemberRole } from "@/lib/api-org-role";
 import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 import { sendBulkEmail, textToHtml } from "@/lib/email";
 
 async function getAlumniEmails(
@@ -30,7 +30,7 @@ async function getAlumniEmails(
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
@@ -48,14 +48,14 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, title, subject, body, audience, sendNow } = await request.json();
   if (!orgId || !title || !subject || !body) {
     return NextResponse.json({ error: "orgId, title, subject, and body required" }, { status: 400 });
   }
 
-  const denied = forbidUnless(await getMemberRole(supabase, user.id, orgId), "manage_alumni");
+  const denied = await requirePermission(supabase, orgId, "manage_alumni");
   if (denied) return denied;
 
   const recipients = await getAlumniEmails(supabase, orgId, audience ?? "alumni");

@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { orgRoute, uuid } from "@/lib/api/org-route";
 import { MESSAGE_AUDIENCES } from "@/lib/email";
-import { requirePermission } from "@/lib/api-org-role";
-import { requireAnyPermission } from "@/lib/chat-access";
+import { requireAnyPermission, requirePermission } from "@/lib/api-org-role";
 import { queueChapterMessage } from "@/lib/scheduled-comms";
 
 /**

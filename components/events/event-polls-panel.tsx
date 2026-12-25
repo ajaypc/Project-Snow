@@ -66,7 +66,7 @@ export function EventPollsPanel({
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Failed to create poll");
+      toast.error((data as { error?: string }).error ?? "Couldn't create the poll. Try again.");
       return;
     }
     toast.success("Poll created");
@@ -88,7 +88,7 @@ export function EventPollsPanel({
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      toast.error((data as { error?: string }).error ?? "Vote failed");
+      toast.error((data as { error?: string }).error ?? "Your vote wasn't saved. Try again.");
       return;
     }
     const saved = (await res.json().catch(() => null)) as { votes?: Record<string, number>; my_vote?: number } | null;
@@ -108,7 +108,7 @@ export function EventPollsPanel({
     <Card>
       <CardHeader
         title="Event polls"
-        description="Quick preference polls for your chapter"
+        description="Ask people what they'd like"
         action={
           canManage ? (
             <Button size="sm" icon={<Plus size={12} />} onClick={() => setOpen(true)}>

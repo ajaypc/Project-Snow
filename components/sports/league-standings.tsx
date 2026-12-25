@@ -26,7 +26,7 @@ export function LeagueStandings({ standings, onDeleteGame }: LeagueStandingsProp
       <Card>
         <CardHeader title="Game results" />
         {games.length === 0 ? (
-          <EmptyState icon={<Trophy size={20} />} title="No games recorded" description="Log your first game result to build standings." />
+          <EmptyState icon={<Trophy size={20} />} title="No games recorded" description="Results show here once a game is logged." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

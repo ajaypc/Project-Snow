@@ -97,6 +97,8 @@ export function buildMemberDuesRows(
 interface MemberDuesTableProps {
   rows: MemberDuesRow[];
   onSelectMember?: (memberId: string) => void;
+  /** Can the viewer create charges? */
+  canCharge?: boolean;
 }
 
 function statusColor(status: MemberDuesRow["status"]) {
@@ -112,9 +114,9 @@ const STATUS_LABEL: Record<MemberDuesRow["status"], string> = {
   overdue: "Overdue",
 };
 
-export function MemberDuesTable({ rows, onSelectMember }: MemberDuesTableProps) {
+export function MemberDuesTable({ rows, onSelectMember, canCharge }: MemberDuesTableProps) {
   if (rows.length === 0) {
-    return <EmptyState title="No charges yet" description="Create a charge and every active member gets a balance here." />;
+    return <EmptyState title="No charges yet" description={canCharge ? "Create a charge and every active member gets a balance here." : "Balances show here once the treasurer adds a charge."} />;
   }
 
   const hasPlans = rows.some((row) => row.paymentPlan);

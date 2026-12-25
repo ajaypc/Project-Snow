@@ -3,7 +3,9 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { z } from "zod";
 import { dbError } from "@/lib/api/errors";
 import { createClient } from "@/lib/supabase/server";
-import { can, type Permission, type RoleName } from "@/lib/permissions";
+import { requireAnyPermission } from "@/lib/api-org-role";
+import type { Permission, RoleName } from "@/lib/permissions";
+import { loadSuspendedChapters } from "@/lib/suspended-memberships";
 import { isOrgSuspended } from "@/lib/platform-feature-flags";
 import { limitPublicRequest } from "@/lib/rate-limit";
 
@@ -58,7 +60,7 @@ import { limitPublicRequest } from "@/lib/rate-limit";
  * Uploads: use `form` instead of `body`. A field sent more than once arrives
  * as a list. `form: z.object({ orgId: uuid, file: z.instanceof(File) })`
  *
- * Access that depends on more than the role (a seat, the record's owner):
+ * Access that depends on more than permissions (the record's owner):
  * `authorize` gets everything below and must return exactly `true`. A string
  * refuses with that sentence. Anything else refuses.
  *
@@ -67,7 +69,8 @@ import { limitPublicRequest } from "@/lib/rate-limit";
  * do not use these.
  */
 
-export const uuid = z.string().uuid();
+/** An id. Not `z.uuid()`, which since zod 4 also checks the version digits and refuses some ids Postgres accepts. */
+export const uuid = z.guid();
 
 const SIGNED_OUT = "Your session has ended. Sign in again.";
 const NOT_ALLOWED = "You don't have permission to do this.";
@@ -111,8 +114,8 @@ export interface OrgRouteOptions<
   TParams extends AnyZod = None,
   TForm extends AnyZod = None,
 > extends InputSchemas<TBody, TQuery, TParams, TForm> {
-  /** Caller's role must grant this permission. */
-  permission?: Permission;
+  /** Caller must hold this permission, or any one of a list, through their role or a seat. */
+  permission?: Permission | readonly Permission[];
   /** Caller's role must be one of these (use when no permission fits). */
   roles?: readonly RoleName[];
   /** Any other access rule. Only `true` allows; a string refuses with that sentence. */
@@ -245,12 +248,18 @@ export function orgRoute<
     if (error) throw error;
 
     const inactive = !membership || membership.status === "removed" || membership.status === "pending_invite";
-    if (inactive) return jsonError(NOT_ALLOWED, 403);
-
+    if (inactive) {
+      // A suspended member can't read their own membership row (migration 226).
+      const suspended = !membership && (await loadSuspendedChapters(supabase)).some((c) => c.org_id === orgId);
+      return jsonError(suspended ? SUSPENDED_MEMBER : NOT_ALLOWED, 403);
+    }
     if (membership.status === "suspended") return jsonError(SUSPENDED_MEMBER, 403);
 
     const role = membership.role as RoleName;
-    if (options.permission && !can(role, options.permission)) return jsonError(NOT_ALLOWED, 403);
+    if (options.permission) {
+      const denied = await requireAnyPermission(supabase, orgId, [options.permission].flat());
+      if (denied) return denied;
+    }
     if (options.roles && !options.roles.includes(role)) return jsonError(NOT_ALLOWED, 403);
 
     const org = membership.organizations as { settings?: unknown } | { settings?: unknown }[] | null;

@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     .single();
 
   if (fetchErr || !invite) {
-    return NextResponse.json({ error: "Invite not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that invite." }, { status: 404 });
   }
 
   const rawEvent = invite.events as { starts_at?: string } | { starts_at?: string }[] | null;

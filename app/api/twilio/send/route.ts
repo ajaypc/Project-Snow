@@ -2,13 +2,13 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isTwilioConfigured } from "@/lib/integrations";
 import { sendMassSms, isOrgInQuietHours } from "@/lib/twilio";
-import { requireAnyPermission } from "@/lib/chat-access";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import { getOrgSmsDisplayName } from "@/lib/sms-branding";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, recipients, body: messageBody, campaign } = await request.json();
 
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
   );
 
   if (eligible.length === 0) {
-    return NextResponse.json({ error: "No eligible opted-in recipients" }, { status: 400 });
+    return NextResponse.json({ error: "None of these people can get texts. They need a phone number and must have agreed to texts." }, { status: 400 });
   }
 
   // Audit log before sending

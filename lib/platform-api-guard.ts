@@ -8,7 +8,7 @@ export async function requirePlatformFeature(
   const service = await createServiceClient();
   const flags = await getStoredFeatureFlags(service);
   if (flags[flag] === false) {
-    return NextResponse.json({ error: "This feature is disabled by platform admin" }, { status: 403 });
+    return NextResponse.json({ error: "This feature is turned off." }, { status: 403 });
   }
   return null;
 }

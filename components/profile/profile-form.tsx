@@ -66,7 +66,7 @@ export function ProfileForm({ form, saving, universityId, onChange, onToggleInte
       </Card>
 
       <Card>
-        <CardHeader title="Bio" description="Tell your chapter a bit about yourself" />
+        <CardHeader title="Bio" description="Say a bit about yourself" />
         <Textarea
           placeholder="Hi! I'm a junior studying Marketing..."
           value={form.bio}
@@ -97,7 +97,7 @@ export function ProfileForm({ form, saving, universityId, onChange, onToggleInte
       </Card>
 
       <Card>
-        <CardHeader title="Emergency contact" icon={<Lock size={14} />} description="Only visible to officers and admins" />
+        <CardHeader title="Emergency contact" icon={<Lock size={14} />} description="Only officers can see this" />
         <div className="grid sm:grid-cols-2 gap-4">
           <Input label="Name" value={form.emergencyContactName} onChange={(e) => onChange({ emergencyContactName: e.target.value })} placeholder="Parent / guardian name" />
           <Input label="Phone" type="tel" value={form.emergencyContactPhone} onChange={(e) => onChange({ emergencyContactPhone: e.target.value })} placeholder="+1 (555) 000-0000" />
@@ -105,7 +105,7 @@ export function ProfileForm({ form, saving, universityId, onChange, onToggleInte
       </Card>
 
       <Card>
-        <CardHeader title="Social links" description="Optional — visible to chapter members" />
+        <CardHeader title="Social links" description="Optional. Members can see these." />
         <div className="space-y-3">
           <Input label="Instagram" placeholder="@yourusername" value={form.instagramUrl} onChange={(e) => onChange({ instagramUrl: e.target.value })} trailing={<ExternalLink size={14} />} />
           <Input label="LinkedIn" placeholder="linkedin.com/in/you" value={form.linkedinUrl} onChange={(e) => onChange({ linkedinUrl: e.target.value })} trailing={<ExternalLink size={14} />} />

@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     .single();
 
   if (error || !payment) {
-    return NextResponse.json({ error: "Payment not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that charge." }, { status: 404 });
   }
 
   const row = payment as PaymentCheckoutRow;
@@ -80,11 +80,11 @@ export async function POST(request: Request) {
     .single();
 
   if (error || !payment) {
-    return NextResponse.json({ error: "Payment not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that charge." }, { status: 404 });
   }
 
   const { data: full, error: loadErr } = await loadPaymentForCheckout(supabase, payment.id, token);
-  if (loadErr || !full) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
+  if (loadErr || !full) return NextResponse.json({ error: "We couldn't find that charge." }, { status: 404 });
 
   const row = full as PaymentCheckoutRow;
   const checkoutAmount = computeCheckoutAmount(row);

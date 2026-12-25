@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeSupabase } from "./05-fake-supabase";
+import { ROLE_GRANTS } from "./role-grants";
 
 vi.mock("@/lib/supabase/server", () => ({ createServiceClient: vi.fn(), createClient: vi.fn() }));
 vi.mock("@/lib/twilio", () => ({
@@ -51,6 +52,7 @@ function fixture() {
   }));
 
   return createFakeSupabase({
+    role_permissions: Object.entries(ROLE_GRANTS).flatMap(([role, keys]) => keys.map((permission) => ({ role, permission }))),
     org_members: orgMembers,
     member_profiles: memberProfiles,
     profiles,
@@ -120,6 +122,22 @@ describe("notify(): who is told", () => {
     const r = await notify({ orgId: ORG, to: { userIds: ["u-member", "u-removed", "u-elsewhere"] }, type: "general", title: "x" }, deps(client));
     expect(db.notifications.map((n) => n.user_id)).toEqual(["u-member"]);
     expect(r.recipients).toBe(1);
+  });
+});
+
+describe("notify(): suspended members", () => {
+  it("are left out of officer, permission and named alerts, unless it is news about their own membership", async () => {
+    const { client, db } = fixture();
+    for (const m of db.org_members) if (["u-pres", "u-member"].includes(String(m.user_id))) m.status = "suspended";
+    const told = async (input: Partial<Parameters<typeof notify>[0]>) => {
+      db.notifications.length = 0;
+      await notify({ orgId: ORG, to: { officers: true }, type: "general", title: "x", ...input }, deps(client));
+      return db.notifications.map((n) => n.user_id);
+    };
+    expect(await told({})).not.toContain("u-pres");
+    expect(await told({ to: { permission: "send_mass_texts" } })).toEqual(["u-owner"]);
+    expect(await told({ to: { userIds: ["u-member"] } })).toEqual([]);
+    expect(await told({ to: { userIds: ["u-member"] }, includeSuspended: true })).toEqual(["u-member"]);
   });
 });
 

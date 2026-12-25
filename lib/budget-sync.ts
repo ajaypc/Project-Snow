@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllRows } from "@/lib/supabase/paging";
 
 export interface PaymentRow {
   id: string;
@@ -224,17 +225,21 @@ export async function applyBudgetSync(
     .eq("org_id", orgId)
     .single();
 
-  if (!budget) throw new Error("Budget not found");
+  if (!budget) throw new Error("We couldn't find that budget.");
 
   const [paymentsRes, campaignsRes, reimbsRes] = await Promise.all([
-    supabase.from("payments").select(PAYMENT_SELECT).eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("payments").select(PAYMENT_SELECT).eq("org_id", orgId)),
     supabase.from("philanthropy_campaigns").select("raised_amount").eq("org_id", orgId),
-    supabase.from("reimbursements").select("id, amount, status, category, event_id, budget_line_id").eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("reimbursements").select("id, amount, status, category, event_id, budget_line_id").eq("org_id", orgId)),
   ]);
+  // Without every row the budget would be overwritten with totals that are too low.
+  if (paymentsRes.error || campaignsRes.error || reimbsRes.error) {
+    throw new Error("Couldn't load the money totals, so the budget was not changed. Try again.");
+  }
   const eventId = (budget as { event_id?: string | null }).event_id ?? null;
 
-  const payments = normalizePaymentsForLedger((paymentsRes.data ?? []) as PaymentWithItem[]);
-  const allReimbs = (reimbsRes.data ?? []) as ReimbursementRow[];
+  const payments = normalizePaymentsForLedger(paymentsRes.data as PaymentWithItem[]);
+  const allReimbs = reimbsRes.data as ReimbursementRow[];
   const philanthropyRaised = (campaignsRes.data ?? []).reduce(
     (s, c) => s + Number((c as { raised_amount?: number }).raised_amount ?? 0),
     0,

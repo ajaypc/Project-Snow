@@ -73,7 +73,7 @@ export default function SharedWorkspacePage() {
     const res = await fetch("/api/interchapter/workspaces", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: workspaceId, senderName: userName, ...body }),
+      body: JSON.stringify({ id: workspaceId, ...body }),
     });
     if (res.ok) {
       const { workspace } = await res.json();
@@ -96,7 +96,7 @@ export default function SharedWorkspacePage() {
 
       <PageHeader
         title={ws.title}
-        description="Shared planning workspace for co-hosted events — chat syncs to Interchapter messages"
+        description="Plan your event together. Both chapters can see everything here."
         action={<Badge label={ws.status} color="green" />}
       />
 
@@ -196,7 +196,7 @@ export default function SharedWorkspacePage() {
           <CardHeader title="Shared documents" icon={<FileText size={16} />} />
           <div className="space-y-2 mb-3">
             {(ws.shared_documents ?? []).length === 0 ? (
-              <p className="text-sm text-muted-foreground">Upload contracts, permits, or run-of-show links both chapters can access.</p>
+              <p className="text-sm text-muted-foreground">Add links to contracts, permits or the schedule. Both chapters can open them.</p>
             ) : (
               ws.shared_documents.map((doc) => (
                 <a
@@ -228,7 +228,7 @@ export default function SharedWorkspacePage() {
         <Card>
           <CardHeader title="Joint philanthropy" icon={<Heart size={16} />} />
           <p className="text-sm text-muted-foreground mb-3">
-            Launch a shared fundraising page both chapters can promote.
+            Start a fundraising page for both chapters to share.
           </p>
           <Link href="/philanthropy">
             <Button size="sm" variant="secondary">Start joint campaign</Button>

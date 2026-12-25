@@ -125,10 +125,10 @@ export const POST = orgRoute(
       .eq("id", body.pnmId)
       .eq("org_id", orgId)
       .maybeSingle();
-    if (!lead) return jsonError("PNM not found", 404);
+    if (!lead) return jsonError("We couldn't find that recruit.", 404);
     const stage = stageOf(lead);
     if (stageRank(stage) >= stageRank("bid_extended")) {
-      return jsonError("This PNM already has a bid or an outcome.", 409);
+      return jsonError("This recruit already has a bid or a final decision.", 409);
     }
 
     const { data, error } = await supabase
@@ -144,7 +144,7 @@ export const POST = orgRoute(
       .select(COLUMNS)
       .single();
     if (error) {
-      if (error.code === "23505") return jsonError("A vote is already open for this PNM.", 409);
+      if (error.code === "23505") return jsonError("A vote is already open for this recruit.", 409);
       if (error.code === "42P01") return jsonError("Bid votes need the latest database update (migration 086).", 503);
       return jsonError(error.message, 500);
     }
@@ -177,7 +177,7 @@ export const PATCH = orgRoute(
       .eq("id", body.voteId)
       .eq("org_id", orgId)
       .maybeSingle();
-    if (!vote) return jsonError("Vote not found", 404);
+    if (!vote) return jsonError("We couldn't find that vote.", 404);
     const v = vote as BidVoteRow;
     if (v.status !== "open") return jsonError("This vote is already closed.", 409);
 

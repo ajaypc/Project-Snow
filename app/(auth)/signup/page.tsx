@@ -1,6 +1,7 @@
 "use client";
 
 export const dynamic = "force-dynamic";
+import { safeNextPath } from "@/lib/auth-providers";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -28,7 +29,7 @@ type FormData = z.infer<typeof schema>;
 function SignupForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/onboarding";
+  const next = safeNextPath(searchParams.get("next"), "/onboarding");
   const [loading, setLoading] = useState(false);
   const [canSignUp, setCanSignUp] = useState(true);
 
@@ -68,16 +69,16 @@ function SignupForm() {
       }
 
       if (json.hasSession) {
-        toast.success("Account created — set up your organization");
-        router.push(next.startsWith("/") ? next : "/onboarding");
+        toast.success("Account created. Now set up your group.");
+        router.push(next);
         router.refresh();
         return;
       }
 
       toast.success(
-        "Check your email for a confirmation link. After confirming, you will be signed in to set up your organization.",
+        "Check your email and open the link we sent. It signs you in, then you can set up your group.",
       );
-      router.push(`/login?next=${encodeURIComponent(next.startsWith("/") ? next : "/onboarding")}`);
+      router.push(`/login?next=${encodeURIComponent(next)}`);
     } catch {
       toast.error("Could not reach the server. Try again.");
     } finally {

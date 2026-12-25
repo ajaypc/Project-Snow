@@ -5,7 +5,7 @@ import { getMapboxToken } from "@/lib/mapbox";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const q = new URL(request.url).searchParams.get("q")?.trim();
   if (!q || q.length < 3) {
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
 
   const res = await fetch(url.toString());
   if (!res.ok) {
-    return NextResponse.json({ error: "Geocode failed" }, { status: 502 });
+    return NextResponse.json({ error: "Couldn't find that address." }, { status: 502 });
   }
 
   const data = await res.json();

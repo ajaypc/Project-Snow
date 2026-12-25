@@ -7,14 +7,14 @@ import { applyBudgetSync } from "@/lib/budget-sync";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, budgetId } = await request.json();
   if (!orgId || !budgetId) {
     return NextResponse.json({ error: "orgId and budgetId required" }, { status: 400 });
   }
 
-  const write = await budgetWriteClient(user.id, String(orgId));
+  const write = await budgetWriteClient(String(orgId));
   if (!write.ok) return write.response;
 
   try {
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       },
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Sync failed";
+    const message = err instanceof Error ? err.message : "Couldn't update the budget. Try again.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

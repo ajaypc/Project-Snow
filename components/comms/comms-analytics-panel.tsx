@@ -27,9 +27,9 @@ export function CommsAnalyticsPanel({ orgId }: { orgId: string | null }) {
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <StatCard title="Active members" value={data.memberCount} icon={<Mail size={16} />} />
-      <StatCard title="Announcements (30d)" value={data.announcementsLast30Days} icon={<Mail size={16} />} />
-      <StatCard title="Scheduled pending" value={data.scheduledPending} icon={<Mail size={16} />} />
-      <StatCard title="Emails scheduled" value={data.emailChannelCount} icon={<Mail size={16} />} />
+      <StatCard title="Announcements, last 30 days" value={data.announcementsLast30Days} icon={<Mail size={16} />} />
+      <StatCard title="Scheduled messages" value={data.scheduledPending} icon={<Mail size={16} />} />
+      <StatCard title="Scheduled emails" value={data.emailChannelCount} icon={<Mail size={16} />} />
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import { getServiceDb } from "@/lib/finance-api";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
+import { counted } from "@/lib/utils";
 
 export async function POST(
   request: Request,
@@ -15,20 +16,12 @@ export async function POST(
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
-  const { data: m } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("user_id", user.id)
-    .eq("org_id", orgId)
-    .not("status", "in", "(removed,pending_invite,suspended)")
-    .single();
-
-  const role = String(m?.role ?? "general_member") as RoleName;
-  if (!can(role, "manage_travel") && !can(role, "manage_payments")) {
-    return NextResponse.json({ error: "Travel or finance officer access required" }, { status: 403 });
-  }
+  // Asked of the database, so seats count and the answer matches its rules.
+  // has_permission() also skips removed, invited and suspended members.
+  const denied = await requireAnyPermission(supabase, orgId, ["manage_travel", "manage_payments"], "Travel or finance officer access required");
+  if (denied) return denied;
 
   const { data: trip } = await supabase
     .from("greek_travel_trips")
@@ -37,7 +30,7 @@ export async function POST(
     .eq("org_id", orgId)
     .single();
 
-  if (!trip) return NextResponse.json({ error: "Trip not found" }, { status: 404 });
+  if (!trip) return NextResponse.json({ error: "We couldn't find that trip." }, { status: 404 });
 
   const { data: attendingRsvps } = await supabase
     .from("greek_trip_rsvps")
@@ -60,12 +53,12 @@ export async function POST(
 
   if (!amountPerMember || Number.isNaN(amountPerMember) || amountPerMember <= 0) {
     return NextResponse.json({
-      error: "Set a per-member cost on the trip or add budget items first",
+      error: "Add the trip's costs first.",
     }, { status: 400 });
   }
 
   if (memberIds.length === 0) {
-    return NextResponse.json({ error: "No members marked as attending — collect RSVPs first" }, { status: 400 });
+    return NextResponse.json({ error: "Nobody has said they're coming yet." }, { status: 400 });
   }
 
   const dueDate = (body.dueDate as string | undefined)
@@ -99,7 +92,7 @@ export async function POST(
       greek_trip_id: tripId,
     }).select("id").single();
     if (itemErr || !item) {
-      return NextResponse.json({ error: itemErr?.message ?? "Failed to create charge" }, { status: 500 });
+      return NextResponse.json({ error: itemErr?.message ?? "Couldn't add the charge. Try again." }, { status: 500 });
     }
     paymentItemId = item.id;
   } else {
@@ -161,7 +154,7 @@ export async function POST(
     skipped,
     amountPerMember,
     message: toCharge.length > 0
-      ? `Charged ${toCharge.length} member(s) at $${amountPerMember.toFixed(2)} each.${skipped > 0 ? ` Skipped ${skipped} already charged.` : ""}`
+      ? `Charged ${counted(toCharge.length, "member")} $${amountPerMember.toFixed(2)} each.${skipped > 0 ? ` Skipped ${skipped} already charged.` : ""}`
       : skipped > 0
         ? "All attending members were already charged for this trip."
         : "No charges created",

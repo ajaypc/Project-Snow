@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { dbError } from "@/lib/api/errors";
 import { requireFinanceOfficer } from "@/lib/finance-api";
 import { DEFAULT_BUDGET_CATEGORIES } from "@/lib/finance-categories";
 import { getConnectAccountStatus, isStripeConnectEnabled } from "@/lib/stripe-connect";
+import { fetchAllRows } from "@/lib/supabase/paging";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -41,12 +43,13 @@ export async function GET(request: Request) {
     }
   }
 
-  const { data: payments } = await auth.supabase
+  const { data: payments, error: paymentsError } = await fetchAllRows(() => auth.supabase
     .from("payments")
     .select("id, amount, paid_amount, status, due_date, member_id, payment_items(category, title)")
-    .eq("org_id", orgId);
+    .eq("org_id", orgId));
+  if (paymentsError) return dbError(paymentsError, { where: "finance.dashboard dues", fallback: "Couldn't load dues. Try again." });
 
-  const duesRows = (payments ?? []).filter((p) => {
+  const duesRows = payments.filter((p) => {
     const item = Array.isArray(p.payment_items) ? p.payment_items[0] : p.payment_items;
     return item?.category === "dues" || !item?.category;
   });
@@ -69,15 +72,16 @@ export async function GET(request: Request) {
   const since = new Date();
   since.setMonth(since.getMonth() - 4);
 
-  const { data: txRows } = await auth.supabase
+  const { data: txRows, error: txError } = await fetchAllRows(() => auth.supabase
     .from("finance_transactions")
-    .select("amount, category_key, source, occurred_at")
+    .select("id, amount, category_key, source, occurred_at")
     .eq("org_id", orgId)
-    .gte("occurred_at", since.toISOString());
+    .gte("occurred_at", since.toISOString()));
+  if (txError) return dbError(txError, { where: "finance.dashboard spending", fallback: "Couldn't load spending. Try again." });
 
   let totalSpent = 0;
   const spendByCategory: Record<string, number> = {};
-  for (const t of txRows ?? []) {
+  for (const t of txRows) {
     if (t.source === "plaid" && Number(t.amount) < 0) {
       const spend = Math.abs(Number(t.amount));
       totalSpent += spend;

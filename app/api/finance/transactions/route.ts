@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireFinanceOfficer } from "@/lib/finance-api";
 import { DEFAULT_BUDGET_CATEGORIES } from "@/lib/finance-categories";
+import { fetchAllRows } from "@/lib/supabase/paging";
 
 function formatCsvRow(row: Record<string, string | number | null | undefined>) {
   return Object.values(row).map((v) => {
@@ -25,30 +26,29 @@ export async function GET(request: Request) {
   const exportCsv = url.searchParams.get("export") === "csv";
   const limit = Math.min(500, Math.max(1, parseInt(url.searchParams.get("limit") ?? "100", 10)));
 
-  let query = auth.supabase
-    .from("finance_transactions")
-    .select("id, source, external_id, occurred_at, amount, description, merchant_name, category_key, status, pending_review, payment_id, member_id")
-    .eq("org_id", orgId)
-    .order("occurred_at", { ascending: false })
-    .limit(limit);
+  const matching = () => {
+    let query = auth.supabase
+      .from("finance_transactions")
+      .select("id, source, external_id, occurred_at, amount, description, merchant_name, category_key, status, pending_review, payment_id, member_id")
+      .eq("org_id", orgId);
+    if (source && ["plaid", "stripe", "manual"].includes(source)) query = query.eq("source", source);
+    if (category) query = query.eq("category_key", category);
+    if (from) query = query.gte("occurred_at", from);
+    if (to) query = query.lte("occurred_at", to);
+    return query;
+  };
 
-  if (source && ["plaid", "stripe", "manual"].includes(source)) {
-    query = query.eq("source", source);
-  }
-  if (category) query = query.eq("category_key", category);
-  if (from) query = query.gte("occurred_at", from);
-  if (to) query = query.lte("occurred_at", to);
-
-  const { data, error } = await query;
+  // A download or a search covers everything; the screen shows the latest.
+  const { data, error } = exportCsv || q
+    ? await fetchAllRows(matching)
+    : await matching().order("occurred_at", { ascending: false }).limit(limit);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  let rows = data ?? [];
+  let rows = (data ?? []).sort((a, b) => String(b.occurred_at).localeCompare(String(a.occurred_at)));
   if (q) {
-    rows = rows.filter((r) => {
-      const hay = `${r.description ?? ""} ${r.merchant_name ?? ""} ${r.amount}`.toLowerCase();
-      return hay.includes(q);
-    });
+    rows = rows.filter((r) => `${r.description ?? ""} ${r.merchant_name ?? ""} ${r.amount}`.toLowerCase().includes(q));
   }
+  if (!exportCsv) rows = rows.slice(0, limit);
 
   if (exportCsv) {
     const header = ["Date", "Description", "Amount", "Category", "Source", "Status"];

@@ -12,7 +12,7 @@ function getServiceClient() {
 
 export async function GET(request: Request) {
   if (!isAuthorizedCronRequest(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
   }
 
   const supabase = getServiceClient();
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       .select("user_id")
       .eq("org_id", post.org_id)
       .in("role", ["owner", "president", "vice_president", "social_chair"])
-      .neq("status", "removed");
+      .not("status", "in", "(removed,pending_invite,suspended)");
 
     for (const officer of officers ?? []) {
       const { error: notifyErr } = await createNotification(supabase, {

@@ -64,7 +64,7 @@ const ASSET_TYPES = [
   { value: "logo", label: "Brand note" },
 ];
 
-export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBrand }) {
+export function SocialAssetsClient({ orgId, org, canManage }: { orgId: string; org: OrgBrand; canManage: boolean }) {
   const router = useRouter();
   const [tab, setTab] = useState("library");
   const [assets, setAssets] = useState<SocialAsset[]>([]);
@@ -98,7 +98,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
         const uploadRes = await fetch("/api/social-assets/upload", { method: "POST", body: fd });
         const uploadData = await uploadRes.json();
         if (!uploadRes.ok) {
-          toast.error(uploadData.error ?? "Upload failed");
+          toast.error(uploadData.error ?? "Couldn't upload that file. Try again.");
           return;
         }
         fileUrl = uploadData.fileUrl as string;
@@ -117,7 +117,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error ?? "Could not save asset");
+        toast.error(data.error ?? "Couldn't save it. Try again.");
         return;
       }
       toast.success("Saved to library");
@@ -135,7 +135,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
       await navigator.clipboard.writeText(content);
       toast.success("Copied to clipboard");
     } catch {
-      toast.error("Could not copy — copy manually from the preview");
+      toast.error("Couldn't copy. Select the text and copy it.");
     }
     router.push(`/social-calendar?caption=${encodeURIComponent(content.slice(0, 200))}&title=${encodeURIComponent(title)}`);
   }
@@ -147,7 +147,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
     );
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      toast.error((data as { error?: string }).error ?? "Delete failed");
+      toast.error((data as { error?: string }).error ?? "Couldn't delete it. Try again.");
       return;
     }
     toast.success("Removed");
@@ -186,7 +186,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
               </div>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-2">Chapter logo</p>
+              <p className="text-xs text-muted-foreground mb-2">Logo</p>
               {org.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={org.logo_url} alt="Logo" className="w-16 h-16 object-contain rounded-lg border border-border" />
@@ -202,11 +202,13 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
 
       {tab === "templates" && (
         <div className="space-y-4">
-          <div className="flex justify-end">
-            <Button size="sm" icon={<Plus size={14} />} onClick={() => setSaveOpen(true)}>
-              Save custom asset
-            </Button>
-          </div>
+          {canManage && (
+            <div className="flex justify-end">
+              <Button size="sm" icon={<Plus size={14} />} onClick={() => setSaveOpen(true)}>
+                Write your own
+              </Button>
+            </div>
+          )}
           <div className="grid sm:grid-cols-2 gap-4">
             {TEMPLATE_CATEGORIES.map((cat) => (
               <Card key={cat.label} padding="sm">
@@ -235,19 +237,21 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
 
       {tab === "library" && (
         <div className="space-y-4">
-          <div className="flex justify-end">
-            <Button size="sm" icon={<Plus size={14} />} onClick={() => setSaveOpen(true)}>
-              Add to library
-            </Button>
-          </div>
+          {canManage && (
+            <div className="flex justify-end">
+              <Button size="sm" icon={<Plus size={14} />} onClick={() => setSaveOpen(true)}>
+                Add to library
+              </Button>
+            </div>
+          )}
           {loading ? (
             <div className="space-y-2">{[1, 2].map((i) => <Card key={i} className="h-20 animate-pulse bg-surface-2 border-0">&nbsp;</Card>)}</div>
           ) : assets.length === 0 ? (
             <EmptyState
               icon={<Brush size={24} />}
-              title="No saved assets yet"
-              description="Save captions, story scripts, and Canva notes for your social chairs."
-              action={<Button size="sm" onClick={() => setSaveOpen(true)}>Add first asset</Button>}
+              title="Nothing saved yet"
+              description={canManage ? "Save captions, story ideas and design notes to use again." : "Captions and designs your officers save show here."}
+              action={canManage && <Button size="sm" onClick={() => setSaveOpen(true)}>Add to library</Button>}
             />
           ) : (
             <div className="space-y-3">
@@ -263,7 +267,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
                         <p className="text-xs text-muted-foreground mt-1 line-clamp-3 whitespace-pre-wrap">{a.content}</p>
                       )}
                       {a.file_url && (
-                        <a href={a.file_url} target="_blank" rel="noopener noreferrer" className="text-xs text-greek-600 hover:underline mt-1 inline-flex items-center gap-1">
+                        <a href={`/api/social-assets/${a.id}/file`} target="_blank" rel="noopener noreferrer" className="text-xs text-greek-600 hover:underline mt-1 inline-flex items-center gap-1">
                           <ExternalLink size={12} />
                           Open file
                         </a>
@@ -275,7 +279,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
                           Use
                         </Button>
                       )}
-                      <Button size="sm" variant="secondary" icon={<Trash2 size={12} />} onClick={() => deleteAsset(a.id)} />
+                      {canManage && <Button size="sm" variant="secondary" icon={<Trash2 size={12} />} aria-label={`Delete ${a.title}`} onClick={() => deleteAsset(a.id)} />}
                     </div>
                   </div>
                 </Card>
@@ -286,7 +290,7 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
       )}
 
       <Card>
-        <CardHeader title="Design tools" description="External tools for creating chapter content" icon={<Link size={16} />} />
+        <CardHeader title="Design tools" description="Other websites for making posts" icon={<Link size={16} />} />
         <div className="grid sm:grid-cols-3 gap-3">
           {[
             { name: "Canva", url: "https://canva.com" },
@@ -322,8 +326,9 @@ export function SocialAssetsClient({ orgId, org }: { orgId: string; org: OrgBran
           <Select label="Type" value={form.assetType} onChange={(e) => setForm({ ...form, assetType: e.target.value })} options={ASSET_TYPES} />
           <Textarea label="Content" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className="min-h-[120px]" placeholder="Caption, story script, or notes..." />
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">File (optional)</label>
+            <label htmlFor="asset-file" className="text-sm font-medium">File (optional)</label>
             <input
+              id="asset-file"
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
               className="text-sm"

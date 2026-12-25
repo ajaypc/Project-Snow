@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
+import { logError } from "@/lib/api/errors";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("orgId");
@@ -15,16 +17,22 @@ export async function GET(request: Request) {
     tasksRes, budgetsRes, membersRes, photosRes,
   ] = await Promise.all([
     supabase.from("organizations").select("name, type").eq("id", orgId).single(),
-    supabase.from("payments").select("amount, paid_amount, status").eq("org_id", orgId),
-    supabase.from("reimbursements").select("amount, status").eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("payments").select("id, amount, paid_amount, status").eq("org_id", orgId)),
+    fetchAllRows(() => supabase.from("reimbursements").select("id, amount, status").eq("org_id", orgId)),
     supabase.from("events").select("id, title, type, starts_at").eq("org_id", orgId).order("starts_at", { ascending: false }).limit(50),
-    supabase.from("event_rsvps").select("checked_in, event_id, events(title, starts_at)").eq("checked_in", true),
-    supabase.from("pnm_leads").select("status").eq("org_id", orgId),
-    supabase.from("tasks").select("status").eq("org_id", orgId),
+    supabase.from("event_rsvps").select("id, events!inner(org_id)", { count: "exact", head: true }).eq("checked_in", true).eq("events.org_id", orgId),
+    fetchAllRows(() => supabase.from("pnm_leads").select("id, status").eq("org_id", orgId)),
+    fetchAllRows(() => supabase.from("tasks").select("id, status").eq("org_id", orgId)),
     supabase.from("budgets").select("*, budget_lines(*)").eq("org_id", orgId),
     supabase.from("member_profiles").select("membership_status, attendance_rate").eq("org_id", orgId),
-    supabase.from("photos").select("id").eq("org_id", orgId).eq("status", "approved"),
+    supabase.from("photos").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("status", "approved"),
   ]);
+
+  const failed = [paymentsRes, reimbsRes, rsvpsRes, pnmRes, tasksRes, photosRes].find((r) => r.error)?.error;
+  if (failed) {
+    logError("reports: semester rewind failed", failed);
+    return NextResponse.json({ error: "Could not load everything for this report. Try again." }, { status: 500 });
+  }
 
   const org = orgRes.data;
   const payments = paymentsRes.data ?? [];
@@ -58,9 +66,9 @@ export async function GET(request: Request) {
       pnmConversion: pnmTotal > 0 ? Math.round((pnmAccepted / pnmTotal) * 100) : null,
       taskCompletion: tasksTotal > 0 ? Math.round((tasksDone / tasksTotal) * 100) : 100,
       eventsHosted: events.length,
-      approvedPhotos: (photosRes.data ?? []).length,
+      approvedPhotos: photosRes.count ?? 0,
       pendingReimbursements: (reimbsRes.data ?? []).filter((r: { status: string }) => ['submitted','needs_info'].includes(r.status)).length,
-      totalCheckIns: (rsvpsRes.data ?? []).length,
+      totalCheckIns: rsvpsRes.count ?? 0,
     },
     attendanceTrend: avgAttendance >= 75 ? "Strong" : avgAttendance >= 50 ? "Moderate" : "Needs improvement",
     recommendations: [

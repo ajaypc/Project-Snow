@@ -114,13 +114,17 @@ export function computeHealthScore(input: HealthScoreInput): {
   }
 
   const pnmTotal = input.pnmLeads.filter((p) => p.status !== "removed").length;
-  if (pnmTotal > 0) {
+  // Until a bid goes out nobody could have accepted, so adding recruits must not lower the score.
+  const bidsOut = input.pnmLeads.some((p) => ["bid_extended", "accepted", "declined"].includes(p.status));
+  if (pnmTotal > 0 && !bidsOut) {
+    meta.recruitmentConversion = buildMeta("recruitmentConversion", 0, false, "No bids out yet");
+  } else if (pnmTotal > 0) {
     const pnmAccepted = input.pnmLeads.filter((p) => p.status === "accepted").length;
     const score = clampScore((pnmAccepted / pnmTotal) * 100);
     breakdown.recruitmentConversion = score;
     meta.recruitmentConversion = buildMeta("recruitmentConversion", score, true, `${pnmAccepted}/${pnmTotal} accepted`);
   } else if (input.orgType === "fraternity" || input.orgType === "sorority") {
-    meta.recruitmentConversion = buildMeta("recruitmentConversion", 0, false, "No PNM leads tracked");
+    meta.recruitmentConversion = buildMeta("recruitmentConversion", 0, false, "No recruits yet");
   }
 
   const totalRsvps = input.rsvps.length;
@@ -187,7 +191,7 @@ export function computeHealthScore(input: HealthScoreInput): {
     breakdown.complianceForms = score;
     meta.complianceForms = buildMeta("complianceForms", score, true, `${complete}/${membersNeedingForms.length} members complete`);
   } else if (activeCount > 0) {
-    meta.complianceForms = buildMeta("complianceForms", 0, false, "No required forms configured");
+    meta.complianceForms = buildMeta("complianceForms", 0, false, "No required forms");
   }
 
   const now = Date.now();
@@ -245,7 +249,9 @@ export function computeHealthScore(input: HealthScoreInput): {
     }
   }
 
-  const finalComposite = weightSum > 0 ? clampScore(composite / weightSum) : null;
+  // Members being active and no reimbursement waiting is true of an empty group too.
+  const realData = (Object.keys(meta) as HealthMetricKey[]).some((k) => meta[k].hasData && k !== "memberRetention" && k !== "reimbursementHealth");
+  const finalComposite = weightSum > 0 && realData ? clampScore(composite / weightSum) : null;
 
   return {
     breakdown,
@@ -272,7 +278,7 @@ export function metricsNeedingWork(meta: Partial<HealthScoreMeta> | null | undef
 }
 
 export function healthScoreLabel(score: number | null): { label: string; color: "green" | "yellow" | "red" | "gray" } {
-  if (score === null) return { label: "Insufficient data", color: "gray" };
+  if (score === null) return { label: "Not enough data", color: "gray" };
   if (score >= 80) return { label: "Healthy", color: "green" };
   if (score >= 60) return { label: "Needs attention", color: "yellow" };
   return { label: "At risk", color: "red" };

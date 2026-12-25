@@ -138,7 +138,7 @@ export default function PlatformAdminPage() {
     setSuspendingOrg(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Update failed");
+      toast.error(data.error ?? "Couldn't save that. Try again.");
       return;
     }
     setOrgSuspended(suspend);
@@ -197,7 +197,7 @@ export default function PlatformAdminPage() {
         <Alert
           type="warning"
           title="Access restricted"
-          description="Set PLATFORM_ADMIN_EMAILS in the server environment to your email to use multi-tenant oversight."
+          description="This page is for the people who run TouseOS."
         />
       </div>
     );

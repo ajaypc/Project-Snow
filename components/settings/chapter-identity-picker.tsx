@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { orgTerms } from "@/lib/terminology";
 import { Select } from "@/components/ui";
-import { applyChapterTheme, resolveChapterColors } from "@/lib/chapter-theme";
+import { applyChapterTheme, colorsForCampus, resolveChapterColors } from "@/lib/chapter-theme";
 import { getGreekOrgById, greekOrgsForKind } from "@/lib/greek-letter-orgs";
 import { getProductId } from "@/lib/org-product";
 import { universitiesForSelect } from "@/lib/university-colors";
@@ -78,14 +78,11 @@ export function ChapterIdentityPicker({
     let secondary = merged.secondaryColor || resolved.orgSecondary;
 
     if (!manualColors && !colorsTouched) {
-      if (campusOnly && universityChanged && merged.universityId && merged.universityId !== "custom-campus") {
-        primary = resolved.campusPrimary;
-        secondary = resolved.campusSecondary;
-      } else if (isGreek && greekChanged && greekOrg && greekOrg.id !== "custom") {
+      if (greekChanged && greekOrg && greekOrg.id !== "custom") {
         primary = resolved.orgPrimary;
         secondary = resolved.orgSecondary;
-      } else if (isGreek && universityChanged && merged.universityId && merged.universityId !== "custom-campus") {
-        secondary = resolved.campusSecondary;
+      } else if (universityChanged) {
+        ({ primary, secondary } = colorsForCampus({ primary, secondary }, university, greekOrg));
       }
     } else if (colorsTouched) {
       primary = merged.primaryColor || resolved.orgPrimary;
@@ -121,8 +118,8 @@ export function ChapterIdentityPicker({
         <h3 className="type-h3" style={{ margin: 0 }}>Brand colors</h3>
         <p className="type-small" style={{ color: "var(--color-text-muted)", margin: "4px 0 0" }}>
           {campusOnly
-            ? "Choose your team or club colors. They apply across navigation, buttons, and accents."
-            : "Chapter colors for actions and navigation; campus colors for headers and accents."}
+            ? "Choose your team or club colors. They're used across the app."
+            : "Your colors and your campus colors are used across the app."}
         </p>
       </div>
 
@@ -209,7 +206,7 @@ export function ChapterIdentityPicker({
       {(campusOnly || (value.greekAffiliationId === "custom" && isGreek) || manualColors) && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
           <label className="type-body" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            {campusOnly ? "Primary color" : "Custom org primary"}
+            {campusOnly ? "Primary color" : "Main color"}
             <input
               type="color"
               style={{
@@ -228,7 +225,7 @@ export function ChapterIdentityPicker({
             />
           </label>
           <label className="type-body" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            {campusOnly ? "Secondary color" : "Custom org secondary"}
+            {campusOnly ? "Secondary color" : "Second color"}
             <input
               type="color"
               style={{

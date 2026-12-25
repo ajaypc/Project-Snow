@@ -36,13 +36,13 @@ export function InterchapterSummaryPanel({ orgId }: { orgId: string | null }) {
 
   return (
     <Card>
-      <CardHeader title="Interchapter overview" description="Proposals and idea board at a glance" />
+      <CardHeader title="Interchapter overview" description="Your proposals and ideas" />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard title="Proposals" value={summary.proposals.total} icon={<Share2 size={18} />} />
         <StatCard title="Pending" value={pending} icon={<Share2 size={18} />} />
         <StatCard title="Accepted" value={accepted} icon={<Share2 size={18} />} />
         <StatCard
-          title="Idea upvotes"
+          title="Votes on ideas"
           value={summary.ideas.totalUpvotes}
           icon={<Lightbulb size={18} />}
         />

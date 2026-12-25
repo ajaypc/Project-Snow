@@ -5,7 +5,7 @@ import { normalizeDashboardLayout, type DashboardLayoutPrefs } from "@/lib/dashb
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     .eq("id", user.id)
     .single();
 
-  if (error || !profile) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+  if (error || !profile) return NextResponse.json({ error: "We couldn't find that profile." }, { status: 404 });
 
   return NextResponse.json({
     layout: normalizeDashboardLayout(profile.dashboard_layout, orgId),
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const orgId = String(body.orgId ?? "");

@@ -1,35 +1,31 @@
 import { NextResponse } from "next/server";
+import { dbError } from "@/lib/api/errors";
 import { createClient } from "@/lib/supabase/server";
-import { getMemberRole } from "@/lib/api-org-role";
-import { can, type RoleName } from "@/lib/permissions";
+import { fetchAllRows } from "@/lib/supabase/paging";
+import { requireAnyPermission } from "@/lib/api-org-role";
+import { FINANCE_VIEWERS } from "@/lib/finance-access";
 import { buildFinanceLedger, normalizePaymentsForLedger, PAYMENT_SELECT } from "@/lib/budget-sync";
-
-function canViewBudget(role: RoleName | null): boolean {
-  if (!role) return false;
-  return can(role, "manage_budget") || can(role, "view_payments") || can(role, "manage_payments");
-}
 
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
-  const role = await getMemberRole(supabase, user.id, orgId);
-  if (!role || !canViewBudget(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, FINANCE_VIEWERS);
+  if (denied) return denied;
 
   const [paymentsRes, campaignsRes, reimbsRes] = await Promise.all([
-    supabase.from("payments").select(PAYMENT_SELECT).eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("payments").select(PAYMENT_SELECT).eq("org_id", orgId)),
     supabase.from("philanthropy_campaigns").select("raised_amount").eq("org_id", orgId),
-    supabase.from("reimbursements").select("id, amount, status, category").eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("reimbursements").select("id, amount, status, category").eq("org_id", orgId)),
   ]);
 
-  if (paymentsRes.error) {
-    return NextResponse.json({ error: paymentsRes.error.message }, { status: 500 });
+  const failed = paymentsRes.error ?? reimbsRes.error ?? campaignsRes.error;
+  if (failed || !paymentsRes.data || !reimbsRes.data) {
+    return dbError(failed, { where: "budget.ledger", fallback: "Couldn't load the money totals. Try again." });
   }
 
   const philanthropyRaised = (campaignsRes.data ?? []).reduce(
@@ -38,8 +34,8 @@ export async function GET(request: Request) {
   );
 
   const ledger = buildFinanceLedger(
-    normalizePaymentsForLedger(paymentsRes.data ?? []),
-    reimbsRes.data ?? [],
+    normalizePaymentsForLedger(paymentsRes.data),
+    reimbsRes.data,
     philanthropyRaised,
   );
 

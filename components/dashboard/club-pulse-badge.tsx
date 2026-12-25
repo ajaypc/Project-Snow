@@ -33,7 +33,7 @@ export function ClubPulseBadge({
     <div className={`dashboard-metric-badge ${borderClass}`}>
       <HandHeart size={20} className={iconClass} aria-hidden />
       <div className="min-w-0">
-        <p className="dashboard-metric-badge__label">Org pulse</p>
+        <p className="dashboard-metric-badge__label">How it&apos;s going</p>
         <p className="dashboard-metric-badge__value">{collectionRate}%</p>
         <p className="text-[10px] text-muted-foreground">{activeMembers} active members</p>
       </div>

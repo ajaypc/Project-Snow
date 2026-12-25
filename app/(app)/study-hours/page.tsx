@@ -9,9 +9,9 @@ import {
   Badge, Button, Card, CardHeader, EmptyState, Input, Modal, PageHeader, ProgressBar, Select, StatCard,
 } from "@/components/ui";
 import { mutate, toastResponseError } from "@/lib/client/mutate";
-import { addDaysToKey, formatInZone } from "@/lib/datetime";
+import { addDaysToKey, formatInZone, todayInZone } from "@/lib/datetime";
 import { filterActiveMembers } from "@/lib/member-filters";
-import { canManageStudyHours } from "@/lib/travel-access";
+import { usePermissions } from "@/hooks/use-permissions";
 import { canVerifySession, currentWeekStart, type MemberWeekProgress } from "@/lib/study-hours";
 
 interface StudyHourRow {
@@ -36,8 +36,9 @@ interface ProgressResponse {
 }
 
 export default function StudyHoursPage() {
-  const { orgId, userId, role, orgTimeZone } = useOrg();
-  const isOfficer = canManageStudyHours(role);
+  const { orgId, userId, orgTimeZone } = useOrg();
+  const { can } = usePermissions();
+  const isOfficer = can("edit_roster");
   const [rows, setRows] = useState<StudyHourRow[]>([]);
   const [members, setMembers] = useState<Array<{ id: string; full_name: string; user_id?: string | null }>>([]);
   const [open, setOpen] = useState(false);
@@ -114,7 +115,7 @@ export default function StudyHoursPage() {
   const isThisWeek = shownWeek === thisWeek;
 
   function openLog() {
-    setForm({ memberId: isOfficer ? "" : myMemberId ?? "", sessionDate: "", location: "", hours: "2", notes: "" });
+    setForm({ memberId: isOfficer ? "" : myMemberId ?? "", sessionDate: todayInZone(orgTimeZone), location: "", hours: "2", notes: "" });
     setOpen(true);
   }
 
@@ -195,8 +196,8 @@ export default function StudyHoursPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Study Hours"
-        description="Track and verify member study sessions"
+        title="Study hours"
+        description="Log study time and see who has met their goal"
         action={
           <Button size="sm" icon={<Plus size={14} />} onClick={openLog} disabled={!isOfficer && !myMemberId}>Log hours</Button>
         }
@@ -327,7 +328,7 @@ export default function StudyHoursPage() {
             {leaderboard.map((m, i) => (
               <div key={m.name} className="flex items-center justify-between text-sm p-2 rounded-lg bg-surface-1">
                 <span className="font-medium">#{leaderboardRanks[i]} {m.name}</span>
-                <span className="text-muted-foreground">{m.verified.toFixed(1)}h verified · {m.sessions} sessions</span>
+                <span className="text-muted-foreground">{m.verified.toFixed(1)}h verified · {m.sessions} {m.sessions === 1 ? "session" : "sessions"}</span>
               </div>
             ))}
           </div>
@@ -371,7 +372,7 @@ export default function StudyHoursPage() {
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title="Log study hours"
-        footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button onClick={logHours}>Save</Button></>}
+        footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button onClick={logHours} disabled={!form.sessionDate || !(Number(form.hours) > 0) || (isOfficer && !form.memberId)}>Save</Button></>}
       >
         <div className="space-y-3">
           {isOfficer ? (

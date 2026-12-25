@@ -5,11 +5,12 @@ import Link from "next/link";
 import { Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { useOrg } from "@/hooks/use-org";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import {
   Badge, Button, Card, CardHeader, EmptyState, Modal, PageHeader, Skeleton,
   MemberIdentity,
 } from "@/components/ui";
+import { ROLE_LABELS, type RoleName } from "@/lib/permissions";
 import { isClubOrg } from "@/lib/utils";
 
 const SUGGESTED_COMMITTEES = [
@@ -33,14 +34,15 @@ interface MemberRow {
 }
 
 export default function ClubCommitteesPage() {
-  const { orgId, orgType, role } = useOrg();
+  const { orgId, orgType } = useOrg();
+  const { can } = usePermissions();
   const [members, setMembers] = useState<MemberRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [editMember, setEditMember] = useState<MemberRow | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
 
-  const canEdit = can(role, "edit_roster");
+  const canEdit = can("edit_roster");
 
   const load = useCallback(async (oid: string) => {
     setLoading(true);
@@ -89,7 +91,7 @@ export default function ClubCommitteesPage() {
     setSaving(false);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Failed to save");
+      toast.error((data as { error?: string }).error ?? "Couldn't save the committees. Try again.");
       return;
     }
     toast.success("Committees updated");
@@ -126,7 +128,7 @@ export default function ClubCommitteesPage() {
     <div className="ds-page-stack">
       <PageHeader
         title="Committees & working groups"
-        description="Assign members to committees — events, philanthropy, finance, and more"
+        description="Who is on which committee"
       />
 
       <Card padding="sm">
@@ -156,7 +158,7 @@ export default function ClubCommitteesPage() {
                         <MemberIdentity
                           name={m.full_name}
                           src={m.profile_photo_url}
-                          subtitle={m.role.replace(/_/g, " ")}
+                          subtitle={ROLE_LABELS[m.role as RoleName] ?? m.role.replace(/_/g, " ")}
                           size="sm"
                         />
                         {canEdit && (
@@ -214,7 +216,7 @@ export default function ClubCommitteesPage() {
         }
       >
         <p className="text-sm text-muted-foreground mb-4">
-          Select all committees this member serves on. Philanthropy covers fundraising and service initiatives.
+          Tick every committee this member is on.
         </p>
         <div className="grid sm:grid-cols-2 gap-2">
           {SUGGESTED_COMMITTEES.map((c) => (

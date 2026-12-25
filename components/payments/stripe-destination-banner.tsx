@@ -11,30 +11,26 @@ export function StripeDestinationBanner({
   orgId: string;
   canManage?: boolean;
 }) {
-  const [status, setStatus] = useState<"loading" | "connected" | "none" | "incomplete">("loading");
+  const [status, setStatus] = useState<"unknown" | "connected" | "none">("unknown");
 
   useEffect(() => {
     fetch(`/api/stripe/connect?org_id=${orgId}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.chargesEnabled) setStatus("connected");
-        else if (d.connected) setStatus("incomplete");
-        else setStatus("none");
-      })
-      .catch(() => setStatus("none"));
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d) setStatus(d.chargesEnabled ? "connected" : "none"); })
+      .catch(() => {});
   }, [orgId]);
 
-  // Nothing to say while checking or once payments work.
-  if (status === "loading" || status === "connected") return null;
+  // Say nothing until we know: a failed check doesn't mean cards are off.
+  if (status !== "none") return null;
 
   return (
     <Alert
       type="warning"
-      title="Members cannot pay by card yet"
+      title={canManage ? "Members can't pay by card yet" : "You can't pay by card yet"}
       description={
         canManage
-          ? "Connect the chapter's Stripe account to take card payments. Until then, log cash and checks by hand."
-          : "Your treasurer has not turned on card payments yet. Pay them directly and they will log it."
+          ? "Connect a Stripe account to take card payments. Until then, log cash and checks by hand."
+          : "Your treasurer hasn't turned on card payments. Pay them directly and they'll log it."
       }
       action={
         canManage ? (

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requireAnyPermission, requireRecordPermission } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
@@ -32,6 +33,10 @@ export async function POST(request: Request) {
     website, notes, cancellationPolicy, insuranceRequired, reliabilityRating,
     wouldUseAgain,
   } = body;
+  if (!orgId || !name) return NextResponse.json({ error: "orgId and name required" }, { status: 400 });
+
+  const denied = await requireAnyPermission(supabase, orgId, ["manage_vendors", "manage_events"]);
+  if (denied) return denied;
 
   const { data, error } = await supabase.from("vendors").insert({
     org_id: orgId,
@@ -55,14 +60,17 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, logUsage, ...updates } = await request.json();
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
 
+  const denied = await requireRecordPermission(supabase, "vendors", id, ["manage_vendors", "manage_events"]);
+  if (denied) return denied;
+
   if (logUsage) {
     const { data: vendor } = await supabase.from("vendors").select("usage_history, total_spent").eq("id", id).single();
-    if (!vendor) return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
+    if (!vendor) return NextResponse.json({ error: "We couldn't find that vendor." }, { status: 404 });
 
     const history = (vendor.usage_history as unknown[]) ?? [];
     const amount = Number(logUsage.amount ?? 0);
@@ -99,11 +107,14 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
+
+  const denied = await requireRecordPermission(supabase, "vendors", id, ["manage_vendors", "manage_events"]);
+  if (denied) return denied;
 
   const { error } = await supabase.from("vendors").delete().eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

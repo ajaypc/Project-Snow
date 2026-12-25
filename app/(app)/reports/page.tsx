@@ -2,16 +2,24 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import toast from "react-hot-toast";
 import {
   BarChart2, Download, ExternalLink, FileText,
 } from "lucide-react";
 import {
   Badge, Button, Card, CardHeader, PageHeader, Select, Tabs,
 } from "@/components/ui";
-import { downloadCsv, formatDate, orgTypeLabel } from "@/lib/utils";
+import { downloadCsv, formatDate } from "@/lib/utils";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 import { Alert } from "@/components/ui";
+import type { Permission } from "@/lib/permissions";
+
+/** A failed request must not become an empty spreadsheet that looks like "no records". */
+async function rowsOf(res: Response) {
+  if (!res.ok) throw new Error(`Report request failed: ${res.status}`);
+  return res.json();
+}
 
 export default function ReportsPage() {
   const { can, loading: permLoading } = usePermissions();
@@ -29,7 +37,7 @@ export default function ReportsPage() {
       switch (reportType) {
         case "roster": {
           const rosterRes = await fetch(`/api/members?org_id=${encodeURIComponent(orgId)}&scope=roster`);
-          const data = rosterRes.ok ? await rosterRes.json() : [];
+          const data = await rowsOf(rosterRes);
           downloadCsv(`${orgName}-roster.csv`, (data as Record<string, unknown>[]).map((m) => ({
             "Full Name": m.full_name,
             "Preferred Name": m.preferred_name ?? "",
@@ -52,7 +60,7 @@ export default function ReportsPage() {
         }
         case "dues": {
           const duesRes = await fetch(`/api/payments?org_id=${encodeURIComponent(orgId)}`);
-          const data = duesRes.ok ? await duesRes.json() : [];
+          const data = await rowsOf(duesRes);
           downloadCsv(`${orgName}-dues.csv`, (data as Record<string, unknown>[]).map((p) => ({
             Member: (p.member_profiles as Record<string, unknown>)?.full_name ?? "—",
             Email: (p.member_profiles as Record<string, unknown>)?.email ?? "—",
@@ -67,7 +75,7 @@ export default function ReportsPage() {
         }
         case "attendance": {
           const evRes = await fetch(`/api/events?org_id=${encodeURIComponent(orgId)}`);
-          const orgEvents = evRes.ok ? await evRes.json() : [];
+          const orgEvents = await rowsOf(evRes);
           const eventIds = (orgEvents as Array<{ id: string }>).map((e) => e.id);
           if (eventIds.length === 0) {
             downloadCsv(`${orgName}-attendance.csv`, []);
@@ -76,7 +84,7 @@ export default function ReportsPage() {
           const attRes = await fetch(
             `/api/events/rsvps?org_id=${encodeURIComponent(orgId)}&event_ids=${eventIds.join(",")}&expand=1`,
           );
-          const attPayload = attRes.ok ? await attRes.json() : { rsvps: [] };
+          const attPayload = await rowsOf(attRes);
           downloadCsv(`${orgName}-attendance.csv`, ((attPayload.rsvps ?? []) as Record<string, unknown>[]).map((r) => ({
             Member: (r.member_profiles as Record<string, unknown>)?.full_name ?? "—",
             Event: (r.events as Record<string, unknown>)?.title ?? "—",
@@ -88,7 +96,7 @@ export default function ReportsPage() {
         }
         case "reimbursements": {
           const reimRes = await fetch(`/api/reimbursements?org_id=${encodeURIComponent(orgId)}`);
-          const data = reimRes.ok ? await reimRes.json() : [];
+          const data = await rowsOf(reimRes);
           downloadCsv(`${orgName}-reimbursements.csv`, (data as Record<string, unknown>[]).map((r) => ({
             Submitter: r.submitted_by_name ?? "—",
             Amount: r.amount,
@@ -103,8 +111,8 @@ export default function ReportsPage() {
         }
         case "semester_rewind": {
           const res = await fetch(`/api/reports/semester-rewind?orgId=${orgId}`);
-          const data = await res.json();
-downloadCsv(`${orgName}-semester-rewind.csv`, [{
+          const data = await rowsOf(res);
+          downloadCsv(`${orgName}-semester-rewind.csv`, [{
             "Total Revenue": data.summary?.totalRevenue,
             "Total Expenses": data.summary?.totalExpenses,
             "Unpaid Balances": data.summary?.unpaidBalances,
@@ -117,7 +125,7 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
         }
         case "pnm": {
           const pnmRes = await fetch(`/api/pnm?org_id=${encodeURIComponent(orgId)}`);
-          const data = pnmRes.ok ? await pnmRes.json() : [];
+          const data = await rowsOf(pnmRes);
           downloadCsv(`${orgName}-pnm.csv`, (data as Record<string, unknown>[]).map((p) => ({
             Name: p.full_name,
             Email: p.email ?? "",
@@ -137,7 +145,7 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
         }
         case "alumni": {
           const alumRes = await fetch(`/api/alumni?org_id=${encodeURIComponent(orgId)}`);
-          const data = alumRes.ok ? await alumRes.json() : [];
+          const data = await rowsOf(alumRes);
           downloadCsv(`${orgName}-alumni.csv`, (data as Record<string, unknown>[]).map((a) => ({
             Name: a.full_name,
             Email: a.email ?? "",
@@ -155,7 +163,7 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
         }
         case "budget": {
           const budgetRes = await fetch(`/api/budget?org_id=${encodeURIComponent(orgId)}`);
-          const budgets = budgetRes.ok ? await budgetRes.json() : [];
+          const budgets = await rowsOf(budgetRes);
           const rows: Record<string, unknown>[] = [];
           (budgets as Record<string, unknown>[]).forEach((b) => {
             (b.budget_lines as Record<string, unknown>[]).forEach((l) => {
@@ -175,7 +183,7 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
         }
         case "waivers": {
           const waiverRes = await fetch(`/api/waivers?org_id=${encodeURIComponent(orgId)}`);
-          const data = waiverRes.ok ? await waiverRes.json() : [];
+          const data = await rowsOf(waiverRes);
           downloadCsv(`${orgName}-waivers.csv`, (data as Record<string, unknown>[]).map((w) => ({
             Member: (w.member_profiles as Record<string, unknown>)?.full_name ?? "—",
             "Waiver Type": String(w.waiver_type).replace(/_/g, " "),
@@ -187,7 +195,7 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
         }
         case "tasks": {
           const tasksRes = await fetch(`/api/tasks?org_id=${encodeURIComponent(orgId)}`);
-          const data = tasksRes.ok ? await tasksRes.json() : [];
+          const data = await rowsOf(tasksRes);
           downloadCsv(`${orgName}-tasks.csv`, (data as Record<string, unknown>[]).map((t) => ({
             Title: t.title,
             Status: t.status,
@@ -202,6 +210,8 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
         default:
           break;
       }
+    } catch {
+      toast.error("Couldn't load the report, so nothing was downloaded. Try again.");
     } finally {
       setLoading(false);
     }
@@ -210,29 +220,42 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
   const isGreek = orgType === "fraternity" || orgType === "sorority";
   const isSports = orgType === "club_sports";
 
+  // The database leaves out rows a person may not read, so these would come out
+  // as a whole-group report holding only their own charge, or nothing.
+  const NEEDS: Record<string, Permission[]> = {
+    "unpaid-balances": ["view_payments", "manage_payments", "view_team_dues"],
+    dues: ["view_payments", "manage_payments", "view_team_dues"],
+    "semester-rewind": ["view_payments", "manage_payments"],
+    budget: ["manage_budget", "view_payments"],
+    reimbursements: ["manage_payments", "manage_budget"],
+    pnm: ["view_recruitment", "manage_recruitment"],
+    alumni: ["view_roster", "manage_alumni"],
+    waivers: ["manage_waivers", "view_injuries", "edit_roster"],
+  };
+  const canRun = (id: string) => !NEEDS[id] || NEEDS[id].some((p) => can(p));
+
   const PREVIEW_REPORTS = [
     { id: "roster", label: "Roster preview", description: "Browse active members before exporting" },
     { id: "unpaid-balances", label: "Unpaid balances", description: "Pending and overdue payment records" },
-    { id: "dues", label: "Dues", description: "Full payment ledger" },
+    { id: "dues", label: "Dues", description: "Every charge and payment" },
     { id: "tasks", label: "Tasks", description: "Task status and assignees" },
-    { id: "budget", label: "Budget", description: "Budget vs actual variance" },
-    { id: "semester-rewind", label: "Semester rewind", description: "Term summary metrics" },
-    { id: "nme-progress", label: "NME progress", description: "Required module completion by member" },
-    ...(isGreek ? [{ id: "pnm", label: "PNM pipeline", description: "Recruitment leads and status" }] : []),
-  ];
+    { id: "budget", label: "Budget", description: "Planned and actual spending" },
+    { id: "semester-rewind", label: "Semester recap", description: "The semester in numbers" },
+    ...(isGreek ? [{ id: "nme-progress", label: "New member progress", description: "Which required lessons each new member has finished" }, { id: "pnm", label: "Recruits", description: "Everyone you are recruiting and their stage" }] : []),
+  ].filter((r) => canRun(r.id));
 
   const REPORTS = {
     core: [
-      { id: "roster", label: "Roster report", description: "Full member directory with all profile fields, status, and payment info" },
+      { id: "roster", label: "Roster report", description: "Every member with their details, status and dues" },
       { id: "dues", label: "Dues report", description: "All payment records with member info, amounts, and statuses" },
-      { id: "attendance", label: "Attendance report", description: "Event RSVPs and check-in history for all members" },
+      { id: "attendance", label: "Attendance report", description: "Who said they'd come and who checked in" },
       { id: "reimbursements", label: "Reimbursement report", description: "All reimbursement requests with status and amounts" },
-      { id: "budget", label: "Budget report", description: "Budget lines with budgeted vs actual amounts and variance" },
+      { id: "budget", label: "Budget report", description: "Each budget line with planned and actual spending" },
       { id: "tasks", label: "Task report", description: "All tasks with status, priority, assignee, and due dates" },
     ],
     greek: [
-      { id: "pnm", label: "PNM pipeline report", description: "All PNM leads with status, contact info, and SMS consent" },
-      { id: "alumni", label: "Alumni CRM export", description: "Full alumni database with giving history and career info" },
+      { id: "pnm", label: "Recruitment report", description: "Every recruit with their stage, contact details and whether they agreed to texts" },
+      { id: "alumni", label: "Alumni report", description: "Every alum with giving history and career details" },
     ],
     sports: [
       { id: "waivers", label: "Waiver completion report", description: "All waiver statuses by member and waiver type" },
@@ -243,20 +266,25 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
     ...REPORTS.core,
     ...(isGreek ? REPORTS.greek : []),
     ...(isSports ? REPORTS.sports : []),
-  ];
+  ].filter((r) => canRun(r.id));
 
   const canViewReports = !permLoading && can("view_reports");
+
+  if (!canViewReports && !permLoading) {
+    return (
+      <div className="ds-page-stack">
+        <PageHeader title="Reports" />
+        <Alert type="info" title="For officers and advisors" description="They can download the roster, dues and attendance here. Your own details are in Profile & account." />
+      </div>
+    );
+  }
 
   return (
     <div className="ds-page-stack">
       <PageHeader
         title="Reports"
-        description={`Export ${orgTypeLabel(orgType)} data as CSV`}
+        description="Download your records as spreadsheets (CSV)"
       />
-
-      {!canViewReports && !permLoading && (
-        <Alert type="warning" title="Limited access" description="Officer or advisor roles can export chapter reports. You can still view your own profile data in Account." />
-      )}
 
       {canViewReports && (
         <div className="grid sm:grid-cols-3 gap-3">
@@ -315,7 +343,7 @@ downloadCsv(`${orgName}-semester-rewind.csv`, [{
       />
 
       <div className="grid sm:grid-cols-2 gap-3">
-        {(tab === "core" ? REPORTS.core : tab === "greek" ? REPORTS.greek : REPORTS.sports).map((report) => (
+        {(tab === "core" ? REPORTS.core : tab === "greek" ? REPORTS.greek : REPORTS.sports).filter((r) => canRun(r.id)).map((report) => (
           <Card
             key={report.id}
             padding="sm"

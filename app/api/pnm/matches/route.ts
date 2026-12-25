@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import {
   rankRushMatches,
   type MemberRushProfile,
@@ -10,7 +10,7 @@ import {
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -21,18 +21,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "org_id and pnm_id required" }, { status: 400 });
   }
 
-  const { data: membership } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("user_id", user.id)
-    .eq("org_id", orgId)
-    .neq("status", "removed")
-    .single();
-
-  const role = String(membership?.role ?? "general_member") as RoleName;
-  if (!can(role, "view_recruitment") && !can(role, "manage_recruitment")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, ["view_recruitment", "manage_recruitment"]);
+  if (denied) return denied;
 
   if (!refresh) {
     const { data: cached } = await supabase
@@ -55,7 +45,7 @@ export async function GET(request: Request) {
     .eq("org_id", orgId)
     .single();
 
-  if (pnmErr || !pnm) return NextResponse.json({ error: "PNM not found" }, { status: 404 });
+  if (pnmErr || !pnm) return NextResponse.json({ error: "We couldn't find that recruit." }, { status: 404 });
 
   const { data: members, error: memErr } = await supabase
     .from("member_profiles")

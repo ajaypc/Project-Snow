@@ -155,7 +155,7 @@ export function OnboardingWizard({ mode = "welcome", allowBackToDashboard = fals
 
   async function createOrg() {
     if (!orgType || !form.name.trim()) {
-      toast.error("Choose an organization type and enter a name");
+      toast.error("Choose the kind of group and enter a name");
       return;
     }
     if (orgType === "club_sports" && !form.sportType) {
@@ -183,11 +183,11 @@ export function OnboardingWizard({ mode = "welcome", allowBackToDashboard = fals
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error ?? "Failed to create organization");
+        toast.error(data.error ?? "Couldn't create it. Try again.");
         if (data.hint) console.warn(data.hint);
         return;
       }
-      toast.success(`Created ${data.org?.name ?? "organization"}!`);
+      toast.success(`Created ${data.org?.name ?? "your group"}`);
       clearOnboardingDraft();
       if (data.org?.id) {
         document.cookie = `touse_active_org_id=${data.org.id}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
@@ -196,7 +196,7 @@ export function OnboardingWizard({ mode = "welcome", allowBackToDashboard = fals
       router.push(dest);
       router.refresh();
     } catch {
-      toast.error("Network error — try again");
+      toast.error("Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -214,10 +214,10 @@ export function OnboardingWizard({ mode = "welcome", allowBackToDashboard = fals
     setLoading(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Invalid invite code");
+      toast.error(data.error ?? "That code doesn't work. Check it and try again.");
       return;
     }
-    toast.success(`Joined ${data.org?.name ?? "organization"}!`);
+    toast.success(`Joined ${data.org?.name ?? "your group"}`);
     clearOnboardingDraft();
     if (data.org?.id) {
       document.cookie = `touse_active_org_id=${data.org.id}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
@@ -242,10 +242,10 @@ export function OnboardingWizard({ mode = "welcome", allowBackToDashboard = fals
       });
       if (!res.ok) {
         const data = await res.json();
-        toast.error(data.error ?? "Failed to save profile");
+        toast.error(data.error ?? "Couldn't save your profile. Try again.");
         return;
       }
-      toast.success("Profile saved!");
+      toast.success("Profile saved");
       router.push("/home");
       router.refresh();
     } finally {
@@ -255,17 +255,17 @@ export function OnboardingWizard({ mode = "welcome", allowBackToDashboard = fals
 
   const shellTitle =
     step === 1 ? "Welcome to TouseOS"
-      : step === 2 ? (mode === "create" ? "Add another organization" : "Choose your org type")
-        : step === 3 ? "Set up your workspace"
+      : step === 2 ? (mode === "create" ? "Add another chapter, team or club" : "What kind of group is it?")
+        : step === 3 ? "Tell us about it"
           : step === 4 ? "Join with invite code"
             : "Complete your profile";
 
   const shellSubtitle =
-    step === 1 ? "Create your chapter or join with an invite code from your officers."
-      : step === 2 ? "Select the type that best describes your organization."
-        : step === 3 ? "Name your org, select your university, and set brand colors."
+    step === 1 ? "Start a new chapter, team or club, or join one with a code."
+      : step === 2 ? "Choose the closest one."
+        : step === 3 ? "Give it a name, choose your university and pick your colors."
           : step === 4 ? "Enter the code shared by an officer."
-            : "Help your officers reach you and keep chapter records up to date.";
+            : "Help your officers reach you and keep the roster up to date.";
 
   return (
     <OnboardingShell title={shellTitle} subtitle={shellSubtitle}>
@@ -282,8 +282,8 @@ export function OnboardingWizard({ mode = "welcome", allowBackToDashboard = fals
       {step === 1 && (
         <div className="ds-page-stack" style={{ gap: 16 }}>
           {[
-            { title: "Start a new chapter", detail: "You are the first officer here. Takes a few minutes.", onClick: () => setStep(2) },
-            { title: "Join my chapter", detail: "Use the invite code or link an officer sent you.", onClick: () => setStep(4) },
+            { title: "Start something new", detail: "You are the first officer here. Takes a few minutes.", onClick: () => setStep(2) },
+            { title: "Join my chapter, team or club", detail: "Use the invite code or link an officer sent you.", onClick: () => setStep(4) },
           ].map((choice) => (
             <button
               key={choice.title}
@@ -324,7 +324,7 @@ export function OnboardingWizard({ mode = "welcome", allowBackToDashboard = fals
         <div className="ds-page-stack" style={{ gap: 12 }}>
           {mode === "create" && (
             <p className="type-small" style={{ color: "var(--color-text-muted)", margin: 0 }}>
-              Each org is a separate workspace — Greek chapter, sports team, or student club.
+              Each chapter, team or club is kept separate.
             </p>
           )}
           {ORG_TYPES.map((type) => (

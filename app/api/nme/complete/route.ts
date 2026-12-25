@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { moduleId, orgId, score } = await request.json();
   if (!moduleId || !orgId) {
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (!member) return NextResponse.json({ error: "Member profile not found" }, { status: 403 });
+  if (!member) return NextResponse.json({ error: "We couldn't find that member." }, { status: 403 });
 
   const { data: module } = await supabase
     .from("nme_modules")
@@ -27,12 +27,12 @@ export async function POST(request: Request) {
     .eq("org_id", orgId)
     .single();
 
-  if (!module) return NextResponse.json({ error: "Module not found" }, { status: 404 });
+  if (!module) return NextResponse.json({ error: "We couldn't find that lesson." }, { status: 404 });
 
   const quiz = (module.quiz_questions ?? []) as unknown[];
   const submittedScore = Number(score ?? 0);
   if (quiz.length > 0 && submittedScore < 80) {
-    return NextResponse.json({ error: "Quiz score must be at least 80% to pass" }, { status: 400 });
+    return NextResponse.json({ error: "You need 80% to pass. Try again." }, { status: 400 });
   }
 
   if (module.is_required) {
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
         .eq("completed", true)
         .in("module_id", priorIds);
       if ((priorDone ?? []).length < priorIds.length) {
-        return NextResponse.json({ error: "Complete earlier required modules first" }, { status: 400 });
+        return NextResponse.json({ error: "Finish the earlier lessons first." }, { status: 400 });
       }
     }
   }

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { fetchAllRows, PLATFORM_WIDE } from "@/lib/supabase/paging";
 import { requirePlatformAdmin } from "@/lib/platform-admin-auth";
+import { logError } from "@/lib/api/errors";
 
 export async function GET() {
   const supabase = await createClient();
@@ -23,11 +25,10 @@ export async function GET() {
     service.from("organizations").select("id, name, settings, type"),
     service
       .from("audit_logs")
-      .select("id, created_at, metadata")
+      .select("id", { count: "exact", head: true })
       .or("action.eq.sms_sent,action.eq.comms_sms_sent,action.ilike.%twilio%")
-      .gte("created_at", sinceIso)
-      .limit(500),
-    service.from("payments").select("amount, status, paid_amount").eq("status", "paid"),
+      .gte("created_at", sinceIso),
+    fetchAllRows(() => service.from("payments").select("id, amount, paid_amount").eq("status", "paid"), PLATFORM_WIDE),
     service.from("photos").select("id", { count: "exact", head: true }),
     service
       .from("audit_logs")
@@ -36,7 +37,12 @@ export async function GET() {
     service.from("organizations").select("id, name, settings"),
   ]);
 
-  const smsCount = smsLogsRes.data?.length ?? 0;
+  if (paymentsRes.error) {
+    logError("platform-admin: usage failed", paymentsRes.error);
+    return NextResponse.json({ error: "Could not load the totals" }, { status: 500 });
+  }
+
+  const smsCount = smsLogsRes.count ?? 0;
   const paymentsVolume = (paymentsRes.data ?? []).reduce(
     (s, p) => s + Number(p.paid_amount ?? p.amount ?? 0),
     0,

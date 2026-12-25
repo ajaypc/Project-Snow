@@ -10,8 +10,10 @@ import {
   Badge, Button, Card, CardHeader, EmptyState,
   Modal, Input, PageHeader, ProgressBar, StatCard, Textarea,
 } from "@/components/ui";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, counted } from "@/lib/utils";
 import type { PhilanthropyCampaign } from "@/types";
+import { usePermissions } from "@/hooks/use-permissions";
+import { getProductId } from "@/lib/org-product";
 import { useOrg } from "@/hooks/use-org";
 import { campaignStatus } from "@/lib/status";
 
@@ -43,7 +45,9 @@ const TOOLKIT = [
 ] as const;
 
 export default function PhilanthropyPage() {
-  const { orgId, orgTimeZone } = useOrg();
+  const { orgId, orgTimeZone, orgType } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("manage_events") || can("manage_payments");
   const [campaigns, setCampaigns] = useState<PhilanthropyCampaign[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
   const [toolkitOpen, setToolkitOpen] = useState<typeof TOOLKIT[number] | null>(null);
@@ -99,8 +103,8 @@ export default function PhilanthropyPage() {
       }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) { toast.error(data.error ?? "Failed to create campaign"); return; }
-    toast.success("Campaign created!");
+    if (!res.ok) { toast.error(data.error ?? "Couldn't create the campaign. Try again."); return; }
+    toast.success("Campaign created");
     setCreateOpen(false);
     setForm({ title: "", description: "", goalAmount: "", beneficiary: "", startDate: "", endDate: "" });
     load(orgId);
@@ -115,21 +119,21 @@ export default function PhilanthropyPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Philanthropy & Fundraising"
-        description={`${campaigns.length} campaigns · ${formatCurrency(totalRaised)} raised total`}
-        action={<Button size="sm" className="officer-touch" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New campaign</Button>}
+        title={getProductId(orgType) === "greek" ? "Philanthropy" : "Fundraising"}
+        description={`${counted(campaigns.length, "campaign")} · ${formatCurrency(totalRaised)} raised total`}
+        action={canEdit && <Button size="sm" className="officer-touch" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New campaign</Button>}
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard title="Active campaigns" value={activeCampaigns.length} icon={<Heart size={18} />} />
         <StatCard title="Total raised" value={formatCurrency(totalRaised)} deltaType="up" icon={<DollarSign size={18} />} />
         <StatCard title="Goal amount" value={totalGoal > 0 ? formatCurrency(totalGoal) : "—"} icon={<Target size={18} />} />
-        <StatCard title="Success rate" value={totalGoal > 0 ? `${Math.round((totalRaised / totalGoal) * 100)}%` : "—"} icon={<Trophy size={18} />} />
+        <StatCard title="Reached their goal" value={totalGoal > 0 ? `${Math.round((totalRaised / totalGoal) * 100)}%` : "—"} icon={<Trophy size={18} />} />
       </div>
 
       {totalGoal > 0 && (
         <Card>
-          <CardHeader title="Overall fundraising progress" />
+          <CardHeader title="Progress so far" />
           <ProgressBar value={Math.round((totalRaised / totalGoal) * 100)} label={`${formatCurrency(totalRaised)} raised of ${formatCurrency(totalGoal)} goal`} color={totalRaised >= totalGoal ? "green" : "blue"} size="md" />
         </Card>
       )}
@@ -138,8 +142,8 @@ export default function PhilanthropyPage() {
         <EmptyState
           icon={<Heart size={24} />}
           title="No campaigns yet"
-          description="Create a donation page or fundraising campaign for your next philanthropy event."
-          action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Start a campaign</Button>}
+          description={canEdit ? "Create a donation page or fundraising campaign for your next event." : "Fundraising campaigns show here once an officer starts one."}
+          action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Start a campaign</Button>}
         />
       ) : (
         <div className="grid sm:grid-cols-2 gap-4">
@@ -198,9 +202,9 @@ export default function PhilanthropyPage() {
         </div>
       )}
 
-      {/* Fundraising toolkit */}
+      {/* Templates */}
       <Card>
-        <CardHeader title="Fundraising toolkit" description="Templates and resources for campaigns" />
+        <CardHeader title="Templates" description="Ready-made posts, emails and sponsor packages" />
         <div className="grid sm:grid-cols-2 gap-3">
           {TOOLKIT.map((item) => (
             <button

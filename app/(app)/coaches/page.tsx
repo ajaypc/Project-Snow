@@ -5,6 +5,7 @@ import { BarChart2, Plus, Target, Trophy, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { toastResponseError } from "@/lib/client/mutate";
 import { useOrg } from "@/hooks/use-org";
+import { usePermissions } from "@/hooks/use-permissions";
 import {
   AVAILABILITY_STATUSES,
   PRACTICE_BLOCKS,
@@ -14,6 +15,7 @@ import {
   Button, Card, CardHeader, EmptyState, Modal,
   PageHeader, Select, StatCard, Textarea,
 } from "@/components/ui";
+import { isPlayer } from "@/lib/member-kinds";
 
 interface Player {
   id: string;
@@ -33,10 +35,13 @@ export default function CoachesPage() {
   const [gameNotes, setGameNotes] = useState("");
 
   const { orgId } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("edit_roster");
   const [goals, setGoals] = useState<Array<{ id: string; content: string }>>([]);
   const [goalInput, setGoalInput] = useState("");
   const [saving, setSaving] = useState(false);
   const [availability, setAvailability] = useState<Record<string, string>>({});
+  const [savedNotes, setSavedNotes] = useState({ practice: "", game: "" });
   const [lineup, setLineup] = useState<Record<string, string>>({});
 
   const load = useCallback(async (oid: string) => {
@@ -46,10 +51,10 @@ export default function CoachesPage() {
       fetch(`/api/coaching?org_id=${oid}`).then((r) => (r.ok ? r.json() : [])),
     ]);
     if (playersRes.ok) {
-      const all = (await playersRes.json()) as Array<Player & { membership_status: string }>;
+      const all = (await playersRes.json()) as Array<Player & { membership_status: string; role: string }>;
       setPlayers(
         all
-          .filter((m) => m.membership_status === "active" || m.membership_status === "new_member")
+          .filter((m) => isPlayer(m.role) && (m.membership_status === "active" || m.membership_status === "new_member"))
           .sort((a, b) => {
             const pa = a.position ?? "";
             const pb = b.position ?? "";
@@ -71,6 +76,7 @@ export default function CoachesPage() {
     const lineupNote = notes.find((n) => n.note_type === "lineup");
     if (practice) setPracticeNotes(practice.content);
     if (game) setGameNotes(game.content);
+    setSavedNotes({ practice: practice?.content ?? "", game: game?.content ?? "" });
     if (lineupNote?.content) {
       try {
         setLineup(JSON.parse(lineupNote.content) as Record<string, string>);
@@ -94,7 +100,7 @@ export default function CoachesPage() {
       body: JSON.stringify({ orgId, noteType: "lineup", content: JSON.stringify(lineup), title: "Starting lineup" }),
     });
     setSaving(false);
-    if (!res.ok) void toastResponseError(res, "Failed to save lineup");
+    if (!res.ok) void toastResponseError(res, "Couldn't save the lineup. Try again.");
     else toast.success("Lineup saved");
   }
 
@@ -108,7 +114,7 @@ export default function CoachesPage() {
     });
     setSaving(false);
     if (!res.ok) {
-      void toastResponseError(res, "Failed to save");
+      void toastResponseError(res, "Couldn't save that. Try again.");
       return;
     }
     toast.success("Saved");
@@ -123,7 +129,7 @@ export default function CoachesPage() {
       body: JSON.stringify({ orgId, noteType: "availability", memberId, status }),
     });
     if (!res.ok) {
-      void toastResponseError(res, "Failed to update availability");
+      void toastResponseError(res, "Couldn't save who's available. Try again.");
       return;
     }
     setAvailability((prev) => ({ ...prev, [memberId]: status }));
@@ -137,9 +143,9 @@ export default function CoachesPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Coaching & Captain Tools"
-        description="Lineup planning, depth charts, and player development"
-        action={
+        title="Coaching"
+        description="Lineups, availability and notes"
+        action={canEdit &&
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" icon={<BarChart2 size={14} />} onClick={() => setPracticeOpen(true)}>Practice plan</Button>
             <Button size="sm" icon={<Trophy size={14} />} onClick={() => setGameNotesOpen(true)}>Game notes</Button>
@@ -149,13 +155,13 @@ export default function CoachesPage() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard title="Active players" value={players.length} icon={<Users size={18} />} />
-        <StatCard title="Avg attendance" value={`${avgAttendance}%`} deltaType={avgAttendance >= 80 ? "up" : "down"} icon={<BarChart2 size={18} />} />
+        <StatCard title="Average attendance" value={`${avgAttendance}%`} deltaType={avgAttendance >= 80 ? "up" : "down"} icon={<BarChart2 size={18} />} />
         <StatCard title="Injured" value={injured.length} deltaType={injured.length > 0 ? "down" : "neutral"} icon={<Trophy size={18} />} />
         <StatCard title="Positions" value={positions.length} icon={<Target size={18} />} />
       </div>
 
       <Card>
-        <CardHeader title="Player availability" description="Game-week status for travel and lineup planning" />
+        <CardHeader title="Player availability" description="Who can play this week" />
         {players.length === 0 ? (
           <p className="text-sm text-muted-foreground">No active players on roster.</p>
         ) : (
@@ -168,10 +174,11 @@ export default function CoachesPage() {
                   <p className="text-sm font-medium flex-1 min-w-[120px]">{player.full_name}</p>
                   {player.position && <span className="text-xs text-muted-foreground">{player.position}</span>}
                   <div className="flex gap-1 flex-wrap">
-                    {AVAILABILITY_STATUSES.map((s) => (
+                    {AVAILABILITY_STATUSES.filter((s) => canEdit || s.value === status).map((s) => (
                       <Button
                         key={s.value}
                         size="sm"
+                        disabled={!canEdit}
                         variant={status === s.value ? "primary" : "secondary"}
                         className={status === s.value && color === "green" ? "bg-green-600 hover:bg-green-700" : status === s.value && color === "red" ? "bg-red-600 hover:bg-red-700" : status === s.value && color === "yellow" ? "bg-yellow-600 hover:bg-yellow-700" : ""}
                         onClick={() => setPlayerAvailability(player.id, s.value)}
@@ -189,8 +196,8 @@ export default function CoachesPage() {
 
       {/* Team goals */}
       <Card>
-        <CardHeader title="Team goals" description="Season objectives" />
-        <div className="flex gap-2 mb-3">
+        <CardHeader title="Team goals" description="What the team is working toward" />
+        {canEdit && <div className="flex gap-2 mb-3">
           <input
             className="flex-1 h-9 rounded-lg border border-border px-3 text-sm"
             placeholder="Add a team goal..."
@@ -198,7 +205,7 @@ export default function CoachesPage() {
             onChange={(e) => setGoalInput(e.target.value)}
           />
           <Button size="sm" icon={<Plus size={12} />} onClick={() => { saveNote("goal", goalInput, "Team goal"); setGoalInput(""); }}>Add</Button>
-        </div>
+        </div>}
         <div className="space-y-2">
           {goals.map((goal, i) => (
             <div key={goal.id} className="flex items-center gap-3 p-3 rounded-lg bg-surface-1 border border-border">
@@ -211,12 +218,13 @@ export default function CoachesPage() {
 
       {positions.length > 0 && (
         <Card>
-          <CardHeader title="Game lineup planner" description="Pick starters by position — saved for captains and coaches" />
+          <CardHeader title="Game lineup planner" description="Choose a starter for each position. Captains and coaches can see it." />
           <div className="grid sm:grid-cols-2 gap-3">
             {positions.map((pos) => (
               <Select
                 key={pos ?? "other"}
                 label={String(pos)}
+                disabled={!canEdit}
                 value={lineup[String(pos)] ?? ""}
                 onChange={(e) => setLineup({ ...lineup, [String(pos)]: e.target.value })}
                 placeholder="Select starter"
@@ -227,9 +235,16 @@ export default function CoachesPage() {
               />
             ))}
           </div>
-          <Button size="sm" className="mt-3" loading={saving} onClick={saveLineup}>Save lineup</Button>
+          {canEdit && <Button size="sm" className="mt-3" loading={saving} onClick={saveLineup}>Save lineup</Button>}
         </Card>
       )}
+
+      {([["Practice plan", savedNotes.practice], ["Game notes", savedNotes.game]] as const).map(([title, text]) => text && (
+        <Card key={title}>
+          <CardHeader title={title} />
+          <p className="whitespace-pre-wrap text-sm text-foreground">{text}</p>
+        </Card>
+      ))}
 
       {/* Depth chart by position */}
       {positions.length > 0 ? (
@@ -265,7 +280,7 @@ export default function CoachesPage() {
           <EmptyState
             icon={<Users size={24} />}
             title="No player positions set"
-            description="Add position info to player profiles to see the depth chart."
+            description="Add a position to each player on the roster to see them here."
           />
         </Card>
       )}

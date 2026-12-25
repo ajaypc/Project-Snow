@@ -5,6 +5,7 @@ import { MessageSquare, Plus, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { mutate, toastResponseError } from "@/lib/client/mutate";
 import { useOrg } from "@/hooks/use-org";
+import { usePermissions } from "@/hooks/use-permissions";
 import {
   Avatar, Badge, Button, Card, EmptyState, Modal,
   CardHeader, Input, PageHeader, SearchInput, StatCard, Tabs,
@@ -25,16 +26,17 @@ import { RecruitmentAnalyticsPanel } from "@/components/pnm/recruitment-analytic
 import { PnmLeadAutofillFields } from "@/components/pnm/pnm-lead-autofill-fields";
 import { PnmEventsTab } from "@/components/pnm/pnm-events-tab";
 import { PnmConnectionsTab } from "@/components/pnm/pnm-connections-tab";
+import { counted } from "@/lib/utils";
 
-/** Roles that see the recruitment CRM; everyone else only sees bid votes. */
-const NON_OFFICER_ROLES = new Set(["general_member", "alumni", "parent", "player", "university_admin", "campus_rec_admin"]);
-
+/** The recruitment team sees every recruit; everyone else only sees bid votes. */
 export default function PnmPage() {
-  const { orgId, orgName, role, orgTimeZone, loading: orgLoading } = useOrg();
-  if (!orgLoading && NON_OFFICER_ROLES.has(role)) {
+  const { orgId, orgName, orgTimeZone } = useOrg();
+  const { can, loading } = usePermissions();
+  if (loading) return <Card className="h-48 animate-pulse bg-surface-2 border-0">&nbsp;</Card>;
+  if (!can("view_recruitment") && !can("manage_recruitment")) {
     return (
       <div className="ds-page-stack">
-        <PageHeader title="Bid votes" description="Vote on potential new members. Your vote is private to you." />
+        <PageHeader title="Bid votes" description="Vote on who gets a bid. Only you can see your vote." />
         {orgId && <BidVotesPanel orgId={orgId} timeZone={orgTimeZone} leads={[]} />}
       </div>
     );
@@ -131,10 +133,10 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
       }),
     });
     if (!res.ok) {
-      toast.error((await res.json()).error ?? "Failed to add PNM");
+      toast.error((await res.json()).error ?? "Couldn't add this recruit. Try again.");
       return;
     }
-    toast.success("PNM added");
+    toast.success("Recruit added");
     setAddOpen(false);
     setNewLead({ fullName: "", email: "", phone: "", instagramHandle: "", classYear: "", major: "", hometown: "", referralSource: "", activeMemberConnections: [], communicationConsent: false });
     loadLeads(orgId);
@@ -145,7 +147,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
     const r = await mutate<{ stage?: string; status?: PnmLead["status"] }>(
       "/api/pnm/stage",
       { method: "PATCH", body: { orgId, pnmId: id, stage } },
-      { success: `Moved to ${STAGE_LABEL[stage]}`, failure: "Couldn't move this PNM" },
+      { success: `Moved to ${STAGE_LABEL[stage]}`, failure: "Couldn't move this recruit" },
     );
     if (r.ok) {
       setLeads((prev) => prev.map((l) => l.id === id ? { ...l, stage, status: r.data.status ?? l.status } : l));
@@ -157,7 +159,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
       (l) => selectedLeads.includes(l.id) && l.communication_consent && !l.opted_out && l.phone,
     );
     if (opted.length === 0) {
-      toast.error("No opted-in leads selected with valid phone numbers");
+      toast.error("None of the people you picked can get texts. They need a phone number and must have agreed to texts.");
       return;
     }
     const res = await fetch("/api/twilio/send", {
@@ -166,18 +168,18 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
       body: JSON.stringify({ orgId, recipients: opted.map((l) => ({ phone: l.phone!, name: l.full_name })), body: textBody }),
     });
     if (res.ok) {
-      toast.success(`Texts queued for ${opted.length} leads`);
+      toast.success(`Texts queued for ${counted(opted.length, "recruit")}`);
       setTextOpen(false);
       setTextBody("");
       setSelectedLeads([]);
-    } else void toastResponseError(res, "Failed to send texts");
+    } else void toastResponseError(res, "Couldn't send the texts. Try again.");
   }
 
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="PNM Recruitment CRM"
-        description={`${leads.length} potential new members · ${leads.filter((l) => l.communication_consent).length} opted in to SMS`}
+        title="Recruitment"
+        description={`${counted(leads.length, "recruit")} · ${leads.filter((l) => l.communication_consent).length} agreed to texts`}
         action={
           <div className="flex gap-2">
             <Button
@@ -187,10 +189,10 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
               onClick={() => setTextOpen(true)}
               disabled={leads.filter((l) => l.communication_consent && !l.opted_out).length === 0}
             >
-              Mass text
+              Text recruits
             </Button>
             <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>
-              Add PNM
+              Add recruit
             </Button>
           </div>
         }
@@ -198,7 +200,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
 
       <Card padding="sm">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-5" aria-label="Recruitment numbers">
-          <StatCard title="Leads" value={numbers.leads} />
+          <StatCard title="Recruits" value={numbers.leads} />
           <StatCard title="Met" value={numbers.met} />
           <StatCard title="Bids out" value={numbers.bidsOut} delta={numbers.bidsPending > 0 ? `${numbers.bidsPending} waiting for an answer` : undefined} />
           <StatCard title="Accepted" value={numbers.accepted} accent />
@@ -212,11 +214,11 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
 
       <Tabs
         tabs={[
-          { id: "pipeline", label: "Pipeline", count: leads.length },
+          { id: "pipeline", label: "By stage", count: leads.length },
           { id: "bids", label: "Bid votes" },
           { id: "list", label: "List view" },
           { id: "analytics", label: "Analytics" },
-          { id: "matcher", label: "Rush matcher" },
+          { id: "matcher", label: "Matches" },
           { id: "connections", label: "Connections" },
           { id: "recruitment", label: "Recruitment links" },
           { id: "voting", label: "Evaluations" },
@@ -227,7 +229,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
       />
 
       <div className="flex gap-3 flex-wrap">
-        <SearchInput value={query} onChange={setQuery} placeholder="Search PNMs..." className="flex-1 min-w-[200px]" />
+        <SearchInput value={query} onChange={setQuery} placeholder="Search recruits..." className="flex-1 min-w-[200px]" />
         <select
           value={stageFilter}
           onChange={(e) => setStageFilter(e.target.value)}
@@ -275,7 +277,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
                     {lead.communication_consent && (
                       <div className="mt-1 flex items-center gap-1 text-[10px] text-green-600">
                         <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                        SMS opt-in
+                        Agreed to texts
                       </div>
                     )}
                     <select
@@ -306,8 +308,8 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
               <EmptyState
                 className="py-8"
                 icon={<User size={20} />}
-                title="No PNMs found"
-                action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add PNM</Button>}
+                title="No recruits found"
+                action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add recruit</Button>}
               />
             ) : filtered.map((lead) => (
               <div key={lead.id} className="flex items-center gap-3 p-4 hover:bg-surface-1 transition-colors">
@@ -324,7 +326,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
                     <p className="text-sm font-medium text-foreground">{lead.full_name}</p>
                     <Badge label={STAGE_LABEL[stageOf(lead)]} color={STAGE_COLOR[stageOf(lead)]} />
                     {lead.communication_consent && !lead.opted_out && (
-                      <Badge label="SMS opt-in" color="green" dot />
+                      <Badge label="Agreed to texts" color="green" dot />
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
@@ -369,17 +371,17 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
         </div>
       )}
 
-      {/* Add PNM modal */}
+      {/* Add recruit modal */}
       <Modal
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title="Add PNM"
-        description="All contact info is voluntary. SMS requires explicit opt-in."
+        title="Add recruit"
+        description="Only add contact details they gave you. You need their permission to text them."
         size="lg"
         footer={
           <>
             <Button variant="secondary" onClick={() => setAddOpen(false)}>Cancel</Button>
-            <Button onClick={addLead} disabled={!newLead.fullName}>Add PNM</Button>
+            <Button onClick={addLead} disabled={!newLead.fullName}>Add recruit</Button>
           </>
         }
       >
@@ -413,10 +415,9 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
                 onChange={(e) => setNewLead({ ...newLead, communicationConsent: e.target.checked })}
               />
               <div>
-                <p className="text-sm font-medium">SMS communication consent</p>
+                <p className="text-sm font-medium">They agreed to get texts</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Check only if this person has explicitly agreed to receive text messages from your chapter.
-                  They can opt out at any time by replying STOP. Do not check this without their explicit consent.
+                  Tick this only if they told you it&apos;s OK to text them. They can stop texts any time by replying STOP.
                 </p>
               </div>
             </label>
@@ -441,7 +442,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
       {tab === "matcher" && orgId && (
         <div className="grid lg:grid-cols-3 gap-5">
           <Card className="lg:col-span-1 max-h-[70vh] overflow-y-auto">
-            <CardHeader title="PNMs" />
+            <CardHeader title="Recruits" />
             <div className="space-y-1">
               {filtered.filter((l) => !["declined", "dropped"].includes(stageOf(l))).map((l) => (
                 <button
@@ -494,7 +495,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
       <Modal
         open={textOpen}
         onClose={() => setTextOpen(false)}
-        title="Send mass text"
+        title="Text recruits"
         description={`Only sends to PNMs who have opted in. ${leads.filter((l) => l.communication_consent && !l.opted_out && l.phone).length} eligible.`}
         footer={
           <>
@@ -507,11 +508,11 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
       >
         <div className="space-y-4">
           <div className="bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3 text-sm text-yellow-800 dark:text-yellow-300">
-            <strong>Consent required.</strong> Only opted-in PNMs will receive messages. STOP/HELP handling is automatic. Quiet hours apply (9pm–9am).
+            <strong>Only people who agreed get a text.</strong> They can reply STOP to opt out. Texts don&apos;t go out between 9 PM and 9 AM.
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Message</label>
-            <textarea
+            <label htmlFor="message" className="text-sm font-medium">Message</label>
+            <textarea id="message"
               className="min-h-[100px] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
               placeholder="Hi {{name}}, ..."
               value={textBody}
@@ -520,7 +521,7 @@ function RecruitmentCrm({ orgId, orgName, orgTimeZone }: { orgId: string | null;
             <p className="text-xs text-muted-foreground">Use {"{{name}}"} for personalization. {textBody.length}/160 chars.</p>
           </div>
           <p className="text-xs text-muted-foreground">
-            {selectedLeads.length === 0 ? "Select PNMs in the list view to send to specific leads." : `${selectedLeads.length} leads selected.`}
+            {selectedLeads.length === 0 ? "To text only some people, tick them in the list view first." : `${counted(selectedLeads.length, "recruit")} selected.`}
           </p>
         </div>
       </Modal>

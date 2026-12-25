@@ -48,7 +48,7 @@ export async function sendSms(
     return {
       sid: "",
       status: "failed",
-      error: "Texting is not configured yet.",
+      error: "Texting isn't set up yet.",
     };
   }
 
@@ -61,7 +61,7 @@ export async function sendSms(
   }
 
   if (opts?.orgId && !(await reserveSmsQuota(opts.orgId))) {
-    return { sid: "", status: "limit_reached", error: "This organization has reached its daily text limit" };
+    return { sid: "", status: "limit_reached", error: "You've reached today's limit for texts. Try again tomorrow." };
   }
 
   const brandedBody = formatChapterSms(body, opts?.orgName);
@@ -107,7 +107,7 @@ export async function sendMassSms(
     return recipients.map(() => ({
       sid: "",
       status: "failed",
-      error: "Twilio is not configured",
+      error: "Texting isn't set up yet.",
     }));
   }
 

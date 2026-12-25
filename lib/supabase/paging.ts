@@ -8,6 +8,9 @@ import { z } from "zod";
  */
 export const PROJECT_MAX_ROWS = 1000;
 
+/** `fetchAllRows` options for totals across every chapter, on the platform admin pages. */
+export const PLATFORM_WIDE = { maxRows: 500_000 };
+
 interface QueryError { message: string; code?: string }
 interface QueryResult<T> { data: T[] | null; error: QueryError | null; count?: number | null }
 type RangeQuery<T> = (from: number, to: number) => PromiseLike<QueryResult<T>>;
@@ -73,6 +76,37 @@ export async function fetchAllRows<T>(
     }
     if (typeof count === "number" && page.length >= count) return { data: rows, error: null };
   }
+}
+
+/** Ids per request. Filters go in the address, and a few hundred ids make it too long ("URI too long"). */
+const IDS_PER_REQUEST = 100;
+
+/**
+ * `fetchAllRows` for a long list of ids: asks for them in batches, one after
+ * another, and returns every row or an error.
+ *
+ *   const { data, error } = await fetchAllIn(taskIds, (ids) =>
+ *     supabase.from("task_assignees").select("id, task_id, user_id").in("task_id", ids));
+ */
+export async function fetchAllIn<T>(
+  ids: readonly string[],
+  build: (batch: string[]) => KeyedQuery<T>,
+  options: { key?: string; maxRows?: number } = {},
+): Promise<Result<T[]>> {
+  const rows: T[] = [];
+  for (const batch of inBatches([...new Set(ids)])) {
+    const { data, error } = await fetchAllRows(() => build(batch), options);
+    if (error) return { data: null, error };
+    rows.push(...data);
+  }
+  return { data: rows, error: null };
+}
+
+/** Splits ids into lists short enough for one request. */
+export function inBatches(ids: readonly string[]): string[][] {
+  const batches: string[][] = [];
+  for (let i = 0; i < ids.length; i += IDS_PER_REQUEST) batches.push(ids.slice(i, i + IDS_PER_REQUEST));
+  return batches;
 }
 
 export interface Page<T> {

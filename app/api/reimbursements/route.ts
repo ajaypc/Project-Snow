@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { logActivity } from "@/lib/activity";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllIn, fetchAllRows } from "@/lib/supabase/paging";
+import { loadCan, requireAnyPermission, requirePermission } from "@/lib/api-org-role";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
-import { can, type RoleName } from "@/lib/permissions";
+import { FINANCE_VIEWERS } from "@/lib/finance-access";
+import type { Permission, RoleName } from "@/lib/permissions";
 import { createNotification } from "@/lib/notifications";
 import {
   approve,
@@ -24,9 +27,8 @@ async function membershipForOrg(supabase: Awaited<ReturnType<typeof createClient
   return String(data?.role ?? "general_member") as RoleName;
 }
 
-function canReviewReimbursements(role: RoleName): boolean {
-  return can(role, "manage_payments") || can(role, "manage_budget");
-}
+/** Any of these lets someone decide or delete a request. */
+const REIMBURSEMENT_REVIEWERS: readonly Permission[] = ["manage_payments", "manage_budget"];
 
 type Row = Record<string, unknown>;
 
@@ -40,7 +42,7 @@ async function decorate(supabase: Awaited<ReturnType<typeof createClient>>, rows
       ? supabase.from("profiles").select("id, full_name").in("id", userIds)
       : Promise.resolve({ data: [] as Array<{ id: string; full_name: string | null }> }),
     lineIds.length
-      ? supabase.from("budget_lines").select("id, category, budgets(label, event_id)").in("id", lineIds)
+      ? fetchAllIn(lineIds, (ids) => supabase.from("budget_lines").select("id, category, budgets(label, event_id)").in("id", ids))
       : Promise.resolve({ data: [] as Array<{ id: string; category: string; budgets: unknown }> }),
   ]);
   const names = new Map((profilesRes.data ?? []).map((p) => [String(p.id), p.full_name ?? null]));
@@ -59,37 +61,28 @@ async function decorate(supabase: Awaited<ReturnType<typeof createClient>>, rows
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
-  const role = await membershipForOrg(supabase, user.id, orgId);
-  if (!can(role, "view_payments") && !can(role, "manage_payments") && !can(role, "manage_budget")) {
-    const { data: own } = await supabase
-      .from("reimbursements")
-      .select("*")
-      .eq("org_id", orgId)
-      .eq("submitted_by", user.id)
-      .order("created_at", { ascending: false });
-    return NextResponse.json(await decorate(supabase, (own ?? []) as Row[]));
-  }
-
-  const { data, error } = await supabase
-    .from("reimbursements")
-    .select("*")
-    .eq("org_id", orgId)
-    .order("created_at", { ascending: false });
+  const can = await loadCan(supabase, orgId);
+  const seesAll = FINANCE_VIEWERS.some(can);
+  const { data, error } = await fetchAllRows<Row>(() => {
+    const query = supabase.from("reimbursements").select("*").eq("org_id", orgId);
+    return seesAll ? query : query.eq("submitted_by", user.id);
+  });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(await decorate(supabase, (data ?? []) as Row[]));
+  data.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  return NextResponse.json(await decorate(supabase, data));
 }
 
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, amount, category, description, eventId, receiptUrl, budgetLineId } = body;
@@ -97,10 +90,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "orgId, amount, category, and description required" }, { status: 400 });
   }
 
-  const role = await membershipForOrg(supabase, user.id, orgId);
-  if (!can(role, "view_roster")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requirePermission(supabase, orgId, "view_roster");
+  if (denied) return denied;
 
   const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
 
@@ -109,7 +100,7 @@ export async function POST(request: Request) {
   if (budgetLineId) {
     const line = await loadBudgetLine(supabase, String(budgetLineId));
     if (!line || !budgetLineAllowed(line, { orgId: String(orgId), eventId: eventId || null })) {
-      return NextResponse.json({ error: "Pick an expense line from this event's budget or the chapter budget." }, { status: 400 });
+      return NextResponse.json({ error: "Pick an expense line from this event's budget or your main budget." }, { status: 400 });
     }
     lineId = String(budgetLineId);
   }
@@ -176,13 +167,13 @@ function dbError(message: string, code?: string) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = (await request.json().catch(() => ({}))) as PatchBody;
   const id = body.id;
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
   const action = actionFromBody(body);
-  if (!action) return NextResponse.json({ error: "No valid updates" }, { status: 400 });
+  if (!action) return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
 
   const { data: existing, error: fetchErr } = await supabase
     .from("reimbursements")
@@ -191,7 +182,7 @@ export async function PATCH(request: Request) {
     .single();
 
   if (fetchErr || !existing) {
-    return NextResponse.json({ error: "Reimbursement not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that reimbursement." }, { status: 404 });
   }
 
   const orgId = String(existing.org_id);
@@ -218,7 +209,8 @@ export async function PATCH(request: Request) {
       message = action === "resubmit" ? "Sent back for approval" : "Receipt added and sent back for approval";
     }
   } else {
-    if (!canReviewReimbursements(role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const denied = await requireAnyPermission(supabase, orgId, REIMBURSEMENT_REVIEWERS);
+    if (denied) return denied;
 
     if (action === "set_budget_line") {
       if (existing.status === "paid") {
@@ -229,7 +221,7 @@ export async function PATCH(request: Request) {
         const line = await loadBudgetLine(supabase, body.budgetLineId);
         if (!line || !budgetLineAllowed(line, { orgId, eventId: (existing.event_id as string | null) ?? null })) {
           return NextResponse.json(
-            { error: "Pick an expense line from this event's budget or the chapter budget." },
+            { error: "Pick an expense line from this event's budget or your main budget." },
             { status: 400 },
           );
         }
@@ -294,7 +286,7 @@ export async function PATCH(request: Request) {
       .select("user_id")
       .eq("org_id", orgId)
       .in("role", [...PRESIDENT_APPROVAL_ROLES])
-      .not("status", "in", "(removed,pending_invite)");
+      .not("status", "in", "(removed,pending_invite,suspended)");
     for (const e of execs ?? []) {
       const uid = String(e.user_id);
       if (!uid || uid === user.id || uid === String(data.submitted_by)) continue;
@@ -331,17 +323,15 @@ async function loadBudgetLine(supabase: Awaited<ReturnType<typeof createClient>>
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
   const orgId = searchParams.get("org_id");
   if (!id || !orgId) return NextResponse.json({ error: "id and org_id required" }, { status: 400 });
 
-  const role = await membershipForOrg(supabase, user.id, orgId);
-  if (!canReviewReimbursements(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, REIMBURSEMENT_REVIEWERS);
+  if (denied) return denied;
 
   const { data: existing } = await supabase
     .from("reimbursements")
@@ -350,7 +340,7 @@ export async function DELETE(request: Request) {
     .eq("org_id", orgId)
     .maybeSingle();
 
-  if (!existing) return NextResponse.json({ error: "Reimbursement not found" }, { status: 404 });
+  if (!existing) return NextResponse.json({ error: "We couldn't find that reimbursement." }, { status: 404 });
 
   const { error } = await supabase.from("reimbursements").delete().eq("id", id).eq("org_id", orgId);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

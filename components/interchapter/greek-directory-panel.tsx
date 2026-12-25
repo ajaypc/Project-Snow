@@ -73,8 +73,8 @@ export function GreekDirectoryPanel({ orgId }: GreekDirectoryPanelProps) {
       ) : withChapters.length === 0 ? (
         <EmptyState
           icon={<Building2 size={24} />}
-          title="No platform chapters found"
-          description="Chapters appear here when they join TouseOS and link their national affiliation."
+          title="No chapters found"
+          description="Chapters show here once they join TouseOS and choose their national organization."
         />
       ) : (
         <div className="space-y-2">
@@ -97,7 +97,7 @@ export function GreekDirectoryPanel({ orgId }: GreekDirectoryPanelProps) {
                     <p className="text-xs text-muted-foreground capitalize">{org.kind}</p>
                   </div>
                 </div>
-                <Badge label={`${org.chapterCount} on platform`} color="blue" />
+                <Badge label={`${org.chapterCount} on TouseOS`} color="blue" />
               </button>
               {expanded === org.id && (
                 <div className="mt-3 pt-3 border-t border-border space-y-1.5">

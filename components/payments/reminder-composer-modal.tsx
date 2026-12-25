@@ -99,7 +99,7 @@ export function ReminderComposerModal({
     setLoading(false);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Failed to send reminders");
+      toast.error((data as { error?: string }).error ?? "Couldn't send reminders. Try again.");
       return;
     }
     toast.success((data as { message?: string }).message ?? "Reminders sent");
@@ -135,10 +135,10 @@ export function ReminderComposerModal({
             value={audience}
             onChange={(e) => setAudience(e.target.value as AudiencePreset)}
           >
-            <option value="all_members">All members with dues on file</option>
-            <option value="unpaid_only">Unpaid only</option>
-            <option value="overdue_only">Overdue only</option>
-            <option value="specific">Pick individual members</option>
+            <option value="all_members">Everyone with charges</option>
+            <option value="unpaid_only">Everyone who owes</option>
+            <option value="overdue_only">Only people who are late</option>
+            <option value="specific">Choose people</option>
           </select>
           {audience === "specific" && (
             <>
@@ -224,7 +224,7 @@ export function ReminderComposerModal({
         )}
 
         <div className="ds-field">
-          <span className="type-label">Exclude from reminders</span>
+          <span className="type-label">Leave out</span>
           <div className="ds-page-stack" style={{ gap: 8 }}>
             <label className="type-small" style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <input
@@ -232,7 +232,7 @@ export function ReminderComposerModal({
                 checked={!includeHardship}
                 onChange={(e) => setIncludeHardship(!e.target.checked)}
               />
-              Members with approved hardship requests
+              Members who got help with dues
             </label>
             <label className="type-small" style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <input
@@ -240,7 +240,7 @@ export function ReminderComposerModal({
                 checked={!includePaymentPlans}
                 onChange={(e) => setIncludePaymentPlans(!e.target.checked)}
               />
-              Members on active payment plans
+              Members on a payment plan
             </label>
           </div>
         </div>

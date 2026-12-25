@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { MessageSquare, Send } from "lucide-react";
 import toast from "react-hot-toast";
+import { usePermissions } from "@/hooks/use-permissions";
 import { Button, Card, EmptyState, Select } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 
@@ -21,13 +22,12 @@ interface Message {
 
 export function InterchapterMessagesPanel({
   orgId,
-  userName,
   partners,
 }: {
   orgId: string;
-  userName: string;
   partners: PartnerOrg[];
 }) {
+  const { can } = usePermissions();
   const [partnerId, setPartnerId] = useState(partners[0]?.id ?? "");
   const [messages, setMessages] = useState<Message[]>([]);
   const [body, setBody] = useState("");
@@ -54,12 +54,12 @@ export function InterchapterMessagesPanel({
     const res = await fetch("/api/interchapter/messages", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orgId, partnerOrgId: partnerId, body, senderName: userName }),
+      body: JSON.stringify({ orgId, partnerOrgId: partnerId, body }),
     });
     setLoading(false);
     if (!res.ok) {
       const data = await res.json();
-      toast.error(data.error ?? "Send failed");
+      toast.error(data.error ?? "Your message wasn't sent. Try again.");
       return;
     }
     setBody("");
@@ -71,7 +71,7 @@ export function InterchapterMessagesPanel({
       <EmptyState
         icon={<MessageSquare size={24} />}
         title="No partner chapters yet"
-        description="Send or accept an interchapter proposal to open a direct message thread."
+        description="Once you or they accept a proposal, you can message each other here."
       />
     );
   }
@@ -106,7 +106,7 @@ export function InterchapterMessagesPanel({
           })
         )}
       </div>
-      <div className="p-3 border-t border-border flex gap-2">
+      {can("manage_interchapter") && <div className="p-3 border-t border-border flex gap-2">
         <input
           className="flex-1 h-9 rounded-lg border border-border bg-background px-3 text-sm"
           placeholder="Message partner chapter..."
@@ -117,7 +117,7 @@ export function InterchapterMessagesPanel({
         <Button size="sm" icon={<Send size={14} />} loading={loading} onClick={send} disabled={!body.trim()}>
           Send
         </Button>
-      </div>
+      </div>}
     </Card>
   );
 }

@@ -17,7 +17,7 @@ export function GreekMatchPhotos({ photos, onChange }: { photos: string[]; onCha
     setUploading(false);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Upload failed");
+      toast.error((data as { error?: string }).error ?? "Couldn't upload that photo. Try again.");
       return;
     }
     onChange((data.photos as string[]) ?? photos);
@@ -28,7 +28,7 @@ export function GreekMatchPhotos({ photos, onChange }: { photos: string[]; onCha
     const res = await fetch(`/api/greekmatch/photos?index=${index}`, { method: "DELETE" });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Remove failed");
+      toast.error((data as { error?: string }).error ?? "Couldn't remove the photo. Try again.");
       return;
     }
     onChange((data.photos as string[]) ?? []);
@@ -49,7 +49,7 @@ export function GreekMatchPhotos({ photos, onChange }: { photos: string[]; onCha
       />
       <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
       {photos.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No photos yet — add at least one for better matches.</p>
+        <p className="text-sm text-muted-foreground">No photos yet. Add at least one.</p>
       ) : (
         <div className="grid grid-cols-3 gap-2">
           {photos.map((src, i) => (

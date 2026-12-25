@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { CreditCard, Heart } from "lucide-react";
 import toast from "react-hot-toast";
 import { createClient } from "@/lib/supabase/client";
 import { Button, Card, Input, PageHeader, ProgressBar, Textarea } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { findOpenCampaign, type OpenCampaign } from "@/lib/open-campaign";
 import { campaignStatus } from "@/lib/status";
 
 export default function PublicDonatePage() {
@@ -18,6 +20,9 @@ export default function PublicDonatePage() {
   const [form, setForm] = useState({ amount: "", donorName: "", donorEmail: "", message: "", isAnonymous: false });
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  /** Set when the server says this campaign closed while the page was open. */
+  const [closed, setClosed] = useState(false);
+  const [openCampaign, setOpenCampaign] = useState<OpenCampaign | null>(null);
 
   useEffect(() => {
     if (searchParams.get("success") === "1") {
@@ -37,7 +42,9 @@ export default function PublicDonatePage() {
         .eq("is_active", true)
         .maybeSingle();
       setCampaign(data);
+      setClosed(false);
       setLoading(false);
+      setOpenCampaign(data && campaignStatus(data) !== "active" ? await findOpenCampaign(supabase, data.org_id, data.id) : null);
     }
     load();
   }, [supabase, slug]);
@@ -60,7 +67,11 @@ export default function PublicDonatePage() {
     setSubmitting(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Checkout failed");
+      toast.error(data.error ?? "Couldn't open the payment page. Try again.");
+      if (data.code === "campaign_ended") {
+        setClosed(true);
+        setOpenCampaign(data.openCampaign ?? null);
+      }
       return;
     }
     if (data.url) window.location.href = data.url;
@@ -84,7 +95,7 @@ export default function PublicDonatePage() {
     setSubmitting(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Donation failed");
+      toast.error(data.error ?? "Couldn't record your donation. Try again.");
       return;
     }
     toast.success("Thank you for your donation!");
@@ -100,7 +111,12 @@ export default function PublicDonatePage() {
   const goal = Number(campaign.goal_amount ?? 0);
   const raised = Number(campaign.raised_amount ?? 0);
   const pct = goal > 0 ? Math.min(100, Math.round((raised / goal) * 100)) : 0;
-  const lifecycle = campaignStatus(campaign as { start_date?: string | null; end_date?: string | null; is_active?: boolean | null });
+  const lifecycle = closed ? "ended" : campaignStatus(campaign as { start_date?: string | null; end_date?: string | null; is_active?: boolean | null });
+  const nextCampaign = openCampaign && (
+    <p className="text-sm mt-3">
+      Still open: <Link href={`/donate/${openCampaign.slug}`} className="font-medium underline">{openCampaign.title}</Link>
+    </p>
+  );
 
   return (
     <div className="min-h-screen bg-background p-4 flex justify-center">
@@ -119,6 +135,7 @@ export default function PublicDonatePage() {
               {campaign.end_date ? `It closed on ${formatDate(String(campaign.end_date))}. ` : ""}
               Thank you to everyone who gave.
             </p>
+            {nextCampaign}
           </Card>
         ) : lifecycle === "scheduled" ? (
           <Card>
@@ -126,6 +143,7 @@ export default function PublicDonatePage() {
             <p className="text-sm text-muted-foreground mt-1">
               {campaign.start_date ? `This campaign starts on ${formatDate(String(campaign.start_date))}.` : "Check back soon."}
             </p>
+            {nextCampaign}
           </Card>
         ) : (
         <Card className="space-y-3">

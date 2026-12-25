@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import {
   applyProfileVisibility,
   filterPendingInvites,
@@ -11,6 +12,8 @@ import {
 } from "@/lib/member-filters";
 import { enrichMemberPhotos } from "@/lib/member-photo";
 import type { MemberProfile } from "@/types";
+import { logError } from "@/lib/api/errors";
+import { isPastDateKey } from "@/lib/datetime";
 
 async function attachProfileAvatars(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -43,7 +46,7 @@ async function attachProfileAvatars(
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -66,10 +69,10 @@ export async function GET(request: Request) {
   ]);
 
   if (error) {
-    console.error("[members] roster read failed", error.message);
+    logError("members: roster read failed", error);
     return NextResponse.json({ error: "Could not load the roster. Try again." }, { status: 500 });
   }
-  if (privateError) console.error("[members] private details read failed", privateError.message);
+  if (privateError) logError("members: private details read failed", privateError);
 
   const visible = applyProfileVisibility(
     mergePrivateDetails((data ?? []) as unknown as MemberProfile[], privateRows as MemberPrivateDetails[] | null),
@@ -88,10 +91,14 @@ export async function GET(request: Request) {
   }
 
   if (includePayments && members.length > 0) {
-    const { data: payments } = await supabase
+    const { data: payments, error: paymentsError } = await fetchAllRows(() => supabase
       .from("payments")
-      .select("member_id, amount, paid_amount, status, due_date")
-      .eq("org_id", orgId);
+      .select("id, member_id, amount, paid_amount, status, due_date")
+      .eq("org_id", orgId));
+    if (paymentsError) {
+      logError("members: dues read failed", paymentsError);
+      return NextResponse.json({ error: "Could not load dues. Try again." }, { status: 500 });
+    }
 
     const byMember = new Map<string, {
       amountDue: number;
@@ -100,7 +107,7 @@ export async function GET(request: Request) {
       overdue: boolean;
     }>();
 
-    for (const p of payments ?? []) {
+    for (const p of payments) {
       if (!p.member_id) continue;
       const mid = String(p.member_id);
       const prev = byMember.get(mid) ?? { amountDue: 0, amountPaid: 0, balance: 0, overdue: false };
@@ -109,7 +116,7 @@ export async function GET(request: Request) {
       prev.amountDue += amount;
       prev.amountPaid += paid;
       prev.balance += Math.max(0, amount - paid);
-      if (p.status === "overdue" || (p.status === "pending" && p.due_date && new Date(String(p.due_date)) < new Date())) {
+      if (p.status === "overdue" || (p.status === "pending" && isPastDateKey(p.due_date as string | null))) {
         prev.overdue = true;
       }
       byMember.set(mid, prev);
@@ -127,7 +134,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, fullName, email, phone, role, classYear, major, hometown } = body;
@@ -156,7 +163,7 @@ export async function POST(request: Request) {
   }).select(MEMBER_PUBLIC_COLUMNS).single();
 
   if (error || !data) {
-    console.error("[members] add failed", error?.message);
+    logError("members: add failed", error);
     return NextResponse.json({ error: "Could not add this member. Check that you manage the roster." }, { status: 500 });
   }
   const created = data as unknown as { id: string };
@@ -176,7 +183,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
@@ -190,7 +197,7 @@ export async function DELETE(request: Request) {
     .eq("org_id", orgId)
     .maybeSingle();
 
-  if (!member) return NextResponse.json({ error: "Member not found" }, { status: 404 });
+  if (!member) return NextResponse.json({ error: "We couldn't find that member." }, { status: 404 });
   if (!isPendingInvite(member)) {
     return NextResponse.json({ error: "Only pending invites can be removed this way" }, { status: 400 });
   }
@@ -202,7 +209,7 @@ export async function DELETE(request: Request) {
     .eq("org_id", orgId);
 
   if (error) {
-    console.error("[members] invite removal failed", error.message);
+    logError("members: invite removal failed", error);
     return NextResponse.json({ error: "Could not remove this invite. Try again." }, { status: 500 });
   }
   return NextResponse.json({ success: true });

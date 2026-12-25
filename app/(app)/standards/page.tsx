@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { isDashboardOfficer } from "@/lib/dashboard-roles";
+import { usePermissions } from "@/hooks/use-permissions";
 import { CaseObligations } from "@/components/standards/case-obligations";
 import { localInputToIso } from "@/lib/datetime-local";
 import { AlertTriangle, Calendar, Plus, Scale } from "lucide-react";
@@ -12,8 +12,7 @@ import {
   Badge, Button, Card, EmptyState, Input,
   Modal, PageHeader, Select, StatCard, Tabs, Textarea,
 } from "@/components/ui";
-import { formatDate } from "@/lib/utils";
-import { useOrg } from "@/hooks/use-org";
+import { counted, formatDate, sentenceCase } from "@/lib/utils";
 import { filterActiveMembers } from "@/lib/member-filters";
 
 interface RestorativeAction {
@@ -34,6 +33,9 @@ interface StandardsCase {
   hearing_date: string | null;
   resolved_at: string | null;
   notes: string | null;
+  appeal_notes: string | null;
+  appealed_at: string | null;
+  closed_automatically?: boolean;
   created_at: string;
 }
 
@@ -44,7 +46,7 @@ interface Member {
 }
 
 const PANEL_LEVELS = [
-  { value: "", label: "Choose board level…" },
+  { value: "", label: "Choose who hears it…" },
   { value: "exec", label: "Exec board" },
   { value: "standards", label: "Standards board" },
   { value: "advisor", label: "Advisors" },
@@ -73,12 +75,13 @@ export default function StandardsPage() {
   const [cases, setCases] = useState<StandardsCase[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
-  const { orgId, role, loading: orgLoading } = useOrg();
+  const { orgId, loading: orgLoading, can } = usePermissions();
+  const canView = can("view_standards"), canManage = can("manage_standards");
   const router = useRouter();
-  // Cases are for officers; members go to their own obligations.
+  // Cases are for people with standards access; everyone else goes to their own page.
   useEffect(() => {
-    if (!orgLoading && orgId && !isDashboardOfficer(role)) router.replace("/standards/mine");
-  }, [orgLoading, orgId, role, router]);
+    if (!orgLoading && orgId && !canView) router.replace("/standards/mine");
+  }, [orgLoading, orgId, canView, router]);
   const [tab, setTab] = useState("open");
   const [createOpen, setCreateOpen] = useState(false);
   const [selected, setSelected] = useState<StandardsCase | null>(null);
@@ -128,8 +131,8 @@ export default function StandardsPage() {
   }, []);
 
   useEffect(() => {
-    if (orgId) load(orgId);
-  }, [orgId, load]);
+    if (orgId && canView) load(orgId);
+  }, [orgId, canView, load]);
 
   useEffect(() => {
     if (selected) {
@@ -176,7 +179,7 @@ export default function StandardsPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Update failed");
+      toast.error(data.error ?? "Couldn't update the case. Try again.");
       return;
     }
     setCases((prev) => prev.map((c) => (c.id === selected.id ? { ...c, ...data } : c)));
@@ -193,12 +196,12 @@ export default function StandardsPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Update failed");
+      toast.error(data.error ?? "Couldn't update the case. Try again.");
       return;
     }
     setCases((prev) => prev.map((c) => (c.id === id ? { ...c, ...data } : c)));
     if (selected?.id === id) setSelected({ ...selected, ...data });
-    toast.success(`Case ${status.replace("_", " ")}`);
+    toast.success("Case updated");
     if (status === "closed" || status === "resolved") setSelected(null);
   }
 
@@ -261,7 +264,8 @@ export default function StandardsPage() {
     // A date and time typed in the browser is local time; send a real instant.
     const hearingAt = meetingForm.time
       ? localInputToIso(`${meetingForm.date}T${meetingForm.time}`)
-      : meetingForm.date;
+      // No time given: noon, so the day is the same in every US time zone.
+      : `${meetingForm.date}T18:00:00Z`;
     const attendeeNames = meetingForm.attendeeIds
       .map((id) => members.find((m) => m.id === id)?.full_name)
       .filter(Boolean);
@@ -297,15 +301,15 @@ export default function StandardsPage() {
 
   async function fileAppeal() {
     if (!selected || !appealNotes.trim() || !orgId) return;
-    const notes = `${selected.notes ?? ""}\n\n[Appeal ${formatDate(new Date())}] ${appealNotes.trim()}`.trim();
+    const text = [selected.appeal_notes, appealNotes.trim()].filter(Boolean).join("\n\n");
     const res = await fetch("/api/standards/cases", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ caseId: selected.id, orgId, status: "appealed", notes }),
+      body: JSON.stringify({ caseId: selected.id, orgId, status: "appealed", appealNotes: text }),
     });
     const data = await res.json();
     if (!res.ok) {
-      toast.error(data.error ?? "Appeal failed");
+      toast.error(data.error ?? "Couldn't record the appeal. Try again.");
       return;
     }
     setCases((prev) => prev.map((c) => (c.id === selected.id ? { ...c, ...data } : c)));
@@ -317,14 +321,15 @@ export default function StandardsPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Standards & Accountability"
-        description="Manage standards cases with permission controls and audit logs"
+        title="Standards"
+        description="Cases, hearings, outcomes and appeals"
         action={
           <div className="flex gap-2 flex-wrap">
-            <Button size="sm" variant="secondary" className="officer-touch" icon={<Calendar size={14} />} onClick={() => openMeetingModal()} disabled={cases.length === 0}>
+            <Button size="sm" variant="secondary" className="officer-touch" onClick={() => router.push("/standards/mine")}>My standards</Button>
+            {canManage && <Button size="sm" variant="secondary" className="officer-touch" icon={<Calendar size={14} />} onClick={() => openMeetingModal()} disabled={cases.length === 0}>
               Schedule meeting
-            </Button>
-            <Button size="sm" className="officer-touch" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New case</Button>
+            </Button>}
+            {canManage && <Button size="sm" className="officer-touch" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>New case</Button>}
           </div>
         }
       />
@@ -352,7 +357,7 @@ export default function StandardsPage() {
         <EmptyState
           icon={<Scale size={24} />}
           title={tab === "open" ? "No open cases" : "No cases found"}
-          action={tab === "open" ? <Button size="sm" onClick={() => setCreateOpen(true)}>Create case</Button> : undefined}
+          action={tab === "open" && canManage ? <Button size="sm" onClick={() => setCreateOpen(true)}>Create case</Button> : undefined}
         />
       ) : (
         <div className="space-y-3">
@@ -371,15 +376,15 @@ export default function StandardsPage() {
                     <p className="font-semibold text-sm text-foreground">
                       {c.respondent_name ? `Case: ${c.respondent_name}` : "Anonymous case"}
                     </p>
-                    <Badge label={c.status.replace("_", " ")} color={STATUS_COLOR[c.status] as "green"} />
-                    <Badge label={c.case_type.replace("_", " ")} color="gray" />
+                    <Badge label={sentenceCase(c.status)} color={STATUS_COLOR[c.status] as "green"} />
+                    <Badge label={sentenceCase(c.case_type)} color="gray" />
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{c.description}</p>
                   <div className="flex items-center gap-3 mt-1">
                     <span className="text-xs text-muted-foreground">Opened {formatDate(c.created_at)}</span>
-                    {c.hearing_date && <span className="text-xs text-blue-600">Hearing: {formatDate(c.hearing_date)}</span>}
+                    {c.hearing_date && <span className="text-xs font-medium text-foreground">Hearing: {formatDate(c.hearing_date)}</span>}
                     {(c.sanctions?.length ?? 0) > 0 && (
-                      <span className="text-xs text-red-600">{c.sanctions.length} sanction(s)</span>
+                      <span className="text-xs text-red-600">{counted(c.sanctions.length, "consequence")}</span>
                     )}
                   </div>
                 </div>
@@ -393,7 +398,7 @@ export default function StandardsPage() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Create standards case"
-        description="All case data is restricted to officers with standards permissions."
+        description="Only officers who handle standards can see cases. The member sees only the decision."
         footer={
           <>
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
@@ -403,7 +408,7 @@ export default function StandardsPage() {
       >
         <div className="space-y-4">
           <Select
-            label="Respondent (member)"
+            label="Member the case is about"
             value={form.respondentId}
             onChange={(e) => setForm({ ...form, respondentId: e.target.value, respondentName: "" })}
             options={[
@@ -413,7 +418,7 @@ export default function StandardsPage() {
           />
           {!form.respondentId && (
             <Input
-              label="Respondent name (if not on roster)"
+              label="Name (if they're not on the roster)"
               value={form.respondentName}
               onChange={(e) => setForm({ ...form, respondentName: e.target.value })}
             />
@@ -425,14 +430,14 @@ export default function StandardsPage() {
             { value: "other", label: "Other" },
           ]} />
           <Select
-            label="Board level"
+            label="Who hears the case"
             value={form.panelLevel}
             onChange={(e) => setForm({ ...form, panelLevel: e.target.value, panelMemberId: "" })}
             options={PANEL_LEVELS}
           />
           {form.panelLevel && (
             <Select
-              label="Member to meet with respondent"
+              label="Officer who will meet with them"
               value={form.panelMemberId}
               onChange={(e) => setForm({ ...form, panelMemberId: e.target.value })}
               options={[
@@ -467,22 +472,22 @@ export default function StandardsPage() {
         size="lg"
         footer={
           <div className="flex gap-2 flex-wrap w-full">
-            {selected?.status === "open" && (
+            {canManage && selected?.status === "open" && (
               <>
                 <Button variant="secondary" onClick={() => openMeetingModal(selected.id)}>Schedule meeting</Button>
                 <Button onClick={() => updateStatus(selected.id, "resolved")}>Mark resolved</Button>
               </>
             )}
-            {selected?.status === "hearing_scheduled" && (
+            {canManage && selected?.status === "hearing_scheduled" && (
               <Button onClick={() => updateStatus(selected.id, "resolved")}>Mark resolved</Button>
             )}
-            {selected?.status === "resolved" && (
+            {canManage && selected?.status === "resolved" && (
               <>
                 <Button variant="secondary" onClick={() => updateStatus(selected.id, "appealed")}>Record appeal</Button>
                 <Button variant="secondary" onClick={() => updateStatus(selected.id, "closed")}>Close case</Button>
               </>
             )}
-            {selected?.status === "appealed" && (
+            {canManage && selected?.status === "appealed" && (
               <>
                 <Button onClick={() => updateStatus(selected.id, "resolved")}>Uphold decision</Button>
                 <Button variant="secondary" onClick={() => updateStatus(selected.id, "open")}>Reopen case</Button>
@@ -504,34 +509,34 @@ export default function StandardsPage() {
             </div>
 
             <div>
-              <p className="text-xs text-muted-foreground font-medium mb-2">Sanctions</p>
+              <p className="text-xs text-muted-foreground font-medium mb-2">Consequences</p>
               <div className="flex flex-wrap gap-2 mb-2">
                 {(selected.sanctions ?? []).map((s) => (
-                  <button aria-label="Remove sanction" key={s} type="button" onClick={() => removeSanction(s)} className="inline-flex">
-                    <Badge label={`${s} ×`} color="red" />
+                  <button aria-label="Remove consequence" key={s} type="button" disabled={!canManage} onClick={() => removeSanction(s)} className="inline-flex">
+                    <Badge label={canManage ? `${s} ×` : s} color="red" />
                   </button>
                 ))}
               </div>
-              <div className="flex gap-2 flex-wrap">
+              {canManage && <div className="flex gap-2 flex-wrap">
                 <Select
                   value={sanctionInput}
                   onChange={(e) => setSanctionInput(e.target.value)}
-                  options={[{ value: "", label: "Add sanction..." }, ...SANCTION_OPTIONS.map((s) => ({ value: s, label: s }))]}
+                  options={[{ value: "", label: "Add a consequence" }, ...SANCTION_OPTIONS.map((s) => ({ value: s, label: s }))]}
                 />
                 <Button size="sm" variant="secondary" onClick={() => addSanction(sanctionInput)} disabled={!sanctionInput}>
                   Add
                 </Button>
-              </div>
+              </div>}
             </div>
 
-            {orgId && <CaseObligations orgId={orgId} caseId={selected.id} hasRespondent={Boolean(selected.respondent_id)} />}
+            {orgId && <CaseObligations orgId={orgId} caseId={selected.id} hasRespondent={Boolean(selected.respondent_id)} canManage={canManage} />}
 
             <div>
-              <p className="text-xs text-muted-foreground font-medium mb-2">Restorative actions</p>
+              <p className="text-xs text-muted-foreground font-medium mb-2">Making it right</p>
               <div className="space-y-2 mb-2">
                 {(selected.restorative_actions ?? []).map((r, i) => (
                   <label key={`${r.action}-${i}`} className="flex items-start gap-2 text-sm">
-                    <input type="checkbox" checked={Boolean(r.completed)} onChange={() => toggleRestorative(i)} />
+                    <input type="checkbox" checked={Boolean(r.completed)} disabled={!canManage} onChange={() => toggleRestorative(i)} />
                     <span className={r.completed ? "line-through text-muted-foreground" : ""}>
                       {r.action}
                       {r.dueDate ? ` (due ${formatDate(r.dueDate)})` : ""}
@@ -539,16 +544,17 @@ export default function StandardsPage() {
                   </label>
                 ))}
               </div>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <Input placeholder="Action (e.g. apology letter)" value={restorativeForm.action} onChange={(e) => setRestorativeForm({ ...restorativeForm, action: e.target.value })} />
+              {canManage && <div className="flex flex-col sm:flex-row gap-2">
+                <Input placeholder="For example, an apology letter" value={restorativeForm.action} onChange={(e) => setRestorativeForm({ ...restorativeForm, action: e.target.value })} />
                 <Input type="date" value={restorativeForm.dueDate} onChange={(e) => setRestorativeForm({ ...restorativeForm, dueDate: e.target.value })} />
                 <Button size="sm" onClick={addRestorative} disabled={!restorativeForm.action.trim()}>Add</Button>
-              </div>
+              </div>}
             </div>
 
             <Textarea
               label="Internal notes"
               value={editNotes}
+              readOnly={!canManage}
               onChange={(e) => setEditNotes(e.target.value)}
               onBlur={() => {
                 if (editNotes !== (selected.notes ?? "")) patchCase({ notes: editNotes });
@@ -562,17 +568,26 @@ export default function StandardsPage() {
               </div>
             )}
 
-            {selected.status === "resolved" && (
+            {selected.appeal_notes && (
+              <div className="rounded-lg border border-border bg-surface-2 p-3">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Appeal{selected.appealed_at ? ` sent ${formatDate(selected.appealed_at)}` : ""}
+                </p>
+                <p className="text-sm text-foreground whitespace-pre-wrap">{selected.appeal_notes}</p>
+              </div>
+            )}
+
+            {canManage && (selected.status === "resolved" || (selected.status === "closed" && selected.closed_automatically && !selected.appealed_at)) && (
               <div className="border-t border-border pt-4 space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">File appeal</p>
+                <p className="text-xs font-medium text-muted-foreground">Record an appeal for the member. They can see this text, and can also appeal themselves.</p>
                 <Textarea
-                  placeholder="Appeal rationale and requested outcome..."
+                  placeholder="Why they're appealing and what they're asking for"
                   value={appealNotes}
                   onChange={(e) => setAppealNotes(e.target.value)}
                   className="min-h-[80px]"
                 />
                 <Button size="sm" variant="secondary" onClick={fileAppeal} disabled={!appealNotes.trim()}>
-                  Submit appeal
+                  Record appeal
                 </Button>
               </div>
             )}

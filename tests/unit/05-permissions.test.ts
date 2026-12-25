@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeSupabase } from "./05-fake-supabase";
-import { getRolePermissions, type Permission, type RoleName } from "@/lib/permissions";
+import type { Permission } from "@/lib/permissions";
+import { grantsOf } from "./role-grants";
 
 // Agent 05 on the shared permission system: a person's access is their role
 // plus any seat they hold. The same rules are tried straight against the
@@ -19,7 +20,7 @@ const state: {
 function permissionsOf(userId: string | undefined): Permission[] {
   const m = state.fake!.db.org_members?.find((r) => r.org_id === ORG && r.user_id === userId && r.status === "active");
   if (!m || !userId) return [];
-  return [...new Set([...getRolePermissions(m.role as RoleName), ...(state.seats[userId] ?? [])])];
+  return [...new Set([...grantsOf(String(m.role)), ...(state.seats[userId] ?? [])])];
 }
 
 vi.mock("@/lib/supabase/server", () => ({

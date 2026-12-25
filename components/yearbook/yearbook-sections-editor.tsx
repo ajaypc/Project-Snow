@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Award, GraduationCap, Plus, Trash2, Users } from "lucide-react";
 import toast from "react-hot-toast";
+import { usePermissions } from "@/hooks/use-permissions";
 import { Badge, Button, Card, EmptyState, Input, Modal, Select, Textarea } from "@/components/ui";
 
 interface Section {
@@ -23,6 +24,8 @@ const SECTION_TYPES = [
 ];
 
 export function YearbookSectionsEditor({ orgId }: { orgId: string }) {
+  const { can } = usePermissions();
+  const canEdit = can("manage_social");
   const [sections, setSections] = useState<Section[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -94,9 +97,9 @@ export function YearbookSectionsEditor({ orgId }: { orgId: string }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Custom yearbook pages</h2>
-        <Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>
+        {canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>
           Add section
-        </Button>
+        </Button>}
       </div>
 
       {loading ? (
@@ -106,7 +109,7 @@ export function YearbookSectionsEditor({ orgId }: { orgId: string }) {
           icon={<GraduationCap size={24} />}
           title="No custom sections"
           description="Add senior spotlights, awards, exec board notes, and alumni messages for your export."
-          action={<Button size="sm" onClick={() => setOpen(true)}>Add section</Button>}
+          action={canEdit && <Button size="sm" onClick={() => setOpen(true)}>Add section</Button>}
         />
       ) : (
         <div className="grid sm:grid-cols-2 gap-3">
@@ -122,7 +125,7 @@ export function YearbookSectionsEditor({ orgId }: { orgId: string }) {
                   {s.person_name && <p className="text-xs text-muted-foreground">{s.person_name}</p>}
                   {s.body && <p className="text-xs text-muted-foreground mt-1 line-clamp-3">{s.body}</p>}
                 </div>
-                <Button size="sm" variant="secondary" icon={<Trash2 size={12} />} onClick={() => remove(s.id)} />
+                {canEdit && <Button size="sm" variant="secondary" icon={<Trash2 size={12} />} onClick={() => remove(s.id)} />}
               </div>
             </Card>
           ))}

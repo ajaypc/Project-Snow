@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { orgRoute, uuid } from "@/lib/api/org-route";
 import { requirePermission } from "@/lib/api-org-role";
+import { fetchAllRows } from "@/lib/supabase/paging";
 
 interface DeliveryRow {
   scheduled_message_id: string | null;
@@ -34,13 +35,12 @@ export const GET = orgRoute(
     const ids = (messages ?? []).map((m) => m.id);
     const deliveries: DeliveryRow[] = [];
     for (let i = 0; i < ids.length; i += 10) {
-      const { data, error: dErr } = await supabase
+      const { data, error: dErr } = await fetchAllRows(() => supabase
         .from("message_deliveries")
-        .select("scheduled_message_id, recipient_name, status, error_message, updated_at")
-        .in("scheduled_message_id", ids.slice(i, i + 10))
-        .limit(5000);
+        .select("id, scheduled_message_id, recipient_name, status, error_message, updated_at")
+        .in("scheduled_message_id", ids.slice(i, i + 10)));
       if (dErr) throw dErr;
-      deliveries.push(...((data ?? []) as DeliveryRow[]));
+      deliveries.push(...(data as DeliveryRow[]));
     }
 
     const byMessage = new Map<string, DeliveryRow[]>();

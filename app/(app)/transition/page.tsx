@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { BookOpen, Download, Plus, Save } from "lucide-react";
 import toast from "react-hot-toast";
 import { useOrg } from "@/hooks/use-org";
+import { usePermissions } from "@/hooks/use-permissions";
 import {
   Button, Card, CardHeader, EmptyState, Modal,
   PageHeader, Select, Tabs, Textarea,
@@ -20,6 +21,7 @@ const BINDER_ROLES = [
 
 export default function TransitionPage() {
   const { orgId, orgName, role } = useOrg();
+  const { can, loading: permLoading } = usePermissions();
   const [binders, setBinders] = useState<TransitionBinder[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("view");
@@ -39,9 +41,10 @@ export default function TransitionPage() {
     setLoading(false);
   }, []);
 
+  const isOfficer = can("manage_tasks");
   useEffect(() => {
-    if (orgId) load(orgId);
-  }, [orgId, load]);
+    if (orgId && isOfficer) load(orgId);
+  }, [orgId, isOfficer, load]);
 
   useEffect(() => {
     if (role) setForm((prev) => (prev.role ? prev : { ...prev, role: String(role) }));
@@ -69,10 +72,10 @@ export default function TransitionPage() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to save");
+      toast.error((err as { error?: string }).error ?? "Couldn't save the binder. Try again.");
       return;
     }
-    toast.success("Transition binder saved");
+    toast.success("Binder saved");
     load(orgId);
   }
 
@@ -85,11 +88,20 @@ export default function TransitionPage() {
     { key: "recommendations", label: "Recommendations for successor", placeholder: "Your top 3-5 recommendations for the next person in this role..." },
   ];
 
+  if (!permLoading && !isOfficer) {
+    return (
+      <div className="ds-page-stack">
+        <PageHeader title="Officer binder" description="Notes for whoever does the job next" />
+        <EmptyState icon={<BookOpen size={24} />} title="For officers only" description="Handover binders hold budget notes and contacts for the next officer." />
+      </div>
+    );
+  }
+
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Officer Transition Binder"
-        description="Institutional knowledge for seamless officer handoffs"
+        title="Officer binder"
+        description="Notes for whoever does the job next"
         action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setTab("mine")}>Create binder</Button>}
       />
 
@@ -108,7 +120,7 @@ export default function TransitionPage() {
         ) : binders.length === 0 ? (
           <EmptyState
             icon={<BookOpen size={24} />}
-            title="No transition binders yet"
+            title="No binders yet"
             description="Create your binder before your term ends so the next officer has everything they need."
             action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setTab("mine")}>Create your binder</Button>}
           />
@@ -143,7 +155,7 @@ export default function TransitionPage() {
       {tab === "mine" && (
         <div className="space-y-4">
           <Card>
-            <CardHeader title="Your binder" description="Fill in as much as you can — this becomes institutional memory." />
+            <CardHeader title="Your binder" description="Fill in as much as you can. The next officer will rely on it." />
             <div className="grid sm:grid-cols-3 gap-4 mb-4">
               <Select
                 label="Role"
@@ -158,8 +170,8 @@ export default function TransitionPage() {
                 options={[{ value: "spring", label: "Spring" }, { value: "fall", label: "Fall" }]}
               />
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium">Year</label>
-                <input type="number" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} />
+                <label htmlFor="year" className="text-sm font-medium">Year</label>
+                <input id="year" type="number" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} />
               </div>
             </div>
             {SECTIONS.map((section) => (
@@ -203,10 +215,10 @@ export default function TransitionPage() {
                   const html = buildTransitionBinderHtml(selectedBinder, orgName);
                   const role = ROLE_LABELS[selectedBinder.role as keyof typeof ROLE_LABELS] ?? selectedBinder.role;
                   downloadTransitionBinderHtml(`transition-${role}-${selectedBinder.year}.html`, html);
-                  toast.success("Binder exported — open in browser and Print to PDF");
+                  toast.success("Binder downloaded. Open it and print it to save a PDF.");
                 }}
               >
-                Export HTML
+                Download
               </Button>
             )}
             <Button onClick={() => setSelectedBinder(null)}>Close</Button>

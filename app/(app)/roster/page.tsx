@@ -10,7 +10,6 @@ import {
   PageHeader, SearchInput, Tabs, Textarea,
 } from "@/components/ui";
 import { downloadCsv } from "@/lib/utils";
-import { can } from "@/lib/permissions";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { MemberProfile } from "@/types";
 import { MemberTable } from "@/components/roster/member-table";
@@ -38,7 +37,7 @@ const PAYMENT_OPTIONS = [
 ];
 
 export default function RosterPage() {
-  const { orgId, orgType, role: myRole, loading: orgLoading } = useOrg();
+  const { orgId, orgType, loading: orgLoading } = useOrg();
   const [members, setMembers] = useState<MemberProfile[]>([]);
   const [invitedMembers, setInvitedMembers] = useState<MemberProfile[]>([]);
   const [rosterTab, setRosterTab] = useState<"roster" | "invited">("roster");
@@ -112,8 +111,8 @@ export default function RosterPage() {
       });
   }, [orgId]);
 
-  const showPayment = can(myRole, "view_payments") || can(myRole, "manage_payments");
   const permissions = usePermissions();
+  const showPayment = permissions.can("view_payments") || permissions.can("manage_payments");
   const canEditRoster = !permissions.loading && permissions.can("edit_roster");
 
   const filtered = members.filter((m) => {
@@ -245,7 +244,7 @@ export default function RosterPage() {
       setSendInviteSms(false);
       loadMembers(orgId);
     } else {
-      toast.error((data as { error?: string }).error ?? "Failed to send invite");
+      toast.error((data as { error?: string }).error ?? "Couldn't send the invite. Try again.");
     }
   }
 
@@ -394,7 +393,7 @@ export default function RosterPage() {
             onChange={(e) => setInviteEmail(e.target.value)}
           />
           <Input
-            label="Phone (optional — for SMS invite)"
+            label="Phone (optional, to text the invite)"
             type="tel"
             placeholder="+1 (555) 000-0000"
             value={invitePhone}
@@ -405,7 +404,7 @@ export default function RosterPage() {
           </p>
           {twilioLive === false && (
             <p className="type-small" style={{ color: "var(--color-text-tertiary)" }}>
-              Configure Twilio in Settings → Integrations to text invite links.
+              Texting isn&apos;t set up yet. You can set it up in Settings, under Integrations.
             </p>
           )}
           {twilioLive && (
@@ -416,7 +415,7 @@ export default function RosterPage() {
                 onChange={(e) => setSendInviteSms(e.target.checked)}
                 disabled={!invitePhone.trim()}
               />
-              Also text invite link via Twilio
+              Text them the link too
             </label>
           )}
         </div>
@@ -426,7 +425,7 @@ export default function RosterPage() {
         open={massInviteOpen}
         onClose={() => setMassInviteOpen(false)}
         title="Invite members"
-        description="Share your chapter link or paste multiple emails at once."
+        description="Share the link, or paste a list of emails."
         size="md"
         footer={
           <>
@@ -479,7 +478,7 @@ export default function RosterPage() {
                 checked={sendInviteSms}
                 onChange={(e) => setSendInviteSms(e.target.checked)}
               />
-              Text invite link via Twilio when phone numbers are included
+              Also text the link to people with a phone number
             </label>
           )}
         </div>

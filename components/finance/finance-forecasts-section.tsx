@@ -88,9 +88,9 @@ export function FinanceForecastsSection({
       <EmptyState
         icon={<Plus size={24} />}
         title="No budget yet"
-        description="Create a semester budget to unlock cash-flow and dues forecast charts."
+        description="Create a budget to see forecasts."
         action={(
-          <div className="flex flex-wrap gap-2 justify-center">
+          <div className="flex flex-wrap gap-2">
             {onCreateBudget ? (
               <Button size="sm" variant="secondary" onClick={onCreateBudget}>Create budget</Button>
             ) : (
@@ -117,7 +117,7 @@ export function FinanceForecastsSection({
             <p className="text-sm text-muted-foreground">{budget.label}</p>
           </div>
           <Link href="/finance?tab=forecasts" className="text-sm text-primary hover:underline">
-            Expand forecasts →
+            Show forecasts
           </Link>
         </div>
       )}

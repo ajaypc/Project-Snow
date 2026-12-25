@@ -81,7 +81,7 @@ export default function SeatsPage() {
     setSending(false);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) { toast.error(data.error ?? "Could not create the invite."); return; }
-    setInviteLink(data.link);
+    setInviteLink(new URL(data.link, window.location.origin).href);
     setInviteEmail("");
     toast.success(`Invite for ${data.seatTitle} is ready. Copy the link and send it to ${data.email}.`);
     void load(orgId);

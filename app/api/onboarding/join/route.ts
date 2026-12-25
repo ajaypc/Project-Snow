@@ -6,7 +6,7 @@ import { homePathForOrgType } from "@/lib/resolve-home";
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { inviteCode } = await request.json();
   if (!inviteCode?.trim()) {
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   if (error) {
     if (error.message?.includes("membership_removed")) {
       return NextResponse.json(
-        { error: "You were removed from this organization. Ask an officer to add you back." },
+        { error: "You were removed from this roster. Ask an officer to add you back." },
         { status: 403 },
       );
     }
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       .select("id, name, type, invite_code")
       .eq("invite_code", code)
       .maybeSingle();
-    if (!org) return NextResponse.json({ error: "Invalid invite code" }, { status: 404 });
+    if (!org) return NextResponse.json({ error: "That code doesn't work. Check it and try again." }, { status: 404 });
 
     // Never overwrite an existing membership: that would re-activate a removed
     // member or reset an officer's role.
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       .maybeSingle();
     if (existingMembership?.status === "removed") {
       return NextResponse.json(
-        { error: "You were removed from this organization. Ask an officer to add you back." },
+        { error: "You were removed from this roster. Ask an officer to add you back." },
         { status: 403 },
       );
     }
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
         role: "general_member",
         status: "active",
       });
-      if (insertErr) return NextResponse.json({ error: "Could not join organization" }, { status: 500 });
+      if (insertErr) return NextResponse.json({ error: "Couldn't add you. Try again." }, { status: 500 });
     }
 
     const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();

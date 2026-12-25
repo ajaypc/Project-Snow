@@ -115,13 +115,13 @@ export function FormResponsesPanel({
       {!selectedFormId ? (
         <EmptyState
           icon={<BarChart3 size={24} />}
-          title="Response aggregation"
-          description="Pick a form to see per-question breakdowns and individual submissions."
+          title="Answers"
+          description="Choose a form to see its answers."
         />
       ) : loading ? (
         <Card className="h-32 animate-pulse bg-surface-2 border-0">&nbsp;</Card>
       ) : responses.length === 0 ? (
-        <EmptyState title="No responses yet" description="Copy the public or member fill link from the form list to collect answers." />
+        <EmptyState title="No responses yet" description="Copy the form's link from the list and send it out." />
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
@@ -171,7 +171,7 @@ export function FormResponsesPanel({
           </div>
 
           <Card padding="sm">
-            <p className="text-xs font-medium text-muted-foreground mb-3">Individual submissions</p>
+            <p className="text-xs font-medium text-muted-foreground mb-3">Each person&apos;s answers</p>
             <div className="ds-table-wrap">
               <table className="ds-table">
                 <thead>

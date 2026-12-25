@@ -1,21 +1,30 @@
 import { NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { isRepeatAward } from "@/lib/attendance-points";
 import { logActivity } from "@/lib/activity";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/server";
+import { loadCan } from "@/lib/api-org-role";
 import { createNotification } from "@/lib/notifications";
-import { resolveAssignees, syncTaskAssignees } from "@/lib/task-assignee";
+import { TASK_REWARD_REFUSED, TASK_REWARD_SETTERS } from "@/lib/point-access";
+import { resolveAssignees, syncTaskAssignees, toAssignee, type ResolvedAssignee } from "@/lib/task-assignee";
 import { notifyTaskAssigneesViaSms } from "@/lib/task-sms";
-import { can } from "@/lib/permissions";
-import { getMemberRole } from "@/lib/api-org-role";
 
-/** Texting assignees costs money and reaches phones, so it needs the mass-text permission. */
-async function maySendTaskSms(supabase: Parameters<typeof getMemberRole>[0], userId: string, orgId: string) {
-  const role = await getMemberRole(supabase, userId, orgId);
-  return Boolean(role && can(role, "send_mass_texts"));
-}
 import { insertTaskRow, updateTaskRow } from "@/lib/tasks-db";
 import { loadPositionTitles, resolvePositionAssignee } from "@/lib/positions-db";
 import { positionTitleForKey } from "@/lib/positions";
+import { logError } from "@/lib/api/errors";
+
+/** Texting assignees costs money and reaches phones, so it needs the mass-text permission. */
+async function maySendTaskSms(supabase: Awaited<ReturnType<typeof createClient>>, orgId: string) {
+  return (await loadCan(supabase, orgId))("send_mass_texts");
+}
+
+/** What a request may set directly; everything else is worked out here. */
+const EDITABLE_FIELDS = [
+  "title", "description", "priority", "due_date", "tags", "attachment_urls",
+  "point_reward", "point_reward_recipient", "point_reward_open", "custom_reward_text",
+] as const;
 
 function parsePositionKey(value: unknown): string | null | undefined {
   if (value === undefined) return undefined;
@@ -55,15 +64,22 @@ async function awardTaskPointReward(
   }
 
   for (const memberId of [...new Set(memberIds)]) {
-    await supabase.from("member_point_entries").insert({
+    const { error } = await supabase.from("member_point_entries").insert({
       org_id: opts.orgId,
       member_id: memberId,
       points: opts.reward,
       reason: `Completed task: ${opts.taskTitle}`,
       entry_type: "earned",
       created_by: opts.actorUserId,
+      task_id: opts.taskId,
     });
+    // Finishing a reopened task again pays nothing more.
+    if (error && !isRepeatAward(error)) logError("tasks: points not awarded", error);
   }
+}
+
+async function maySetTaskReward(supabase: SupabaseClient, orgId: string): Promise<boolean> {
+  return TASK_REWARD_SETTERS.some(await loadCan(supabase, orgId));
 }
 
 function normalizeAssigneeNames(body: Record<string, unknown>): string[] {
@@ -79,7 +95,7 @@ function normalizeAssigneeNames(body: Record<string, unknown>): string[] {
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -127,7 +143,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
@@ -149,21 +165,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "orgId and title required" }, { status: 400 });
   }
 
-  let assigneeNames = normalizeAssigneeNames(body);
+  if (Number(pointReward) > 0 && !(await maySetTaskReward(supabase, orgId))) {
+    return NextResponse.json({ error: TASK_REWARD_REFUSED }, { status: 403 });
+  }
+
   const memberIds: string[] = Array.isArray(assigneeMemberIds)
     ? assigneeMemberIds.map(String)
     : [];
 
+  let resolved: ResolvedAssignee[];
   if (memberIds.length > 0) {
     const { data: mems } = await supabase
       .from("member_profiles")
       .select("id, full_name, user_id")
       .eq("org_id", orgId)
       .in("id", memberIds);
-    assigneeNames = (mems ?? []).map((m) => String(m.full_name));
+    resolved = (mems ?? []).map(toAssignee);
+  } else {
+    resolved = await resolveAssignees(supabase, orgId, normalizeAssigneeNames(body));
   }
-
-  let resolved = await resolveAssignees(supabase, orgId, assigneeNames);
 
   // Assigned to a position: its current holder does it (and the task moves
   // when the position changes hands).
@@ -227,7 +247,7 @@ export async function POST(request: Request) {
   }
 
   let sms: Awaited<ReturnType<typeof notifyTaskAssigneesViaSms>> | undefined;
-  if (notifyViaSms && (resolved.length > 0 || memberIds.length > 0) && (await maySendTaskSms(supabase, user.id, orgId))) {
+  if (notifyViaSms && (resolved.length > 0 || memberIds.length > 0) && (await maySendTaskSms(supabase, orgId))) {
     sms = await notifyTaskAssigneesViaSms(supabase, {
       orgId,
       taskId: data.id,
@@ -252,48 +272,78 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
     id,
     status,
-    assignee_name: assigneeName,
-    assigneeNames,
-    assigneeMemberIds,
-    org_id: orgIdFromBody,
+    assignee_name: requestedName,
+    assigneeNames: requestedNames,
+    assigneeMemberIds: requestedMemberIds,
+    org_id: _ignoredOrgId,
     notifyViaSms,
     is_recurring: isRecurringSnake,
     isRecurring: isRecurringCamel,
-    assignedPosition,
+    assignedPosition: requestedPosition,
     ...rest
   } = body;
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
 
   const { data: existing } = await supabase
     .from("tasks")
-    .select("org_id, title, due_date, priority, status, point_reward, point_reward_recipient")
+    .select("org_id, title, due_date, priority, status, assigned_position, point_reward, point_reward_recipient, point_reward_open")
     .eq("id", id)
     .single();
-  if (!existing) return NextResponse.json({ error: "Task not found" }, { status: 404 });
+  if (!existing) return NextResponse.json({ error: "We couldn't find that task." }, { status: 404 });
 
-  const orgId = orgIdFromBody ?? existing.org_id;
-  const updates: Record<string, unknown> = { ...rest };
+  // The chapter is the task's own, never one named by the browser.
+  const orgId = String(existing.org_id);
+
+  // Only the task's creator and people who manage tasks choose who does it. The
+  // edit form always sends the assignees along, so sending the same ones is fine.
+  let reassigns = [requestedPosition, requestedMemberIds, requestedNames, requestedName].some((v) => v !== undefined);
+  if (reassigns) {
+    const { data: mayAssign, error: assignError } = await supabase.rpc("can_assign_task", { p_task_id: id });
+    if (assignError) return NextResponse.json({ error: "Couldn't check your access. Try again." }, { status: 503 });
+    if (mayAssign !== true) {
+      const { data: current } = await supabase.from("task_assignees").select("member_id").eq("task_id", id);
+      const ids = (list: unknown[]) => list.map(String).sort().join();
+      const same = requestedNames === undefined && requestedName === undefined
+        && (requestedPosition === undefined || (requestedPosition || null) === (existing.assigned_position ?? null))
+        && (requestedMemberIds === undefined
+          || (Array.isArray(requestedMemberIds) && ids(requestedMemberIds) === ids((current ?? []).map((a) => a.member_id))));
+      if (!same) {
+        return NextResponse.json({ error: "Only the person who created this task, or someone who manages tasks, can reassign it." }, { status: 403 });
+      }
+      reassigns = false;
+    }
+  }
+  const assignedPosition = reassigns ? requestedPosition : undefined;
+  const assigneeMemberIds = reassigns ? requestedMemberIds : undefined;
+  const assigneeNames = reassigns ? requestedNames : undefined;
+  const assigneeName = reassigns ? requestedName : undefined;
+
+  const updates: Record<string, unknown> = {};
+  for (const field of EDITABLE_FIELDS) if (rest[field] !== undefined) updates[field] = rest[field];
   if (rest.pointReward !== undefined) {
     updates.point_reward = Math.max(0, Number(rest.pointReward) || 0);
-    delete updates.pointReward;
   }
   if (rest.pointRewardRecipient === "assignees" || rest.pointRewardRecipient === "completer") {
     updates.point_reward_recipient = rest.pointRewardRecipient;
-    delete updates.pointRewardRecipient;
   }
   if (rest.pointRewardOpen !== undefined) {
     updates.point_reward_open = Boolean(rest.pointRewardOpen);
-    delete updates.pointRewardOpen;
   }
   if (rest.customRewardText !== undefined) {
     updates.custom_reward_text = rest.customRewardText ? String(rest.customRewardText).trim() : null;
-    delete updates.customRewardText;
+  }
+  const before = { point_reward: existing.point_reward ?? 0, point_reward_recipient: existing.point_reward_recipient ?? "completer", point_reward_open: existing.point_reward_open ?? false };
+  const after = { ...before, ...updates };
+  const changesReward = Math.max(Number(before.point_reward), Number(after.point_reward)) > 0
+    && (Object.keys(before) as Array<keyof typeof before>).some((key) => after[key] !== before[key]);
+  if (changesReward && !(await maySetTaskReward(supabase, existing.org_id))) {
+    return NextResponse.json({ error: TASK_REWARD_REFUSED }, { status: 403 });
   }
   if (status) {
     updates.status = status;
@@ -344,11 +394,7 @@ export async function PATCH(request: Request) {
       .eq("org_id", orgId)
       .in("id", assigneeMemberIds);
     resolvedMemberIds = (mems ?? []).map((m) => String(m.id));
-    const resolved = await resolveAssignees(
-      supabase,
-      orgId,
-      (mems ?? []).map((m) => String(m.full_name)),
-    );
+    const resolved = (mems ?? []).map(toAssignee);
     await syncTaskAssignees(supabase, id, resolved);
     if (resolved.length === 0) {
       updates.assigned_to = null;
@@ -372,6 +418,9 @@ export async function PATCH(request: Request) {
   if (positionKey === null) updates.assigned_position = null;
 
   const { data, error } = await updateTaskRow(supabase, id, updates);
+  if (error?.code === "PGRST116" || error?.code === "42501") {
+    return NextResponse.json({ error: "You can only change tasks you created or that are assigned to you." }, { status: 403 });
+  }
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   if (status && status !== existing.status && orgId) {
@@ -393,7 +442,7 @@ export async function PATCH(request: Request) {
     // Point entries are officer-write; the reward for finishing a task is
     // recorded by the server.
     await awardTaskPointReward(await createServiceClient(), {
-      orgId,
+      orgId: existing.org_id,
       taskId: id,
       taskTitle: String(existing.title),
       reward,
@@ -403,7 +452,7 @@ export async function PATCH(request: Request) {
   }
 
   let sms: Awaited<ReturnType<typeof notifyTaskAssigneesViaSms>> | undefined;
-  if (notifyViaSms && orgId && (await maySendTaskSms(supabase, user.id, orgId))) {
+  if (notifyViaSms && orgId && (await maySendTaskSms(supabase, orgId))) {
     sms = await notifyTaskAssigneesViaSms(supabase, {
       orgId,
       taskId: id,
@@ -426,7 +475,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");

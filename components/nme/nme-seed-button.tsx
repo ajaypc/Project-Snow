@@ -29,17 +29,17 @@ export function NmeSeedButton({ orgId, moduleCount }: NmeSeedButtonProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error ?? "Could not seed modules");
+        toast.error(data.error ?? "Couldn't add the lessons. Try again.");
         return;
       }
       if (data.seeded > 0) {
-        toast.success(`Added ${data.seeded} education modules`);
+        toast.success(`Added ${data.seeded} lessons`);
         window.location.reload();
       } else {
-        toast.success(data.message ?? "Modules already configured");
+        toast.success(data.message ?? "You already have lessons");
       }
     } catch {
-      toast.error("Could not seed modules");
+      toast.error("Couldn't add the lessons. Try again.");
     } finally {
       setSeeding(false);
     }
@@ -55,7 +55,7 @@ export function NmeSeedButton({ orgId, moduleCount }: NmeSeedButtonProps) {
       loading={seeding}
       onClick={seedModules}
     >
-      Seed default modules
+      Add our starter lessons
     </Button>
   );
 }

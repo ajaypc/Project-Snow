@@ -6,7 +6,7 @@ import { attachPhotoDisplayUrls } from "@/lib/photo-access";
 import type { YearbookExportData } from "@/lib/yearbook-export";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Print Yearbook" };
+export const metadata = { title: "Print yearbook" };
 
 export default async function YearbookPrintPage() {
   const supabase = await createClient();

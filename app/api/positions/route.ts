@@ -3,12 +3,15 @@ import { z } from "zod";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { jsonError, orgRoute, uuid } from "@/lib/api/org-route";
 import { PERMISSION_KEYS } from "@/lib/permissions";
-import { loadPositions } from "@/lib/positions-db";
+import { loadDelegablePermissions, loadPositions } from "@/lib/positions-db";
 import { POSITION_EDITOR_ROLES, uniquePositionKey } from "@/lib/positions";
 
 export const GET = orgRoute(
   { query: z.object({ org_id: uuid }) },
-  async ({ supabase, orgId }) => NextResponse.json({ positions: await loadPositions(supabase, orgId) }),
+  async ({ supabase, orgId }) => {
+    const [positions, delegable] = await Promise.all([loadPositions(supabase, orgId), loadDelegablePermissions(supabase)]);
+    return NextResponse.json({ positions, delegable });
+  },
 );
 
 const title = z.string().trim().min(2, "Give the position a name").max(80);

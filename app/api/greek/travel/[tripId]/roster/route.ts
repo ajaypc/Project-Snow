@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getMemberRole } from "@/lib/api-org-role";
-import { canManageTrip } from "@/lib/travel-access";
+import { getMemberRole, loadCan } from "@/lib/api-org-role";
+import { TRIP_MANAGERS } from "@/lib/travel-access";
 import { confirmProblem } from "@/lib/trip-waivers";
 import { logActivity } from "@/lib/activity";
 
@@ -13,15 +13,15 @@ export async function POST(
 ) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { tripId } = await params;
   const { orgId, action, memberId, status, dietaryNotes } = await request.json();
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });
 
   const role = await getMemberRole(supabase, user.id, orgId);
-  if (!role) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const manager = canManageTrip(role);
+  if (!role) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
+  const manager = TRIP_MANAGERS.some(await loadCan(supabase, orgId));
 
   const { data: trip } = await supabase
     .from("greek_travel_trips")
@@ -29,10 +29,10 @@ export async function POST(
     .eq("id", tripId)
     .eq("org_id", orgId)
     .maybeSingle();
-  if (!trip) return NextResponse.json({ error: "Trip not found" }, { status: 404 });
+  if (!trip) return NextResponse.json({ error: "We couldn't find that trip." }, { status: 404 });
 
   if (action === "invite_all") {
-    if (!manager) return NextResponse.json({ error: "Only trip organizers can invite the chapter" }, { status: 403 });
+    if (!manager) return NextResponse.json({ error: "Only people who run trips can invite members." }, { status: 403 });
     const { data: members } = await supabase
       .from("member_profiles")
       .select("id")
@@ -84,7 +84,7 @@ export async function POST(
   }
 
   if (action === "confirm" || action === "unconfirm") {
-    if (!manager) return NextResponse.json({ error: "Only trip organizers can confirm attendees" }, { status: 403 });
+    if (!manager) return NextResponse.json({ error: "Only people who run trips can confirm who's coming." }, { status: 403 });
     const { data: rsvp } = await supabase
       .from("greek_trip_rsvps")
       .select("id, status, member:member_id(full_name)")

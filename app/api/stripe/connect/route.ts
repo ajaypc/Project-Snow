@@ -7,6 +7,8 @@ import {
   isStripeConnectEnabled,
 } from "@/lib/stripe-connect";
 import { canManageStripeConnect } from "@/lib/finance-access";
+import { platformFeePercent } from "@/lib/platform-fee";
+import { dbError, logError } from "@/lib/api/errors";
 
 async function assertOfficer(orgId: string, userId: string) {
   const supabase = await createClient();
@@ -20,34 +22,38 @@ async function assertOfficer(orgId: string, userId: string) {
   return Boolean(m && canManageStripeConnect(String(m.role)));
 }
 
+/**
+ * GET ?org_id=…: whether this chapter takes card payments. Every member may
+ * ask, because the Pay button depends on it. Account details are only for the
+ * people who manage the Stripe account.
+ */
 export async function GET(request: Request) {
-  if (!isStripeConnectEnabled()) {
-    return NextResponse.json({ enabled: false, error: "Stripe Connect not configured" }, { status: 503 });
-  }
-
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
-  if (!(await assertOfficer(orgId, user.id))) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  const { data: org } = await supabase
+  // Only a member can read the chapter's row.
+  const { data: org, error } = await supabase
     .from("organizations")
     .select("stripe_account_id")
     .eq("id", orgId)
-    .single();
+    .maybeSingle();
+  if (error) return dbError(error, { where: "stripe.connect status" });
+  if (!org) return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
 
-  if (!org?.stripe_account_id) {
-    return NextResponse.json({ connected: false, chargesEnabled: false, detailsSubmitted: false });
+  const enabled = isStripeConnectEnabled();
+  if (!enabled || !org.stripe_account_id) {
+    return NextResponse.json({ enabled, connected: false, chargesEnabled: false, detailsSubmitted: false });
   }
 
   try {
     const status = await getConnectAccountStatus(org.stripe_account_id);
+    if (!(await assertOfficer(orgId, user.id))) {
+      return NextResponse.json({ enabled, connected: true, chargesEnabled: status.chargesEnabled });
+    }
     return NextResponse.json({
       enabled: true,
       connected: true,
@@ -56,27 +62,28 @@ export async function GET(request: Request) {
       payoutsEnabled: status.payoutsEnabled,
       detailsSubmitted: status.detailsSubmitted,
       requirementsDue: status.requirements,
+      platformFeePercent: platformFeePercent(),
     });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Stripe error";
-    return NextResponse.json({ error: message }, { status: 500 });
+    logError("stripe.connect status", e);
+    return NextResponse.json({ error: "Couldn't reach Stripe. Try again." }, { status: 502 });
   }
 }
 
 export async function POST(request: Request) {
   if (!isStripeConnectEnabled()) {
-    return NextResponse.json({ error: "Set STRIPE_SECRET_KEY and STRIPE_CONNECT_ENABLED" }, { status: 503 });
+    return NextResponse.json({ error: "Card payments aren't available yet." }, { status: 503 });
   }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId } = await request.json();
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });
 
   if (!(await assertOfficer(orgId, user.id))) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const { data: org } = await supabase
@@ -85,7 +92,7 @@ export async function POST(request: Request) {
     .eq("id", orgId)
     .single();
 
-  if (!org) return NextResponse.json({ error: "Organization not found" }, { status: 404 });
+  if (!org) return NextResponse.json({ error: "We couldn't find that chapter, team or club." }, { status: 404 });
 
   let accountId = org.stripe_account_id as string | null;
 

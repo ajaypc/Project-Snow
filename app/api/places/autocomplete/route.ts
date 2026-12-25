@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
   const res = await fetch(url.toString());
   if (!res.ok) {
-    return NextResponse.json({ places: [], error: "Geocoding failed" }, { status: 502 });
+    return NextResponse.json({ places: [], error: "Couldn't find that address." }, { status: 502 });
   }
 
   const data = await res.json();

@@ -1,30 +1,20 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import { createNotification } from "@/lib/notifications";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, photoIds } = await request.json();
   if (!orgId || !Array.isArray(photoIds) || photoIds.length === 0) {
     return NextResponse.json({ error: "orgId and photoIds required" }, { status: 400 });
   }
 
-  const { data: membership } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("org_id", orgId)
-    .eq("user_id", user.id)
-    .neq("status", "removed")
-    .maybeSingle();
-
-  const role = String(membership?.role ?? "") as RoleName;
-  if (!can(role, "approve_photos") && !can(role, "manage_events")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, ["approve_photos", "manage_events"]);
+  if (denied) return denied;
 
   const now = new Date().toISOString();
   const { data: before } = await supabase

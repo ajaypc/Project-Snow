@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const photoId = searchParams.get("photo_id");
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     .maybeSingle();
 
   if (!membership) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const { data: photo, error } = await supabase
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
     .maybeSingle();
 
   if (error || !photo) {
-    return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that photo." }, { status: 404 });
   }
 
   const url = await photoDisplayUrl(supabase, photo);

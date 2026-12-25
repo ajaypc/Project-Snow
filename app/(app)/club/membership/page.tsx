@@ -6,9 +6,9 @@ import toast from "react-hot-toast";
 import { toastResponseError } from "@/lib/client/mutate";
 import { useOrg } from "@/hooks/use-org";
 import {
-  Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select, Textarea,
+  Alert, Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select, Textarea,
 } from "@/components/ui";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { isClubOrg } from "@/lib/utils";
 
 interface Application {
@@ -23,7 +23,10 @@ interface Application {
 }
 
 export default function ClubMembershipPage() {
-  const { orgId, orgType, role } = useOrg();
+  const { orgId, orgType } = useOrg();
+  const { can, loading: permLoading } = usePermissions();
+  // Same as the API.
+  const canSee = can("edit_roster") || can("manage_org_settings");
   const [apps, setApps] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -39,11 +42,11 @@ export default function ClubMembershipPage() {
 
   useEffect(() => {
     if (!orgId) return;
-    if (isClubOrg(orgType)) load(orgId);
+    if (isClubOrg(orgType) && canSee) load(orgId);
     else setLoading(false);
-  }, [orgId, orgType, load]);
+  }, [orgId, orgType, canSee, load]);
 
-  const canManage = can(role, "edit_roster");
+  const canManage = can("edit_roster");
 
   async function addApplication() {
     if (!orgId || !form.fullName) return;
@@ -57,7 +60,7 @@ export default function ClubMembershipPage() {
       setOpen(false);
       setForm({ fullName: "", email: "", classYear: "", interests: "", notes: "" });
       load(orgId);
-    } else void toastResponseError(res, "Failed to add");
+    } else void toastResponseError(res, "Couldn't add that. Try again.");
   }
 
   async function updateStatus(id: string, status: string) {
@@ -79,11 +82,20 @@ export default function ClubMembershipPage() {
     );
   }
 
+  if (orgId && !permLoading && !canSee) {
+    return (
+      <div className="ds-page-stack">
+        <PageHeader title="Membership applications" />
+        <Alert type="info" title="For officers who manage members" description="Applications have contact details, so only they can see them." />
+      </div>
+    );
+  }
+
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Membership pipeline"
-        description="Track applicants from info session through acceptance — built for clubs, not Greek recruitment"
+        title="Membership applications"
+        description="Follow each applicant from first interest to joining"
         action={
           canManage ? (
             <Button size="sm" className="bg-club-600 hover:bg-club-700 officer-touch" icon={<Plus size={14} />} onClick={() => setOpen(true)}>
@@ -98,9 +110,9 @@ export default function ClubMembershipPage() {
       ) : apps.length === 0 ? (
         <EmptyState
           icon={<UserPlus size={24} />}
-          title="No membership applications"
-          description="Log interest form submissions or tabling sign-ups here."
-          action={canManage ? <Button size="sm" onClick={() => setOpen(true)}>Add first applicant</Button> : undefined}
+          title="No applications yet"
+          description="Add people who signed up at a table or filled in your interest form."
+          action={canManage ? <Button size="sm" onClick={() => setOpen(true)}>Add applicant</Button> : undefined}
         />
       ) : (
         <div className="space-y-3">
@@ -134,7 +146,7 @@ export default function ClubMembershipPage() {
         </div>
       )}
 
-      <Modal open={open} onClose={() => setOpen(false)} title="New membership applicant" footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button className="bg-club-600 hover:bg-club-700" onClick={addApplication}>Save</Button></>}>
+      <Modal open={open} onClose={() => setOpen(false)} title="Add an applicant" footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button className="bg-club-600 hover:bg-club-700" onClick={addApplication}>Save</Button></>}>
         <div className="space-y-3">
           <Input label="Full name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
           <Input label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />

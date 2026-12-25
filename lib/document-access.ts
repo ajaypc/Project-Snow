@@ -1,14 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isDashboardOfficer } from "@/lib/dashboard-roles";
-import { can, type RoleName } from "@/lib/permissions";
+import type { Can, RoleName } from "@/lib/permissions";
 
+/** Private documents also open for officer roles, which no single permission covers. */
 export function canViewDocument(
+  can: Can,
   role: RoleName,
   isPrivate: boolean,
 ): boolean {
-  if (!can(role, "view_documents")) return false;
+  if (!can("view_documents")) return false;
   if (!isPrivate) return true;
-  return isDashboardOfficer(role) || can(role, "manage_documents");
+  return isDashboardOfficer(role) || can("manage_documents");
 }
 
 /** Signed download URL for org documents bucket (1 hour). */

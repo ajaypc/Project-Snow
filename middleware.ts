@@ -3,7 +3,10 @@ import {
   updateSupabaseSession,
   withSessionCookies,
 } from "@/lib/supabase/middleware";
+import { safeNextPath } from "@/lib/auth-providers";
 import { isModulePathAllowedForUser } from "@/lib/module-access";
+import { ACTIVE_ORG_COOKIE } from "@/lib/active-org-cookie";
+import { idOrNull, LOG_ORG_HEADER, LOG_USER_HEADER, newRequestId, REQUEST_ID_HEADER } from "@/lib/request-id";
 
 function isPublicPath(pathname: string): boolean {
   return (
@@ -15,6 +18,8 @@ function isPublicPath(pathname: string): boolean {
     pathname.startsWith("/auth/") ||
     pathname.startsWith("/api/auth/") ||
     pathname.startsWith("/api/ready") ||
+    pathname === "/api/page-speed" ||
+    pathname === "/api/journey" ||
     pathname.startsWith("/api/cron") ||
     pathname.startsWith("/api/stripe/webhook") ||
     pathname.startsWith("/api/webhooks/") ||
@@ -43,8 +48,22 @@ function isPublicPath(pathname: string): boolean {
   );
 }
 
-/** The Supabase session decides who is signed in. */
+/** Gives the request its code, for the log and the response. Replaces anything the browser sent under these names. */
 export default async function middleware(request: NextRequest) {
+  const id = newRequestId();
+  const org = idOrNull(request.nextUrl.searchParams.get("org_id")) ?? idOrNull(request.cookies.get(ACTIVE_ORG_COOKIE)?.value);
+  request.headers.set(REQUEST_ID_HEADER, id);
+  request.headers.delete(LOG_USER_HEADER);
+  if (org) request.headers.set(LOG_ORG_HEADER, org);
+  else request.headers.delete(LOG_ORG_HEADER);
+
+  const response = await decide(request);
+  response.headers.set(REQUEST_ID_HEADER, id);
+  return response;
+}
+
+/** The Supabase session decides who is signed in. */
+async function decide(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
   const { response: supabaseResponse, latestCookies, user } =
@@ -56,8 +75,7 @@ export default async function middleware(request: NextRequest) {
     pathname.startsWith("/forgot-password");
 
   if (isAuthRoute && user) {
-    const next = request.nextUrl.searchParams.get("next");
-    const dest = next && next.startsWith("/") ? next : "/home";
+    const dest = safeNextPath(request.nextUrl.searchParams.get("next"), "/home");
     const redirect = NextResponse.redirect(new URL(dest, request.url));
     return withSessionCookies(redirect, latestCookies);
   }
@@ -70,8 +88,10 @@ export default async function middleware(request: NextRequest) {
   }
 
   if (!isPublicPath(pathname) && !user) {
-    const redirectUrl = new URL("/onboarding", request.url);
-    redirectUrl.searchParams.set("next", pathname);
+    // Most people opening a private page already have an account. The sign-in
+    // page links to making one, and then goes on to the page they asked for.
+    const redirectUrl = new URL("/login", request.url);
+    redirectUrl.searchParams.set("next", pathname + request.nextUrl.search);
     const redirect = NextResponse.redirect(redirectUrl);
     return withSessionCookies(redirect, latestCookies);
   }

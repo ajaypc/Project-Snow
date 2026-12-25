@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Camera, Plus } from "lucide-react";
 import toast from "react-hot-toast";
+import { usePermissions } from "@/hooks/use-permissions";
 import { Badge, Button, Card, EmptyState, Modal, Select, Textarea } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import type { MemberProfile } from "@/types";
@@ -33,6 +34,8 @@ const CATEGORIES = [
 ];
 
 export function PhotoRequestsPanel({ orgId }: { orgId: string }) {
+  const { can } = usePermissions();
+  const canEdit = can("manage_social");
   const [requests, setRequests] = useState<PhotoRequest[]>([]);
   const [albums, setAlbums] = useState<PhotoAlbum[]>([]);
   const [members, setMembers] = useState<MemberProfile[]>([]);
@@ -103,7 +106,7 @@ export function PhotoRequestsPanel({ orgId }: { orgId: string }) {
       body: JSON.stringify({ id, orgId, fulfillments: current + 1 }),
     });
     if (!res.ok) {
-      toast.error("Update failed");
+      toast.error("Couldn't update the request. Try again.");
       return;
     }
     load();
@@ -111,11 +114,11 @@ export function PhotoRequestsPanel({ orgId }: { orgId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      {canEdit && <div className="flex justify-end">
         <Button size="sm" icon={<Plus size={14} />} onClick={() => setOpen(true)}>
           Request photos
         </Button>
-      </div>
+      </div>}
 
       {loading ? (
         <Card className="h-24 animate-pulse bg-surface-2 border-0">&nbsp;</Card>
@@ -124,7 +127,7 @@ export function PhotoRequestsPanel({ orgId }: { orgId: string }) {
           icon={<Camera size={24} />}
           title="No photo requests"
           description="Ask specific members for photos after events."
-          action={<Button size="sm" onClick={() => setOpen(true)}>Create request</Button>}
+          action={canEdit && <Button size="sm" onClick={() => setOpen(true)}>Create request</Button>}
         />
       ) : (
         <div className="space-y-2">
@@ -150,9 +153,9 @@ export function PhotoRequestsPanel({ orgId }: { orgId: string }) {
                     {" · "}{r.fulfillments} upload{r.fulfillments !== 1 ? "s" : ""}
                   </p>
                 </div>
-                <Button size="sm" variant="secondary" onClick={() => bumpFulfillment(r.id, r.fulfillments)}>
+                {canEdit && <Button size="sm" variant="secondary" onClick={() => bumpFulfillment(r.id, r.fulfillments)}>
                   +1 photo
-                </Button>
+                </Button>}
               </div>
             </Card>
           ))}
@@ -189,7 +192,7 @@ export function PhotoRequestsPanel({ orgId }: { orgId: string }) {
             <p className="text-sm font-medium mb-2">Request from *</p>
             <div className="max-h-48 overflow-y-auto rounded-lg border border-border divide-y divide-border">
               {members.length === 0 ? (
-                <p className="text-xs text-muted-foreground p-3">No roster members loaded</p>
+                <p className="text-xs text-muted-foreground p-3">No members on the roster yet</p>
               ) : members.map((m) => (
                 <label key={m.id} className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-surface-1">
                   <input

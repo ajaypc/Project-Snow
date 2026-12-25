@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import { normalizeBudgetList, normalizeBudgetRecord } from "@/lib/budget-api";
 import { budgetWriteClient } from "@/lib/budget-write";
-import { getMemberRole } from "@/lib/api-org-role";
-import { can, type RoleName } from "@/lib/permissions";
+import { FINANCE_VIEWERS } from "@/lib/finance-access";
 import { DEFAULT_EXPENSE_LINES, DEFAULT_INCOME_LINES } from "@/lib/budget-sync";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
 import {
@@ -11,26 +11,18 @@ import {
   isMissingBudgetArchiveColumn,
 } from "@/lib/budget-archive-column";
 
-function canViewBudget(role: RoleName | null): boolean {
-  if (!role) return false;
-  return can(role, "manage_budget") || can(role, "view_payments") || can(role, "manage_payments");
-}
-
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
   const includeArchived = searchParams.get("include_archived") === "1";
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
-  const role = await getMemberRole(supabase, user.id, orgId);
-  if (!role) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  if (!canViewBudget(role)) {
-    return NextResponse.json({ error: "Budget access requires officer or treasurer role" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, FINANCE_VIEWERS, "Budget access requires officer or treasurer role");
+  if (denied) return denied;
 
   let query = supabase
     .from("budgets")
@@ -59,7 +51,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, label, period, fiscalYear, semester, totalBudget, notes, lines } = body;
@@ -67,7 +59,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "orgId and label required" }, { status: 400 });
   }
 
-  const write = await budgetWriteClient(user.id, String(orgId));
+  const write = await budgetWriteClient(String(orgId));
   if (!write.ok) return write.response;
   const { db } = write;
 
@@ -146,7 +138,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
@@ -183,15 +175,15 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "orgId or budgetId required" }, { status: 400 });
   }
 
-  const write = await budgetWriteClient(user.id, resolvedOrgId);
+  const write = await budgetWriteClient(resolvedOrgId);
   if (!write.ok) return write.response;
   const { db } = write;
 
-  // The role check above was for resolvedOrgId. Every id in the body must
+  // The permission check above was for resolvedOrgId. Every id in the body must
   // belong to that same organization before the service client touches it.
   if (budgetId) {
     const { data: owned } = await db.from("budgets").select("id").eq("id", budgetId).eq("org_id", resolvedOrgId).maybeSingle();
-    if (!owned) return NextResponse.json({ error: "Budget not found" }, { status: 404 });
+    if (!owned) return NextResponse.json({ error: "We couldn't find that budget." }, { status: 404 });
   }
   if (lineId) {
     const { data: ownedLine } = await db
@@ -200,7 +192,7 @@ export async function PATCH(request: Request) {
       .eq("id", lineId)
       .eq("budgets.org_id", resolvedOrgId)
       .maybeSingle();
-    if (!ownedLine) return NextResponse.json({ error: "Budget line not found" }, { status: 404 });
+    if (!ownedLine) return NextResponse.json({ error: "We couldn't find that budget line." }, { status: 404 });
   }
 
   if (action === "archive" && budgetId) {
@@ -272,7 +264,7 @@ export async function PATCH(request: Request) {
     if (description !== undefined) lineUpdates.description = description;
     if (updates.notes !== undefined) lineUpdates.notes = updates.notes;
     if (Object.keys(lineUpdates).length === 0) {
-      return NextResponse.json({ error: "No changes supplied" }, { status: 400 });
+      return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
     }
     const { data, error } = await db.from("budget_lines").update(lineUpdates).eq("id", lineId).select().single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -286,7 +278,7 @@ export async function PATCH(request: Request) {
     }
     if (label !== undefined) budgetUpdates.label = label;
     if (Object.keys(budgetUpdates).length === 0) {
-      return NextResponse.json({ error: "No changes supplied" }, { status: 400 });
+      return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
     }
     const { data, error } = await db.from("budgets").update(budgetUpdates).eq("id", budgetId).eq("org_id", resolvedOrgId).select().single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -299,7 +291,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const budgetId = searchParams.get("budget_id");
@@ -308,7 +300,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "budget_id and org_id required" }, { status: 400 });
   }
 
-  const write = await budgetWriteClient(user.id, orgId);
+  const write = await budgetWriteClient(orgId);
   if (!write.ok) return write.response;
 
   const { error } = await write.db.from("budgets").delete().eq("id", budgetId).eq("org_id", orgId);

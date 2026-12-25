@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { canManagePoints, getOrgRole } from "@/lib/point-access";
+import { fetchAllRows } from "@/lib/supabase/paging";
+import { requireAnyPermission } from "@/lib/api-org-role";
+import { POINT_MANAGERS } from "@/lib/point-access";
+import { logError } from "@/lib/api/errors";
 
 function lastName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/);
@@ -10,34 +13,36 @@ function lastName(fullName: string): string {
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
   const category = searchParams.get("category");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
-  const role = await getOrgRole(supabase, orgId, user.id);
-  if (!canManagePoints(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, POINT_MANAGERS);
+  if (denied) return denied;
 
-  const [{ data: members }, { data: entries }] = await Promise.all([
+  const [{ data: members, error: membersError }, { data: entries, error: entriesError }] = await Promise.all([
     supabase
       .from("member_profiles")
       .select("id, full_name, membership_status")
       .eq("org_id", orgId)
       .in("membership_status", ["active", "new_member", "admin"]),
-    supabase
+    fetchAllRows(() => supabase
       .from("member_point_entries")
-      .select("member_id, points, entry_type, category")
-      .eq("org_id", orgId),
+      .select("id, member_id, points, entry_type, category")
+      .eq("org_id", orgId)),
   ]);
+  if (membersError || entriesError) {
+    logError("member-points: export failed", membersError ?? entriesError);
+    return NextResponse.json({ error: "Could not load the points. Try again." }, { status: 500 });
+  }
 
   const totals = new Map<string, number>();
   const byCategory = new Map<string, Map<string, number>>();
 
-  for (const e of entries ?? []) {
+  for (const e of entries) {
     const mid = String(e.member_id);
     const pts = Number(e.points ?? 0) * (e.entry_type === "deduction" ? -1 : 1);
     totals.set(mid, (totals.get(mid) ?? 0) + pts);

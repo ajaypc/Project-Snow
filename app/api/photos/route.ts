@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { attachPhotoDisplayUrls } from "@/lib/photo-access";
 import { createClient } from "@/lib/supabase/server";
 import { createNotification } from "@/lib/notifications";
-import { getMemberRole } from "@/lib/api-org-role";
+import { getMemberRole, loadCan, requireRecordPermission } from "@/lib/api-org-role";
 import {
   canUploadPhotos,
   getOrgPhotoPermissions,
@@ -21,7 +21,7 @@ async function withDisplayUrls<T extends { url?: string | null; storage_path?: s
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const albumId = searchParams.get("album_id");
@@ -56,7 +56,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, albumId, url, storagePath, caption } = await request.json();
 
@@ -66,11 +66,14 @@ export async function POST(request: Request) {
 
   const role = await getMemberRole(supabase, user.id, String(orgId));
   const perms = await getOrgPhotoPermissions(supabase, String(orgId));
-  if (!role || !canUploadPhotos(role, perms)) {
-    return NextResponse.json({ error: "Your chapter restricts photo uploads to officers or the PR team" }, { status: 403 });
+  if (!role || !canUploadPhotos(await loadCan(supabase, String(orgId)), perms)) {
+    return NextResponse.json({ error: "Only officers can add photos here." }, { status: 403 });
   }
 
-  const status = initialPhotoStatus(perms);
+  const { data: album } = albumId
+    ? await supabase.from("photo_albums").select("require_upload_approval").eq("id", albumId).maybeSingle()
+    : { data: null };
+  const status = album?.require_upload_approval ? "pending" : initialPhotoStatus(perms);
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -101,9 +104,13 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { photoId, status, isInstagramReady, isOfficerOnly, doNotPost, alcoholFlagged } = await request.json();
+  if (!photoId) return NextResponse.json({ error: "photoId required" }, { status: 400 });
+
+  const denied = await requireRecordPermission(supabase, "photos", photoId, ["approve_photos", "manage_events"]);
+  if (denied) return denied;
 
   const { data: before } = await supabase.from("photos").select("status, uploaded_by, org_id, caption").eq("id", photoId).single();
   const perms = before?.org_id

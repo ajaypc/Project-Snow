@@ -14,9 +14,9 @@ import {
   Badge, Button, Card, CardHeader, EmptyState, Input, Modal, PageHeader,
   ProgressBar, Select, StatCard, Tabs,
 } from "@/components/ui";
-import { formatCurrency, formatDate, downloadCsv } from "@/lib/utils";
+import { counted, downloadCsv, formatCurrency, formatDate } from "@/lib/utils";
 import { BUDGET_CATEGORIES, GREEK_TRIP_TYPES } from "@/lib/travel-config";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 
 interface GreekTripDetailProps {
@@ -24,7 +24,8 @@ interface GreekTripDetailProps {
 }
 
 export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
-  const { orgId, role, userId, orgTimeZone } = useOrg();
+  const { orgId, userId, orgTimeZone } = useOrg();
+  const { can } = usePermissions();
   const fileRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("overview");
@@ -43,14 +44,14 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
     day: "1", legType: "transportation", title: "", location: "", startTime: "", endTime: "", notes: "",
   });
 
-  const canManage = can(role, "manage_travel") || can(role, "edit_roster");
-  const canPushCharges = canManage || can(role, "manage_payments");
+  const canManage = can("manage_travel") || can("edit_roster");
+  const canPushCharges = canManage || can("manage_payments");
 
   const load = useCallback(async (oid: string) => {
     setLoading(true);
     const res = await fetch(`/api/greek/travel/${tripId}?org_id=${encodeURIComponent(oid)}`);
     if (res.ok) setData(await res.json());
-    else void toastResponseError(res, "Failed to load trip");
+    else void toastResponseError(res, "Couldn't load the trip. Reload the page to try again.");
     setLoading(false);
   }, [tripId]);
 
@@ -149,8 +150,8 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
         audience: trip.visibility === "exec_only" ? ["officers"] : ["all"],
       }),
     });
-    if (res.ok) toast.success("Announcement posted with RSVP link");
-    else void toastResponseError(res, "Failed to post announcement");
+    if (res.ok) toast.success("Members can now see this trip and answer");
+    else void toastResponseError(res, "Couldn't tell members. Try again.");
   }
 
   async function toggleChecklist(itemId: string) {
@@ -161,7 +162,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
       body: JSON.stringify({ orgId, action: "toggle", itemId }),
     });
     if (res.ok) load(orgId);
-    else void toastResponseError(res, "Failed to update checklist");
+    else void toastResponseError(res, "Couldn't save the checklist. Try again.");
   }
 
   async function addChecklistItem() {
@@ -174,7 +175,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
     if (res.ok) {
       setChecklistLabel("");
       load(orgId);
-    } else void toastResponseError(res, "Failed to add item");
+    } else void toastResponseError(res, "Couldn't add that. Try again.");
   }
 
   async function markAllChecklist() {
@@ -185,7 +186,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
       body: JSON.stringify({ orgId, action: "mark_all_complete" }),
     });
     if (res.ok) load(orgId);
-    else void toastResponseError(res, "Failed to mark all complete");
+    else void toastResponseError(res, "Couldn't save the checklist. Try again.");
   }
 
   async function inviteAll() {
@@ -199,7 +200,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
     if (res.ok) {
       toast.success(`Invited ${d.invited ?? 0} members`);
       load(orgId);
-    } else void toastResponseError(res, "Failed to invite members");
+    } else void toastResponseError(res, "Couldn't invite members. Try again.");
   }
 
   async function addMember() {
@@ -212,7 +213,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
     if (res.ok) {
       setAddMemberId("");
       load(orgId);
-    } else void toastResponseError(res, "Failed to add member");
+    } else void toastResponseError(res, "Couldn't add this person. Try again.");
   }
 
   async function updateRsvp(memberId: string, status: string, dietaryNotes?: string) {
@@ -223,7 +224,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
       body: JSON.stringify({ orgId, action: "rsvp", memberId, status, dietaryNotes }),
     });
     if (res.ok) load(orgId);
-    else void toastResponseError(res, "Failed to update RSVP");
+    else void toastResponseError(res, "Couldn't save that answer. Try again.");
   }
 
   async function saveBudgetItem() {
@@ -243,7 +244,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
       setBudgetOpen(false);
       setBudgetForm({ category: "transportation", description: "", estCost: "" });
       load(orgId);
-    } else void toastResponseError(res, "Failed to add budget item");
+    } else void toastResponseError(res, "Couldn't add the cost. Try again.");
   }
 
   async function addLeg() {
@@ -263,11 +264,11 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
       }),
     });
     if (res.ok) {
-      toast.success("Itinerary leg added");
+      toast.success("Added to the schedule");
       setLegOpen(false);
       setLegForm({ day: legForm.day, legType: "transportation", title: "", location: "", startTime: "", endTime: "", notes: "" });
       load(orgId);
-    } else void toastResponseError(res, "Failed to add leg");
+    } else void toastResponseError(res, "Couldn't add that step. Try again.");
   }
 
   async function uploadDocument(file: File) {
@@ -283,7 +284,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
       load(orgId);
     } else {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Upload failed");
+      toast.error((err as { error?: string }).error ?? "Couldn't upload that file. Try again.");
     }
   }
 
@@ -319,11 +320,11 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
     const data = await res.json();
     setPushing(false);
     if (res.ok) {
-      toast.success(data.message ?? "Charges pushed");
+      toast.success(data.message ?? "Members charged");
       setPushOpen(false);
       load(orgId);
     } else {
-      toast.error(data.error ?? "Failed to push charges");
+      toast.error(data.error ?? "Couldn't charge members. Check their dues, then try again.");
     }
   }
 
@@ -363,11 +364,11 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
           canManage ? (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <Button variant="secondary" size="sm" icon={<Send size={14} />} onClick={shareAnnouncement}>
-                Share with chapter
+                Tell members
               </Button>
               {canPushCharges && perMemberCost > 0 && attending > 0 && (
                 <Button size="sm" icon={<CreditCard size={14} />} onClick={() => setPushOpen(true)}>
-                  Push dues
+                  Charge members
                 </Button>
               )}
               <Select
@@ -501,7 +502,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
       {tab === "roster" && (
         <Card>
           <CardHeader
-            title="RSVP roster"
+            title="Who's coming"
             icon={<Users size={16} />}
             action={
               canManage ? (
@@ -643,10 +644,10 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
           <CardHeader
             title="Day-by-day itinerary"
             icon={<Calendar size={16} />}
-            action={canManage ? <Button size="sm" onClick={() => setLegOpen(true)}>Add leg</Button> : undefined}
+            action={canManage ? <Button size="sm" onClick={() => setLegOpen(true)}>Add a step</Button> : undefined}
           />
           {legsByDay.length === 0 ? (
-            <EmptyState title="No itinerary legs" description="Add transportation, accommodation, and activity legs per day." />
+            <EmptyState title="Nothing planned yet" description="Add travel, places to stay and activities." />
           ) : (
             <div className="ds-page-stack" style={{ gap: 16 }}>
               {legsByDay.map(([day, dayLegs]) => (
@@ -667,7 +668,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
                           )}
                           {Boolean(leg.confirmation_number) && (
                             <p className="type-small" style={{ margin: "4px 0 0", fontFamily: "var(--font-mono)" }}>
-                              Conf: {String(leg.confirmation_number)}
+                              Booking: {String(leg.confirmation_number)}
                             </p>
                           )}
                         </div>
@@ -695,7 +696,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
               action={canManage ? <Button size="sm" onClick={() => setBudgetOpen(true)}>Add line item</Button> : undefined}
             />
             {budget.length === 0 ? (
-              <EmptyState title="No budget items" />
+              <EmptyState title="No costs yet" />
             ) : (
               <div className="ds-table-wrap">
                 <table className="ds-table">
@@ -703,7 +704,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
                     <tr>
                       <th>Category</th>
                       <th>Description</th>
-                      <th className="ds-table-num">Est.</th>
+                      <th className="ds-table-num">Planned</th>
                       <th className="ds-table-num">Actual</th>
                     </tr>
                   </thead>
@@ -793,7 +794,7 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
         </Card>
       )}
 
-      <Modal open={budgetOpen} onClose={() => setBudgetOpen(false)} title="Add budget line item"
+      <Modal open={budgetOpen} onClose={() => setBudgetOpen(false)} title="Add a cost"
         footer={
           <>
             <Button variant="secondary" onClick={() => setBudgetOpen(false)}>Cancel</Button>
@@ -813,23 +814,23 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
         </div>
       </Modal>
 
-      <Modal open={legOpen} onClose={() => setLegOpen(false)} title="Add itinerary leg"
+      <Modal open={legOpen} onClose={() => setLegOpen(false)} title="Add to the schedule"
         footer={
           <>
             <Button variant="secondary" onClick={() => setLegOpen(false)}>Cancel</Button>
-            <Button onClick={addLeg} disabled={!legForm.title.trim()}>Add leg</Button>
+            <Button onClick={addLeg} disabled={!legForm.title.trim()}>Add a step</Button>
           </>
         }
       >
         <div className="ds-page-stack" style={{ gap: 12 }}>
           <Input label="Day" type="number" value={legForm.day} onChange={(e) => setLegForm({ ...legForm, day: e.target.value })} />
           <Select
-            label="Leg type"
+            label="Kind"
             value={legForm.legType}
             onChange={(e) => setLegForm({ ...legForm, legType: e.target.value })}
             options={[
               { value: "transportation", label: "Transportation" },
-              { value: "accommodation", label: "Accommodation" },
+              { value: "accommodation", label: "Place to stay" },
               { value: "activity", label: "Activity" },
             ]}
           />
@@ -846,17 +847,17 @@ export function GreekTripDetail({ tripId }: GreekTripDetailProps) {
       <Modal
         open={pushOpen}
         onClose={() => setPushOpen(false)}
-        title="Push travel charges"
+        title="Charge members for this trip"
         footer={
           <>
             <Button variant="secondary" onClick={() => setPushOpen(false)}>Cancel</Button>
-            <Button loading={pushing} onClick={pushCharges}>Push to Payments</Button>
+            <Button loading={pushing} onClick={pushCharges}>Charge them</Button>
           </>
         }
       >
         <div className="ds-page-stack" style={{ gap: 12 }}>
           <p className="type-body" style={{ margin: 0 }}>
-            Charge <strong>{attending}</strong> attending member(s) at{" "}
+            Charge <strong>{counted(attending, "member")}</strong> who {attending === 1 ? "is" : "are"} going{" "}
             <strong>{formatCurrency(perMemberCost)}</strong> each.
           </p>
           <Input

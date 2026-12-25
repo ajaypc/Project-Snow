@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Download, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 import { createClient } from "@/lib/supabase/client";
+import { safeFileName, uploadPrivateFile } from "@/lib/supabase/private-files";
 import { Button, Modal } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import { formatBytes } from "@/components/documents/document-card";
@@ -12,22 +13,19 @@ import type { Document } from "@/types";
 interface DocumentVersion {
   id: string;
   version: number;
-  url: string;
-  storage_path: string;
   created_at: string;
 }
 
 interface DocumentVersionHistoryProps {
   doc: Document;
   orgId: string;
-  userId: string;
   open: boolean;
   onClose: () => void;
   onUpdated: () => void;
 }
 
 export function DocumentVersionHistory({
-  doc, orgId, userId, open, onClose, onUpdated,
+  doc, orgId, open, onClose, onUpdated,
 }: DocumentVersionHistoryProps) {
   const supabase = createClient();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -38,7 +36,7 @@ export function DocumentVersionHistory({
   const load = useCallback(async () => {
     const { data } = await supabase
       .from("document_versions")
-      .select("id, version, url, storage_path, created_at")
+      .select("id, version, created_at")
       .eq("document_id", doc.id)
       .order("version", { ascending: false });
     setVersions((data ?? []) as DocumentVersion[]);
@@ -51,39 +49,22 @@ export function DocumentVersionHistory({
   async function uploadNewVersion(file: File) {
     setUploading(true);
     const nextVersion = currentVersion + 1;
-    const path = `${orgId}/${Date.now()}-v${nextVersion}-${file.name}`;
+    const up = await uploadPrivateFile(supabase, {
+      bucket: "documents", path: `${orgId}/${Date.now()}-v${nextVersion}-${safeFileName(file.name)}`, file, owner: { orgId },
+    });
+    if (!up.ok) { toast.error(up.error); setUploading(false); return; }
 
-    const { data: stored, error: uploadError } = await supabase.storage
-      .from("documents")
-      .upload(path, file, { upsert: false });
-
-    if (uploadError) {
-      toast.error(uploadError.message);
-      setUploading(false);
+    const res = await fetch(`/api/documents/${doc.id}/version`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orgId, storagePath: up.path, fileSizeBytes: file.size, mimeType: file.type }),
+    });
+    setUploading(false);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({})) as { error?: string };
+      toast.error(data.error ?? "Couldn't save the new version. Try again.");
       return;
     }
-
-    const { data: urlData } = supabase.storage.from("documents").getPublicUrl(stored.path);
-
-    await supabase.from("document_versions").insert({
-      document_id: doc.id,
-      version: currentVersion,
-      storage_path: doc.storage_path,
-      url: doc.url,
-      uploaded_by: userId,
-    });
-
-    const { error: updateError } = await supabase.from("documents").update({
-      storage_path: stored.path,
-      url: urlData.publicUrl,
-      version: nextVersion,
-      file_size_bytes: file.size,
-      mime_type: file.type,
-      uploaded_by: userId,
-    }).eq("id", doc.id);
-
-    setUploading(false);
-    if (updateError) { toast.error(updateError.message); return; }
     toast.success(`Uploaded version ${nextVersion}`);
     onUpdated();
     onClose();
@@ -93,7 +74,7 @@ export function DocumentVersionHistory({
     <Modal
       open={open}
       onClose={onClose}
-      title={`Version history — ${doc.title}`}
+      title={`Earlier versions of ${doc.title}`}
       footer={<Button variant="secondary" onClick={onClose}>Close</Button>}
     >
       <div className="space-y-4">
@@ -106,7 +87,7 @@ export function DocumentVersionHistory({
             {versions.map((v) => (
               <li key={v.id} className="flex items-center justify-between p-2 rounded-lg border border-border text-sm">
                 <span>v{v.version} · {formatDate(v.created_at)}</span>
-                <a href={v.url} download className="text-greek-600 flex items-center gap-1">
+                <a href={`/api/documents/${doc.id}/version?version_id=${v.id}`} target="_blank" rel="noopener noreferrer" className="text-greek-600 flex items-center gap-1">
                   <Download size={14} /> Download
                 </a>
               </li>

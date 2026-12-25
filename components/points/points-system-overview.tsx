@@ -3,6 +3,7 @@ import { formatDate } from "@/lib/utils";
 
 import { Trophy } from "lucide-react";
 import { Avatar, Badge, Card, EmptyState } from "@/components/ui";
+import { totalPoints } from "@/lib/points-total";
 import type { MemberProfile } from "@/types";
 
 interface PointEntry {
@@ -38,9 +39,6 @@ export function PointsSystemOverview({
   currentMemberId,
   isOfficer = false,
 }: PointsSystemOverviewProps) {
-  const myRow = currentMemberId
-    ? leaderboard.find((m) => m.id === currentMemberId)
-    : undefined;
   const myRank = currentMemberId
     ? (rankByMemberId?.get(currentMemberId) ?? leaderboard.findIndex((m) => m.id === currentMemberId) + 1)
     : 0;
@@ -66,7 +64,7 @@ export function PointsSystemOverview({
           <h2 className="type-h2">Top members</h2>
           <Card padding="none">
             {leaderboard.length === 0 ? (
-              <EmptyState icon={<Trophy size={20} />} title="No standings yet" />
+              <EmptyState icon={<Trophy size={20} />} title="No points yet" />
             ) : (
               <div className="ds-table-wrap">
                 <table className="ds-table">
@@ -98,7 +96,7 @@ export function PointsSystemOverview({
                           <td className="ds-td-num" style={{ fontFamily: "var(--font-mono)" }}>{m.pts}</td>
                           <td>
                             <Badge
-                              label={m.pts >= eligibilityMin ? "Eligible" : "Below min"}
+                              label={m.pts >= eligibilityMin ? "Eligible" : "Below minimum"}
                               color={m.pts >= eligibilityMin ? "green" : "yellow"}
                             />
                           </td>
@@ -126,7 +124,7 @@ export function PointsSystemOverview({
               )}
               <div>
                 <p className="type-label">Total points</p>
-                <p className="type-display" style={{ fontSize: 28, margin: 0 }}>{myRow?.pts ?? 0}</p>
+                <p className="type-display" style={{ fontSize: 28, margin: 0 }}>{totalPoints(myEntries)}</p>
               </div>
             </div>
             {categoryBreakdown.size > 0 && (
@@ -137,7 +135,7 @@ export function PointsSystemOverview({
               </div>
             )}
             {myEvents.length === 0 ? (
-              <p className="type-small" style={{ color: "var(--color-text-secondary)" }}>No point events yet.</p>
+              <p className="type-small" style={{ color: "var(--color-text-secondary)" }}>Nothing here yet.</p>
             ) : (
               <div className="ds-table-wrap">
                 <table className="ds-table">

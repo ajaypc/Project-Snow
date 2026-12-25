@@ -1,38 +1,30 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { buildInstallmentSchedule, clampInstallments } from "@/lib/payment-plan";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
 
-  const { data: payments } = await supabase
-    .from("payments")
-    .select("id")
-    .eq("org_id", orgId);
-
-  const paymentIds = (payments ?? []).map((p) => p.id);
-  if (paymentIds.length === 0) return NextResponse.json([]);
-
-  const { data, error } = await supabase
+  const { data, error } = await fetchAllRows(() => supabase
     .from("payment_plans")
-    .select("*, payments(id, amount, paid_amount, status, due_date, member_profiles(full_name, email))")
-    .in("payment_id", paymentIds)
-    .order("created_at", { ascending: false });
+    .select("*, payments!inner(id, amount, paid_amount, status, due_date, member_profiles(full_name, email))")
+    .eq("payments.org_id", orgId));
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(data ?? []);
+  return NextResponse.json(data.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))));
 }
 
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { paymentId, installments } = await request.json();
   if (!paymentId || !installments) {
@@ -45,7 +37,7 @@ export async function POST(request: Request) {
     .eq("id", paymentId)
     .single();
 
-  if (payErr || !payment) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
+  if (payErr || !payment) return NextResponse.json({ error: "We couldn't find that charge." }, { status: 404 });
   if (payment.status === "paid") return NextResponse.json({ error: "Payment already paid" }, { status: 400 });
 
   const remaining = Number(payment.amount) - Number(payment.paid_amount);

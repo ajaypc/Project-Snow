@@ -27,10 +27,10 @@ export async function GET() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const membership = await loadActiveMembershipServer(user.id);
-  if (!membership) return NextResponse.json({ error: "Not in an organization" }, { status: 403 });
+  if (!membership) return NextResponse.json({ error: "You aren't in a chapter, team or club yet." }, { status: 403 });
   if (!["fraternity", "sorority"].includes(membership.orgType)) {
     return NextResponse.json({ error: "GreekMatch is only for Greek organizations" }, { status: 403 });
   }

@@ -1,25 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 import { z } from "zod";
-import { can, type RoleName } from "@/lib/permissions";
 import { dbError } from "@/lib/api/errors";
 
-const voteBody = z.object({ pollId: z.string().uuid(), optionIndex: z.number().int().min(0).max(50) });
-
-async function roleForOrg(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
-  orgId: string,
-): Promise<RoleName> {
-  const { data } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("org_id", orgId)
-    .neq("status", "removed")
-    .maybeSingle();
-  return String(data?.role ?? "general_member") as RoleName;
-}
+const voteBody = z.object({ pollId: z.guid(), optionIndex: z.number().int().min(0).max(50) });
 
 async function writeClient() {
   try {
@@ -37,7 +22,7 @@ export async function GET(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const eventId = new URL(request.url).searchParams.get("event_id");
   if (!eventId) return NextResponse.json({ error: "event_id required" }, { status: 400 });
@@ -64,26 +49,24 @@ export async function POST(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { eventId, orgId, question, options } = await request.json();
   if (!eventId || !orgId || !question?.trim()) {
     return NextResponse.json({ error: "eventId, orgId, and question required" }, { status: 400 });
   }
 
-  const role = await roleForOrg(supabase, user.id, orgId);
-  if (!can(role, "manage_events")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requirePermission(supabase, orgId, "manage_events");
+  if (denied) return denied;
 
-  // The role check was for orgId; the event must belong to that organization.
+  // The permission check was for orgId; the event must belong to that organization.
   const { data: ownedEvent } = await supabase
     .from("events")
     .select("id")
     .eq("id", eventId)
     .eq("org_id", orgId)
     .maybeSingle();
-  if (!ownedEvent) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!ownedEvent) return NextResponse.json({ error: "We couldn't find that event." }, { status: 404 });
 
   const opts = Array.isArray(options)
     ? options.map((o: string) => String(o).trim()).filter(Boolean)

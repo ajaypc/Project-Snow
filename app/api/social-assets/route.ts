@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const orgId = new URL(request.url).searchParams.get("org_id");
   if (!orgId) return NextResponse.json({ error: "org_id required" }, { status: 400 });
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, title, assetType, content, fileUrl } = await request.json();
   if (!orgId || !title) return NextResponse.json({ error: "orgId and title required" }, { status: 400 });
@@ -40,7 +40,7 @@ export async function DELETE(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const id = new URL(request.url).searchParams.get("id");
   const orgId = new URL(request.url).searchParams.get("org_id");
@@ -48,7 +48,7 @@ export async function DELETE(request: Request) {
 
   const { data: row } = await supabase.from("social_assets").select("org_id").eq("id", id).single();
   if (!row || row.org_id !== orgId) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
   }
 
   const { error } = await supabase.from("social_assets").delete().eq("id", id);

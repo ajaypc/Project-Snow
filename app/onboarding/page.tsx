@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 import { OnboardingRegalTheme } from "@/components/onboarding/onboarding-regal-theme";
 import { homePathForOrgType } from "@/lib/resolve-home";
+import { loadSuspendedChapters } from "@/lib/suspended-memberships";
 import { normalizeInviteCode } from "@/lib/invite-links";
 
 export const metadata = { title: "Onboarding" };
@@ -35,6 +36,8 @@ export default async function OnboardingRoute({
       const orgType = Array.isArray(org) ? org[0]?.type : org?.type;
       redirect(homePathForOrgType(orgType));
     }
+    // Their chapter hasn't gone: they see why they can't open it, and can appeal.
+    if ((await loadSuspendedChapters(supabase)).length > 0) redirect("/suspended");
   }
 
   return (

@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { Badge, Button, Card, CardHeader, EmptyState, Input, Select } from "@/components/ui";
 import { mutate } from "@/lib/client/mutate";
 import { checkSeating, MAX_SEATS, parseSeats, type SeatingIssue } from "@/lib/trip-seating";
+import { counted } from "@/lib/utils";
 
 export interface TripDriverRow {
   id: string;
@@ -167,7 +168,7 @@ export function TripSeatingPanel({
                             icon={<Trash2 size={14} />}
                             disabled={busy}
                             onClick={() => {
-                              if (d.riders.length === 0 || confirm(`Remove this car? ${d.riders.length} rider(s) will need a new seat.`)) {
+                              if (d.riders.length === 0 || confirm(`Remove this car? ${counted(d.riders.length, "rider")} will need a new seat.`)) {
                                 void post({ action: "remove_driver", driverId: d.driverId }, "Driver removed");
                               }
                             }}

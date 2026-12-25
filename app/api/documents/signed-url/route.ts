@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { canViewDocument, createDocumentSignedUrl } from "@/lib/document-access";
 import type { RoleName } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { loadCan } from "@/lib/api-org-role";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const documentId = searchParams.get("document_id");
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
     .maybeSingle();
 
   if (!membership) {
-    return NextResponse.json({ error: "Not a member of this organization" }, { status: 403 });
+    return NextResponse.json({ error: "You aren't a member here." }, { status: 403 });
   }
 
   const { data: doc, error: docErr } = await supabase
@@ -35,11 +36,11 @@ export async function GET(request: Request) {
     .maybeSingle();
 
   if (docErr || !doc) {
-    return NextResponse.json({ error: "Document not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that document." }, { status: 404 });
   }
 
   const role = String(membership.role ?? "general_member") as RoleName;
-  if (!canViewDocument(role, Boolean(doc.is_private))) {
+  if (!canViewDocument(await loadCan(supabase, orgId), role, Boolean(doc.is_private))) {
     return NextResponse.json({ error: "You do not have access to this document" }, { status: 403 });
   }
 

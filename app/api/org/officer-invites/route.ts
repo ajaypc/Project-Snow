@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requestOrigin } from "@/lib/auth-providers";
 import { getPublicAppOrigin } from "@/lib/supabase/public-config";
+import { logError } from "@/lib/api/errors";
 
 /**
  * Officer invites (migration 214): one email, one seat, works once. Only the
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
     supabase.from("org_positions").select("id, key, title, sort_order").eq("org_id", orgId).order("sort_order"),
   ]);
   if (invites.error || seats.error) {
-    console.error("[officer invites] read failed", (invites.error ?? seats.error)?.message);
+    logError("officer invites: read failed", invites.error ?? seats.error);
     return NextResponse.json({ error: "Could not load officer invites. Try again." }, { status: 500 });
   }
   return NextResponse.json({ invites: invites.data, seats: seats.data });
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
           : error.code === "42501"
             ? "Only the president or an owner can give seats."
             : "Could not create the invite. Try again.";
-    if (error.code !== "42501" && !/invalid_email|seat_not_found/.test(error.message)) console.error("[officer invites] create failed", error.message);
+    if (error.code !== "42501" && !/invalid_email|seat_not_found/.test(error.message)) logError("officer invites: create failed", error);
     return NextResponse.json({ error: message }, { status: error.code === "42501" ? 403 : 400 });
   }
 
@@ -82,7 +83,7 @@ export async function DELETE(request: Request) {
   if (!id) return NextResponse.json({ error: "Choose an invite." }, { status: 400 });
   const { error } = await supabase.rpc("revoke_officer_invite", { p_invite_id: id });
   if (error) {
-    if (error.code !== "42501") console.error("[officer invites] revoke failed", error.message);
+    if (error.code !== "42501") logError("officer invites: revoke failed", error);
     return NextResponse.json({ error: "Could not take the invite back. Try again." }, { status: error.code === "42501" ? 403 : 500 });
   }
   return NextResponse.json({ ok: true });

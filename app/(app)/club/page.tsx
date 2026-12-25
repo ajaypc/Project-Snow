@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireOrgProduct } from "@/lib/org-access";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
+import { loadCan } from "@/lib/api-org-role";
 import { isDashboardOfficer } from "@/lib/dashboard-roles";
 import { getUniversityById } from "@/lib/university-colors";
 import {
@@ -13,22 +15,23 @@ import { MemberSnapshot } from "@/components/dashboard/member-snapshot";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { Calendar, DollarSign, HandHeart, Users, Zap } from "lucide-react";
 import type { Event, MemberProfile, Task } from "@/types";
+import { memberBalance } from "@/lib/member-home";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Organization Dashboard" };
+export const metadata = { title: "Club home" };
 
-function campusDescription(university: ReturnType<typeof getUniversityById>): string | undefined {
+function campusDescription(university: ReturnType<typeof getUniversityById>, campus: string | null): string | undefined {
   if (university) {
     return `${university.name} colors active · Change campus in Settings`;
   }
-  return "Set your university in Settings for campus colors";
+  return campus || "Set your university in Settings for campus colors";
 }
 
 export default async function ClubDashboardPage() {
   const { orgId, role, userId } = await requireOrgProduct(["club"]);
   const isOfficer = isDashboardOfficer(role);
   const supabase = await createClient();
-  const { data: orgRow } = await supabase.from("organizations").select("name, settings").eq("id", orgId).single();
+  const { data: orgRow } = await supabase.from("organizations").select("name, settings, campus").eq("id", orgId).single();
   const orgName = String(orgRow?.name ?? "");
   const settings = (orgRow?.settings ?? {}) as Record<string, unknown>;
   const university = getUniversityById(
@@ -50,6 +53,10 @@ export default async function ClubDashboardPage() {
       ? await supabase.from("club_service_hours").select("hours, verified").eq("org_id", orgId).eq("member_id", memberId)
       : { data: [] as Array<{ hours: number; verified: boolean }> };
 
+    const { data: charges } = myProfile?.id
+      ? await supabase.from("payments").select("member_id, amount, paid_amount, status, due_date").eq("org_id", orgId).eq("member_id", myProfile.id).not("status", "in", "(waived,refunded)")
+      : { data: [] };
+    const balance = memberBalance(charges ?? [], myProfile?.id);
     const events = (eventsRes.data ?? []) as Event[];
     const assigneeIds = new Set(((assigneesRes.data ?? []) as Array<{ task_id: string }>).map((r) => r.task_id));
     const myTasks = ((tasksRes.data ?? []) as Task[]).filter(
@@ -61,12 +68,12 @@ export default async function ClubDashboardPage() {
     return (
       <DashboardPageShell
         product="club"
-        title="Organization Dashboard"
+        title="Club home"
         orgName={orgName}
         isOfficer={false}
         description="Your service hours, events, and tasks"
       >
-        <MemberSnapshot profile={myProfile} events={events} myTasks={myTasks} />
+        <MemberSnapshot profile={myProfile} events={events} myTasks={myTasks} balance={balance} />
 
         <div className="ds-stat-grid">
           <StatCard title="Your service hours" value={myHours.toFixed(1)} delta={`${myVerified.toFixed(1)} verified`} icon={<HandHeart size={18} />} />
@@ -91,7 +98,7 @@ export default async function ClubDashboardPage() {
         </Card>
 
         <ProductHomeShortcuts
-          title="Organization modules"
+          title="Go to"
           product="club"
           links={[
             { href: "/club/service-hours", label: "Service hours" },
@@ -105,14 +112,19 @@ export default async function ClubDashboardPage() {
     );
   }
 
-  const [membersRes, paymentsRes, eventsRes, appsRes, hoursRes, tasksRes] = await Promise.all([
+  const can = await loadCan(supabase, orgId);
+  // The database hides these from everyone else, and hidden must not read as "none".
+  const seesApplicants = can("edit_roster") || can("manage_org_settings");
+  const [membersRes, paymentsRes, eventsRes, appsRes, hoursRes, tasksRes, seesDuesRes] = await Promise.all([
     supabase.from("member_profiles").select("id, membership_status, payment_status").eq("org_id", orgId),
-    supabase.from("payments").select("amount, paid_amount, status").eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("payment_charges").select("id, amount, paid_amount, status").eq("org_id", orgId)),
     supabase.from("events").select("id, title, starts_at, type").eq("org_id", orgId).gte("starts_at", new Date().toISOString()).order("starts_at").limit(5),
     supabase.from("club_membership_applications").select("id, full_name, status, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(6),
-    supabase.from("club_service_hours").select("hours, verified").eq("org_id", orgId),
+    fetchAllRows(() => supabase.from("club_service_hours").select("id, hours, verified").eq("org_id", orgId)),
     supabase.from("tasks").select("id, title, due_date, status").eq("org_id", orgId).neq("status", "done").order("due_date").limit(5),
+    supabase.rpc("can_view_org_payments", { p_org_id: orgId }),
   ]);
+  const seesDues = seesDuesRes.data === true;
 
   const members = membersRes.data ?? [];
   const payments = paymentsRes.data ?? [];
@@ -132,19 +144,21 @@ export default async function ClubDashboardPage() {
   return (
     <DashboardPageShell
       product="club"
-      title="Organization Dashboard"
+      title="Club home"
       orgName={orgName}
       isOfficer
-      description={campusDescription(university)}
+      description={campusDescription(university, orgRow?.campus ? String(orgRow.campus) : null)}
       action={(
         <div className="flex items-center gap-3 flex-wrap justify-end">
-          <ClubPulseBadge activeMembers={activeMembers} collectionRate={collectionRate} />
-          <Link href="/events/new">
-            <Button size="sm" className="officer-touch">
-              <Calendar size={14} />
-              Plan event
-            </Button>
-          </Link>
+          {seesDues && totalExpected > 0 && <ClubPulseBadge activeMembers={activeMembers} collectionRate={collectionRate} />}
+          {can("manage_events") && (
+            <Link href="/events/new">
+              <Button size="sm" className="officer-touch">
+                <Calendar size={14} />
+                New event
+              </Button>
+            </Link>
+          )}
         </div>
       )}
     >
@@ -152,22 +166,22 @@ export default async function ClubDashboardPage() {
         <Alert
           type="info"
           title={`${pendingApps} membership application${pendingApps > 1 ? "s" : ""} pending`}
-          description="Review applicants and move them through your membership pipeline."
+          description="Review them and decide who joins."
         />
       )}
 
       <div className="ds-stat-grid">
         <StatCard title="Active members" value={activeMembers} icon={<Users size={18} />} />
-        <StatCard title="Dues collected" value={`${collectionRate}%`} delta={formatCurrency(totalCollected)} icon={<DollarSign size={18} />} />
+        {seesDues && <StatCard title="Dues collected" value={totalExpected > 0 ? `${collectionRate}%` : "—"} delta={totalExpected > 0 ? formatCurrency(totalCollected) : "No charges yet"} icon={<DollarSign size={18} />} />}
         <StatCard title="Service hours" value={totalHours.toFixed(1)} delta={`${verifiedHours.toFixed(1)} verified`} icon={<HandHeart size={18} />} />
         <StatCard title="Upcoming events" value={events.length} icon={<Calendar size={18} />} />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader title="Membership pipeline" icon={<Zap size={16} />} action={<Link href="/club/membership" className="text-xs text-club-600 hover:underline">Manage</Link>} />
+        {seesApplicants && <Card>
+          <CardHeader title="Applications" icon={<Zap size={16} />} action={<Link href="/club/membership" className="text-xs text-club-600 hover:underline">Manage</Link>} />
           {applications.length === 0 ? (
-            <EmptyState icon={<Users size={20} />} title="No applications yet" description="Track interest forms and onboarding for new members." />
+            <EmptyState icon={<Users size={20} />} title="No applications yet" description="Applicants you add show here." />
           ) : (
             <div className="space-y-2">
               {applications.map((a) => (
@@ -178,18 +192,18 @@ export default async function ClubDashboardPage() {
               ))}
             </div>
           )}
-        </Card>
+        </Card>}
 
         <Card>
           <CardHeader title="Service & impact" icon={<HandHeart size={16} />} action={<Link href="/club/service-hours" className="text-xs text-club-600 hover:underline">Log hours</Link>} />
           <ProgressBar
             value={totalHours > 0 ? Math.round((verifiedHours / totalHours) * 100) : 0}
-            label={`${verifiedHours.toFixed(1)} of ${totalHours.toFixed(1)} hours verified`}
+            label={`${verifiedHours.toFixed(1)} of ${totalHours.toFixed(1)} hours checked by an officer`}
             color="green"
             size="md"
           />
           <p className="text-xs text-muted-foreground mt-3">
-            Track volunteer work for awards, university recognition, and national org requirements.
+            Log volunteer hours for awards and your university.
           </p>
         </Card>
 
@@ -227,7 +241,7 @@ export default async function ClubDashboardPage() {
       </div>
 
       <ProductHomeShortcuts
-        title="Organization modules"
+        title="Go to"
         product="club"
         links={[
           { href: "/club/membership", label: "Membership" },

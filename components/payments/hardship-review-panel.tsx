@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Heart } from "lucide-react";
 import toast from "react-hot-toast";
-import { Badge, Button, Card, CardHeader, Input } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, EmptyState, Input } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 interface HardshipRow {
@@ -18,9 +19,11 @@ interface HardshipRow {
 
 interface HardshipReviewPanelProps {
   orgId: string | null;
+  /** Say so when nobody is waiting, instead of showing nothing. */
+  showEmpty?: boolean;
 }
 
-export function HardshipReviewPanel({ orgId }: HardshipReviewPanelProps) {
+export function HardshipReviewPanel({ orgId, showEmpty }: HardshipReviewPanelProps) {
   const [rows, setRows] = useState<HardshipRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [approvedAmounts, setApprovedAmounts] = useState<Record<string, string>>({});
@@ -58,18 +61,20 @@ export function HardshipReviewPanel({ orgId }: HardshipReviewPanelProps) {
       load();
     } else {
       const err = await res.json();
-      toast.error(err.error ?? "Failed");
+      toast.error(err.error ?? "Couldn't save your decision. Try again.");
     }
   }
 
   const pending = rows.filter((r) => r.status === "pending");
 
-  // Only takes space when there is a request to decide.
-  if (loading || pending.length === 0) return null;
+  if (loading) return null;
+  if (pending.length === 0) {
+    return showEmpty ? <EmptyState icon={<Heart size={24} />} title="Nobody is waiting for an answer" description="Requests for help with dues show here." /> : null;
+  }
 
   return (
     <Card>
-      <CardHeader title="Hardship requests" description={`${pending.length} pending`} />
+      <CardHeader title="Requests for help with dues" description={`${pending.length} waiting`} />
       <div className="space-y-3">
         {pending.map((r) => (
           <div key={r.id} className="p-3 rounded-lg border border-border space-y-2">
@@ -84,7 +89,7 @@ export function HardshipReviewPanel({ orgId }: HardshipReviewPanelProps) {
             </div>
             <p className="text-sm text-muted-foreground line-clamp-3">{r.reason}</p>
             <Input
-              label="Approved amount due ($)"
+              label="New amount due ($)"
               type="number"
               placeholder={r.requested_amount != null ? String(r.requested_amount) : "0"}
               value={approvedAmounts[r.id] ?? ""}

@@ -5,12 +5,14 @@ import { HandHeart } from "lucide-react";
 import toast from "react-hot-toast";
 import { useOrg } from "@/hooks/use-org";
 import {
-  ActionMenu, Badge, Button, Card, EmptyState, Input, Modal,
+  Badge, Button, Card, EmptyState, Input, Modal,
   PageHeader, ProgressBar, Select, Skeleton, Textarea,
 } from "@/components/ui";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { isClubOrg } from "@/lib/utils";
 import type { MemberProfile } from "@/types";
+import { todayInZone } from "@/lib/datetime";
+import { formatDate } from "@/lib/utils";
 
 const SERVICE_TYPES = [
   { value: "community_service", label: "Community service" },
@@ -20,6 +22,12 @@ const SERVICE_TYPES = [
   { value: "environmental", label: "Environmental" },
   { value: "other", label: "Other" },
 ];
+
+/** The activity is saved as "who — type — notes"; the first two have their own place on the card. */
+function notesOf(e: HourEntry): string {
+  if (!e.organization_served) return "";
+  return e.activity.split(" — ").filter((part) => part !== e.organization_served && part !== e.service_type).join(" — ");
+}
 
 interface HourEntry {
   id: string;
@@ -34,7 +42,8 @@ interface HourEntry {
 }
 
 export default function ClubServiceHoursPage() {
-  const { orgId, orgType, role } = useOrg();
+  const { orgId, orgType, orgTimeZone } = useOrg();
+  const { can } = usePermissions();
   const [entries, setEntries] = useState<HourEntry[]>([]);
   const [members, setMembers] = useState<MemberProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,7 +56,7 @@ export default function ClubServiceHoursPage() {
     organizationServed: "",
     serviceType: "community_service",
     activityNotes: "",
-    eventDate: "",
+    eventDate: todayInZone(orgTimeZone),
   });
 
   const load = useCallback(async (oid: string) => {
@@ -71,7 +80,7 @@ export default function ClubServiceHoursPage() {
     else setLoading(false);
   }, [orgId, orgType, load]);
 
-  const canVerify = can(role, "edit_roster");
+  const canVerify = can("edit_roster");
   const total = entries.reduce((s, e) => s + Number(e.hours), 0);
   const verified = entries.filter((e) => e.verified).reduce((s, e) => s + Number(e.hours), 0);
   const goalPct = goal.target_hours > 0 ? Math.min(100, Math.round((verified / Number(goal.target_hours)) * 100)) : 0;
@@ -91,14 +100,13 @@ export default function ClubServiceHoursPage() {
       toast.success("Goal updated");
       setGoalEdit(false);
       load(orgId);
-    }
+    } else toast.error("Couldn't save the goal. Try again.");
   }
 
+  const canLog = Number(form.hours) > 0 && Boolean(form.organizationServed.trim()) && (!canVerify || Boolean(form.memberId));
+
   async function logHours() {
-    if (!orgId || !form.hours || !form.organizationServed.trim()) {
-      toast.error("Member, hours, and organization served are required");
-      return;
-    }
+    if (!orgId || !canLog) return;
     const member = members.find((m) => m.id === form.memberId);
     const res = await fetch("/api/club/service-hours", {
       method: "POST",
@@ -123,12 +131,12 @@ export default function ClubServiceHoursPage() {
         organizationServed: "",
         serviceType: "community_service",
         activityNotes: "",
-        eventDate: "",
+        eventDate: todayInZone(orgTimeZone),
       });
       load(orgId);
     } else {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to log hours");
+      toast.error((err as { error?: string }).error ?? "Couldn't log the hours. Try again.");
     }
   }
 
@@ -154,23 +162,15 @@ export default function ClubServiceHoursPage() {
     <div className="ds-page-stack">
       <PageHeader
         title="Service hours"
-        description="Log community service for awards, dean's list recognition, and national org reporting"
+        description="Log your volunteer work. An officer verifies it."
         action={
-          <ActionMenu
-            label="Service hours"
-            items={[
-              { label: "Log service hours", onClick: () => setOpen(true) },
-              ...(canVerify
-                ? [{ label: "Edit semester goal", onClick: () => setGoalEdit(true) }]
-                : []),
-            ]}
-          />
+          <Button size="sm" onClick={() => setOpen(true)}>Log service hours</Button>
         }
       />
 
       <Card>
         <div className="flex items-start justify-between gap-4 flex-wrap mb-3">
-          <p className="text-sm font-semibold text-foreground">Semester goal — {goal.semester_label}</p>
+          <p className="text-sm font-semibold text-foreground">Goal: {goal.semester_label}</p>
           {canVerify && !goalEdit && (
             <Button variant="secondary" size="sm" onClick={() => setGoalEdit(true)}>
               Edit goal
@@ -224,21 +224,21 @@ export default function ClubServiceHoursPage() {
                   <p className="font-medium text-foreground">
                     {e.organization_served ?? e.activity}
                   </p>
-                  {e.organization_served && e.activity !== e.organization_served && (
-                    <p className="text-sm text-muted-foreground mt-0.5">{e.activity}</p>
+                  {notesOf(e) && (
+                    <p className="text-sm text-muted-foreground mt-0.5">{notesOf(e)}</p>
                   )}
                   <p className="text-xs text-muted-foreground mt-1">
                     {(e.member_profiles as { full_name?: string } | null)?.full_name ?? e.member_name ?? "Member"}
                     {" · "}{e.hours}h
                     {e.service_type ? ` · ${serviceTypeLabel(e.service_type)}` : ""}
-                    {e.event_date ? ` · ${e.event_date}` : ""}
+                    {e.event_date ? ` · ${formatDate(e.event_date)}` : ""}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <Badge label={e.verified ? "Verified" : "Pending"} color={e.verified ? "green" : "yellow"} />
                   {canVerify && (
                     <Button variant="secondary" size="sm" onClick={() => toggleVerified(e.id, e.verified)}>
-                      {e.verified ? "Unverify" : "Verify"}
+                      {e.verified ? "Undo verify" : "Verify"}
                     </Button>
                   )}
                 </div>
@@ -256,18 +256,22 @@ export default function ClubServiceHoursPage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button onClick={logHours}>Save</Button>
+            <Button onClick={logHours} disabled={!canLog}>Save</Button>
           </>
         }
       >
         <div className="space-y-4">
-          <Select
-            label="Member"
-            value={form.memberId}
-            onChange={(e) => setForm({ ...form, memberId: e.target.value })}
-            options={members.map((m) => ({ value: m.id, label: m.full_name }))}
-            placeholder="Select member"
-          />
+          {canVerify ? (
+            <Select
+              label="Member"
+              value={form.memberId}
+              onChange={(e) => setForm({ ...form, memberId: e.target.value })}
+              options={members.map((m) => ({ value: m.id, label: m.full_name }))}
+              placeholder="Select member"
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">These hours are logged for you. An officer verifies them.</p>
+          )}
           <Input
             label="Hours"
             type="number"
@@ -290,7 +294,7 @@ export default function ClubServiceHoursPage() {
             options={SERVICE_TYPES}
           />
           <Input
-            label="Organization served"
+            label="Who you helped"
             placeholder="e.g. Habitat for Humanity, Local food bank"
             value={form.organizationServed}
             onChange={(e) => setForm({ ...form, organizationServed: e.target.value })}

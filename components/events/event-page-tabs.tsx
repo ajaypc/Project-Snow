@@ -60,7 +60,7 @@ export function EventPageTabs({
         onChange={select}
       />
       {IDS.map((id) => (
-        <div key={id} role="tabpanel" hidden={tab !== id} className="flex flex-col gap-8">
+        <div key={id} role="tabpanel" className={tab === id ? "flex flex-col gap-8" : "hidden"}>
           {panels[id]}
         </div>
       ))}

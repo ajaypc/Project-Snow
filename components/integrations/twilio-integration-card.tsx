@@ -38,10 +38,10 @@ export function TwilioIntegrationCard({
     setTesting(false);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Test failed");
+      toast.error((data as { error?: string }).error ?? "Couldn't send the test text. Try again.");
       return;
     }
-    toast.success(`Test SMS sent to ${(data as { to?: string }).to ?? "your phone"}`);
+    toast.success(`Test text sent to ${(data as { to?: string }).to ?? "your phone"}`);
   }
 
   return (
@@ -50,10 +50,10 @@ export function TwilioIntegrationCard({
         <div>
           <p className="font-semibold text-sm flex items-center gap-2 text-foreground">
             <MessageSquare size={16} />
-            Twilio SMS
+            Texting (Twilio)
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            PNM texting, comms blasts, and task assignment texts. Each message is prefixed with your chapter name from Settings → Profile. Includes STOP/HELP and quiet hours (9pm–9am).
+            Text members, recruits and people assigned to a task. Every text starts with your group&apos;s name. People can reply STOP, and nothing goes out between 9 PM and 9 AM.
           </p>
         </div>
         <Badge
@@ -95,11 +95,11 @@ export function TwilioIntegrationCard({
       <div className="flex flex-wrap gap-2 mt-4 items-center">
         {canTest && live && (
           <Button size="sm" loading={testing} onClick={sendTest}>
-            Send test SMS to my phone
+            Send me a test text
           </Button>
         )}
         <Link href="/comms" className="text-xs text-foreground underline">
-          Open comms →
+          Messages
         </Link>
         <a
           href="https://www.twilio.com/docs/messaging"
@@ -113,7 +113,7 @@ export function TwilioIntegrationCard({
 
       {canTest && !live && (
         <p className="text-xs text-muted-foreground mt-2">
-          You need send_mass_texts permission and a phone number on your profile to run tests once Twilio is live.
+          Add your phone number to your profile to send yourself a test.
         </p>
       )}
     </Card>

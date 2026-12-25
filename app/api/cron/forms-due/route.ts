@@ -12,7 +12,7 @@ function getServiceClient() {
 export async function GET(request: Request) {
   const cronSecret = process.env.CRON_SECRET;
   if (!isAuthorizedCronRequest(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
   }
 
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? process.env.VERCEL_URL

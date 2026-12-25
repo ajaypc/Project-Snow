@@ -26,7 +26,7 @@ describe("buildMemberTodos", () => {
     expect(todos.find((t) => t.id === "task:t2")?.urgency).toBe("soon");
     expect(todos.find((t) => t.id === "task:t3")).toBeUndefined();
     expect(todos.find((t) => t.kind === "form")?.title).toBe("Sign 2 required forms");
-    expect(todos.find((t) => t.kind === "nme")?.title).toBe("Finish 2 required NME modules");
+    expect(todos.find((t) => t.kind === "nme")?.title).toBe("Finish 2 required new member lessons");
     expect(todos.find((t) => t.kind === "study_hours")?.title).toBe("Log 1.5 more study hours");
   });
 

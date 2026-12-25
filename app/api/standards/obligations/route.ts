@@ -5,15 +5,14 @@ import { logError } from "@/lib/api/errors";
 import { createServiceClient } from "@/lib/supabase/server";
 
 /**
- * Sanction obligations for a standards case. Officers with standards access
- * only (the policies in migration 080 enforce it too). A fine becomes a real
+ * Sanction obligations for a standards case. For people with standards
+ * access through their role or a seat (the database policies enforce it too). A fine becomes a real
  * charge on the member's dues: it carries no case details, just "Standards
  * fine", and the obligation completes when it is paid (database trigger).
  */
-const STANDARDS_ROLES = ["owner", "president", "vice_president", "standards_chair", "advisor"] as const;
 
 export const GET = orgRoute(
-  { roles: STANDARDS_ROLES, query: z.object({ org_id: uuid, case_id: uuid }) },
+  { permission: "view_standards", query: z.object({ org_id: uuid, case_id: uuid }) },
   async ({ supabase, orgId, query }) => {
     const { data, error } = await supabase
       .from("sanction_obligations")
@@ -28,7 +27,7 @@ export const GET = orgRoute(
 
 export const POST = orgRoute(
   {
-    roles: STANDARDS_ROLES,
+    permission: "manage_standards",
     body: z.object({
       orgId: uuid,
       caseId: uuid,
@@ -123,7 +122,7 @@ export const POST = orgRoute(
 
 export const PATCH = orgRoute(
   {
-    roles: STANDARDS_ROLES,
+    permission: "manage_standards",
     body: z.object({ orgId: uuid, id: uuid, status: z.enum(["open", "done", "waived"]) }),
   },
   async ({ supabase, user, orgId, body }) => {

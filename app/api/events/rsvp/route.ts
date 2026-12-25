@@ -6,7 +6,7 @@ import { dbError } from "@/lib/api/errors";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const eventId = searchParams.get("event_id");
@@ -48,7 +48,7 @@ export async function GET(request: Request) {
 }
 
 const rsvpBody = z.object({
-  eventId: z.string().uuid(),
+  eventId: z.guid(),
   status: z.enum(["going", "maybe", "not_going"]),
 });
 

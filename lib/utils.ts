@@ -41,6 +41,12 @@ export function formatDateTime(date: string | Date, timeZone: string = DEFAULT_T
   if (Number.isNaN(d.getTime())) return "";
   const key = dateKeyInZone(date, timeZone);
   const today = todayInZone(timeZone);
+  // A due date is a day with no time. Don't make up "12:00 AM" for it.
+  if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (key === today) return "Today";
+    if (key === addDaysToKey(today, 1)) return "Tomorrow";
+    return format(d, "MMM d");
+  }
   if (key === today) return `Today at ${format(d, "h:mm a")}`;
   if (key === addDaysToKey(today, 1)) return `Tomorrow at ${format(d, "h:mm a")}`;
   return format(d, "MMM d, h:mm a");
@@ -50,13 +56,25 @@ export function timeAgo(date: string | Date) {
   return formatDistanceToNow(new Date(date), { addSuffix: true });
 }
 
+/** "hearing_scheduled" -> "Hearing scheduled": a stored value as a person reads it. */
+export function sentenceCase(value: string): string {
+  const words = value.replace(/_/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** "$250" for whole dollars and "$42.50" for the rest, never "$42.5". */
 export function formatCurrency(amount: number) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    minimumFractionDigits: 0,
+    minimumFractionDigits: Math.round(amount * 100) % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(amount);
+}
+
+/** "1 player", "2 players", "2 people" */
+export function counted(n: number, one: string, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`;
 }
 
 export function formatPercent(value: number, decimals = 0) {

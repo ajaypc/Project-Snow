@@ -9,13 +9,13 @@ import { createFakeDb, fakeClient, writesTo, type FakeDb } from "./02-fake-db";
 
 const ORG = "11111111-1111-4111-8111-111111111111";
 let db: FakeDb;
-/** Permissions held through a seat, on top of the role map. */
+/** Permissions held through a seat, on top of the role. */
 let seatPermissions: string[] = [];
 let rpcFails = false;
 const rpcCalls: Array<[string, Record<string, unknown>]> = [];
 
 vi.mock("@/lib/supabase/server", async () => {
-  const { can } = await import("@/lib/permissions");
+  const { roleHas } = await import("./role-grants");
   return {
     createClient: async () => ({
       ...fakeClient(db, "user"),
@@ -26,7 +26,7 @@ vi.mock("@/lib/supabase/server", async () => {
         const me = db.tables.org_members?.find((m) => m.org_id === args.p_org_id && m.user_id === "u1"
           && !["removed", "pending_invite", "suspended"].includes(String(m.status)));
         const permission = String(args.p_permission);
-        const held = Boolean(me && (can(String(me.role) as never, permission as never) || seatPermissions.includes(permission)));
+        const held = Boolean(me && (roleHas(String(me.role), permission) || seatPermissions.includes(permission)));
         return { data: held, error: null };
       },
     }),

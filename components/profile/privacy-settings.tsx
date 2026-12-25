@@ -4,9 +4,9 @@ import { Save } from "lucide-react";
 import { Alert, Button, Card, CardHeader } from "@/components/ui";
 
 const VISIBILITY_OPTIONS = [
-  { value: "org_members", label: "All members", description: "Every member in your org can see your profile" },
-  { value: "officers_only", label: "Officers only", description: "Only officers and admins can see your profile" },
-  { value: "private", label: "Private", description: "Only you and admins can see your full profile" },
+  { value: "org_members", label: "All members", description: "Every member can see your profile" },
+  { value: "officers_only", label: "Officers only", description: "Only officers can see your profile" },
+  { value: "private", label: "Private", description: "Only you and the people who run the account can see your full profile" },
 ];
 
 interface PrivacySettingsProps {
@@ -41,7 +41,7 @@ export function PrivacySettings({ profileVisibility, saving, onChange, onSave }:
         </div>
       </Card>
 
-      <Alert type="info" title="Your data" description="TouseOS never sells your personal data. Emergency contact information is only accessible to officers and org admins." />
+      <Alert type="info" title="Your data" description="TouseOS never sells your personal data. Only officers can see your emergency contact." />
 
       <Button onClick={onSave} loading={saving} icon={<Save size={14} />}>Save privacy settings</Button>
     </div>

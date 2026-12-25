@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { can, type RoleName } from "@/lib/permissions";
+import { loadCan } from "@/lib/api-org-role";
+import type { Permission } from "@/lib/permissions";
 import { getSupabaseUrl } from "@/lib/supabase/public-config";
 
 export interface PointRule {
@@ -134,25 +135,18 @@ export async function savePointRules(
   return { rules: saved };
 }
 
-/** Same rule as the points settings page (app/api/attendance-point-rules). */
+/** Any of these lets someone change the point rules and the points minimum. */
+export const POINT_RULE_EDITORS: readonly Permission[] = ["manage_events", "edit_roster", "manage_org_settings"];
+
 async function maySavePointsMinimum(supabase: SupabaseClient, orgId: string): Promise<boolean> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return false;
-  const { data } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("org_id", orgId)
-    .eq("user_id", user.id)
-    .not("status", "in", "(removed,pending_invite,suspended)")
-    .maybeSingle();
-  const role = data?.role as RoleName | undefined;
-  return Boolean(role) && (["manage_events", "edit_roster", "manage_org_settings"] as const).some((p) => can(role!, p));
+  const can = await loadCan(supabase, orgId);
+  return POINT_RULE_EDITORS.some(can);
 }
 
 /**
  * `supabase` is the caller's own session. Officers who run points but cannot
  * change chapter settings (migration 095) still save this one value, so their
- * role is checked here and the server writes it.
+ * permission is checked here and the server writes it.
  */
 export async function saveEligibilityMin(
   supabase: SupabaseClient,
@@ -199,10 +193,19 @@ export async function sumMemberPoints(
   }, 0);
 }
 
+/**
+ * Points a player needs before travelling: only when the team set a number.
+ * Teams have no Points page, so a default would stop everyone from travelling.
+ */
 export async function getPointsEligibilityMin(supabase: SupabaseClient, orgId: string): Promise<number> {
   const { data: org } = await supabase.from("organizations").select("settings").eq("id", orgId).single();
   const settings = (org?.settings ?? {}) as Record<string, unknown>;
-  return Number(settings.points_eligibility_min ?? DEFAULT_ELIGIBILITY_MIN);
+  return Number(settings.points_eligibility_min ?? 0);
+}
+
+/** The database allows one award per person per event or task, and one per request (migration 222). */
+export function isRepeatAward(error: { code?: string } | null): boolean {
+  return error?.code === "23505";
 }
 
 export async function awardCheckInPoints(params: {
@@ -270,6 +273,7 @@ export async function awardCheckInPoints(params: {
     created_by: createdBy ?? null,
   });
 
+  if (isRepeatAward(error)) return { awarded: false, points: 0, reason: "already_awarded" };
   if (error) return { awarded: false, points: 0, reason: error.message };
   return { awarded: true, points };
 }

@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { PageHeader, Tabs } from "@/components/ui";
+import { Button, EmptyState, PageHeader, Tabs } from "@/components/ui";
 import { FinanceDashboard } from "@/components/finance/finance-dashboard";
 import { FinanceForecastsSection } from "@/components/finance/finance-forecasts-section";
 import { FinanceSetupWizard } from "@/components/finance/setup-wizard";
 import { BudgetWorkspace } from "@/components/budget/budget-workspace";
 import { canViewFinancePage, isFinanceOfficerRole } from "@/lib/finance-access";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 
 const TABS = [
@@ -27,6 +29,8 @@ export function UnifiedFinancePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { orgId, role, loading: orgLoading } = useOrg();
+  const { can, loading: permissionsLoading } = usePermissions();
+  const canView = canViewFinancePage(can);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [stripeStatus, setStripeStatus] = useState({ connected: false, chargesEnabled: false });
 
@@ -40,13 +44,6 @@ export function UnifiedFinancePage() {
     const qs = params.toString();
     router.push(qs ? `/finance?${qs}` : "/finance");
   }, [router, searchParams]);
-
-  useEffect(() => {
-    if (orgLoading) return;
-    if (!canViewFinancePage(role)) {
-      router.replace("/dashboard");
-    }
-  }, [orgLoading, role, router]);
 
   useEffect(() => {
     if (!orgId || !isFinanceOfficerRole(role)) return;
@@ -64,7 +61,19 @@ export function UnifiedFinancePage() {
       });
   }, [orgId, role, tab]);
 
-  if (orgLoading || !orgId || !canViewFinancePage(role)) {
+  if (!orgLoading && !permissionsLoading && orgId && !canView) {
+    return (
+      <div className="ds-page-stack">
+        <PageHeader title="Budget & Finance" />
+        <EmptyState
+          title="For finance officers"
+          description="Ask your treasurer if you have a question about the budget. What you owe is under Dues."
+          action={<Link href="/payments"><Button>See my dues</Button></Link>}
+        />
+      </div>
+    );
+  }
+  if (orgLoading || permissionsLoading || !orgId) {
     return <p className="p-6 text-sm text-muted-foreground">Loading…</p>;
   }
 
@@ -75,7 +84,7 @@ export function UnifiedFinancePage() {
     <div className="ds-page-stack">
       <PageHeader
         title="Budget & Finance"
-        description="Charts, budget lines, bank activity, and dues — all in one place."
+        description="Your budget, bank activity and dues"
         action={isOfficer ? (
           <button
             type="button"
@@ -121,7 +130,7 @@ export function UnifiedFinancePage() {
       {isOfficer && (
         <>
           <p className="text-center text-xs text-muted-foreground">
-            Connect your bank anytime under Settings → Integrations.
+            Connect your bank anytime in Settings, under Integrations.
           </p>
           <FinanceSetupWizard
             orgId={orgId}

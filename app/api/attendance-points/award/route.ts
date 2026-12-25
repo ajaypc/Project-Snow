@@ -1,23 +1,20 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/api-org-role";
 import { awardCheckInPoints } from "@/lib/attendance-points";
-import { can } from "@/lib/permissions";
-import { getMemberRole } from "@/lib/api-org-role";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, memberId, eventId, eventType } = await request.json();
   if (!orgId || !memberId || !eventId || !eventType) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
 
-  const role = await getMemberRole(supabase, user.id, String(orgId));
-  if (!role || !can(role, "manage_events")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requirePermission(supabase, String(orgId), "manage_events");
+  if (denied) return denied;
 
   const result = await awardCheckInPoints({
     supabase,

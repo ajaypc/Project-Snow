@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui";
 import { NmeLearningClient } from "@/components/nme/nme-learning-client";
 import { NmeSeedButton } from "@/components/nme/nme-seed-button";
 
-export const metadata = { title: "New Member Education" };
+export const metadata = { title: "New members" };
 export const dynamic = "force-dynamic";
 
 export default async function NmePage() {
@@ -21,8 +21,8 @@ export default async function NmePage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="New Member Education"
-        description="Modules, quizzes, and completion tracking for your new member program"
+        title="New members"
+        description="Lessons and quizzes for new members"
         action={<NmeSeedButton orgId={membership.orgId} moduleCount={count ?? 0} />}
       />
       <NmeLearningClient orgId={membership.orgId} />

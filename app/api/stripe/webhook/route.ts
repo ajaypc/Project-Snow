@@ -10,6 +10,7 @@ import { claimStripeWebhookEvent, releaseStripeWebhookEvent } from "@/lib/stripe
 import { overpaymentExcess } from "@/lib/payment-checkout";
 import { notifyOrgOfficers } from "@/lib/notifications";
 import { recordStripeFinanceTransaction } from "@/lib/finance-stripe-tx";
+import { logError } from "@/lib/api/errors";
 
 function getUserIdFromMemberProfiles(mp: unknown): string | null {
   if (!mp) return null;
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true, duplicate: true });
     }
   } catch (err) {
-    console.error("[stripe:webhook] claim failed", event.id, err);
+    logError(`stripe:webhook claim failed ${event.id}`, err);
     return NextResponse.json({ error: "Could not record event" }, { status: 500 });
   }
 
@@ -54,9 +55,9 @@ export async function POST(request: Request) {
     await handleStripeEvent(supabase, event);
   } catch (err) {
     // Nothing is lost: release the claim and let Stripe deliver it again.
-    console.error("[stripe:webhook] processing failed", event.id, event.type, err);
+    logError(`stripe:webhook processing failed ${event.id} ${event.type}`, err);
     await releaseStripeWebhookEvent(supabase, event.id);
-    return NextResponse.json({ error: "Processing failed" }, { status: 500 });
+    return NextResponse.json({ error: "That didn't work. Try again." }, { status: 500 });
   }
 
   return NextResponse.json({ received: true });
@@ -89,8 +90,8 @@ async function handleStripeEvent(supabase: ServiceClient, event: StripeEvent): P
           userId: failUserId,
           orgId: failed.org_id,
           type: "payment_failed",
-          title: "Bank payment failed",
-          body: "Your bank payment did not go through, so the charge is still open. Please try again.",
+          title: "Bank payment didn't go through",
+          body: "You still owe this charge. Try again from Dues.",
           link: "/payments",
           sendPush: true,
         });
@@ -183,7 +184,7 @@ async function handleStripeEvent(supabase: ServiceClient, event: StripeEvent): P
             metadata: { excess, session_id: session.id },
           });
         } catch (refundErr) {
-          console.error("[stripe:webhook] overpayment refund failed", paymentId, refundErr);
+          logError(`stripe:webhook overpayment refund failed ${paymentId}`, refundErr);
           await supabase.from("audit_logs").insert({
             org_id: session.metadata?.orgId,
             action: "payment_overpayment_needs_refund",
@@ -396,8 +397,8 @@ async function handleStripeEvent(supabase: ServiceClient, event: StripeEvent): P
             userId: failUserId,
             orgId: updated.org_id,
             type: "payment_failed",
-            title: "Payment failed",
-            body: "Your recent payment attempt failed. Please try again or contact your treasurer.",
+            title: "Payment didn't go through",
+            body: "You still owe this charge. Try again from Dues, or ask your treasurer.",
             link: "/payments",
             sendPush: true,
           });

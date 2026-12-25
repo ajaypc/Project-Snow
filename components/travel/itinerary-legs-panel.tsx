@@ -53,11 +53,11 @@ export function ItineraryLegsPanel({
           canManage ? (
             <div className="flex gap-2">
               <Button size="sm" variant="secondary" icon={<Plus size={12} />} onClick={addLeg}>
-                Add leg
+                Add a step
               </Button>
               {onSave && (
-                <Button size="sm" className="bg-sports-600 hover:bg-sports-700" loading={saving} onClick={onSave}>
-                  Save itinerary
+                <Button size="sm" loading={saving} onClick={onSave}>
+                  Save
                 </Button>
               )}
             </div>
@@ -67,7 +67,7 @@ export function ItineraryLegsPanel({
 
       {legs.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {canManage ? "Add legs to build a structured trip schedule." : "Itinerary not published yet."}
+          {canManage ? "Nothing planned yet. Add the first step." : "The schedule isn't ready yet."}
         </p>
       ) : canManage ? (
         <div className="space-y-3">
@@ -76,13 +76,13 @@ export function ItineraryLegsPanel({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-muted-foreground">Leg {idx + 1}</span>
                 <div className="flex gap-1">
-                  <button aria-label="Move leg up" type="button" disabled={idx === 0} onClick={() => moveLeg(leg.id, -1)} className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30">
+                  <button aria-label="Move up" type="button" disabled={idx === 0} onClick={() => moveLeg(leg.id, -1)} className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30">
                     <ChevronUp size={14} />
                   </button>
-                  <button aria-label="Move leg down" type="button" disabled={idx === legs.length - 1} onClick={() => moveLeg(leg.id, 1)} className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30">
+                  <button aria-label="Move down" type="button" disabled={idx === legs.length - 1} onClick={() => moveLeg(leg.id, 1)} className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30">
                     <ChevronDown size={14} />
                   </button>
-                  <button aria-label="Remove leg" type="button" onClick={() => removeLeg(leg.id)} className="p-1 text-muted-foreground hover:text-red-500">
+                  <button aria-label="Remove" type="button" onClick={() => removeLeg(leg.id)} className="p-1 text-muted-foreground hover:text-red-500">
                     <Trash2 size={14} />
                   </button>
                 </div>

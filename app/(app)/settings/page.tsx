@@ -109,7 +109,7 @@ export default function SettingsPage() {
     setSaving(false);
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to save");
+      toast.error((err as { error?: string }).error ?? "Couldn't save the settings. Try again.");
       return;
     }
     const { org: updated } = await res.json();
@@ -142,7 +142,7 @@ export default function SettingsPage() {
       body: JSON.stringify({ orgId, regenerateInviteCode: true }),
     });
     if (!res.ok) {
-      void toastResponseError(res, "Failed to regenerate code");
+      void toastResponseError(res, "Couldn't make a new code. Try again.");
       return;
     }
     const { org: updated } = await res.json();
@@ -160,7 +160,7 @@ export default function SettingsPage() {
     if (res.ok) {
       toast.success(`Invite sent to ${email}`);
     } else {
-      void toastResponseError(res, "Failed to send invite");
+      void toastResponseError(res, "Couldn't send the invite. Try again.");
     }
   }
 
@@ -173,7 +173,7 @@ export default function SettingsPage() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => null);
-      toast.error(err?.error ?? "Update failed");
+      toast.error(err?.error ?? "Couldn't save the change. Try again.");
       return false;
     }
     const updated = await res.json();
@@ -190,7 +190,7 @@ export default function SettingsPage() {
   }
 
   async function removeMember(memberId: string) {
-    if (!confirm("Remove this member from the organization?")) return;
+    if (!confirm("Remove this member? They lose access right away.")) return;
     if (await patchMembership(memberId, { status: "removed" })) {
       setMembers((prev) => prev.filter((m) => m.id !== memberId));
       toast.success("Member removed");
@@ -211,9 +211,9 @@ export default function SettingsPage() {
           { id: "profile", label: "Organization" },
           { id: "members", label: "Members", count: activeMembers.length },
           { id: "positions", label: "Positions" },
-          { id: "navigation", label: "Navigation" },
+          { id: "navigation", label: "Menu" },
           { id: "integrations", label: "Integrations" },
-          ...(isAdmin || platformAdmin ? [{ id: "keys", label: "API keys" }] : []),
+          ...(isAdmin || platformAdmin ? [{ id: "keys", label: "Connection keys" }] : []),
           { id: "danger", label: "Account" },
         ]}
         active={tab}
@@ -288,7 +288,7 @@ export default function SettingsPage() {
           {platformAdmin ? (
             <PlatformKeysPanel />
           ) : (
-            <IntegrationKeysStatusPanel role={myRole} />
+            <IntegrationKeysStatusPanel />
           )}
         </div>
       )}
@@ -309,14 +309,14 @@ export default function SettingsPage() {
             <Section title="Danger zone">
                 <div className="flex min-h-14 items-center justify-between gap-4 border-b border-border py-2">
                   <span className="min-w-0">
-                    <span className="block text-sm font-medium text-foreground">Archive this chapter</span>
+                    <span className="block text-sm font-medium text-foreground">Archive this account</span>
                     <span className="block text-xs text-muted">Members lose access until it is restored. Nothing is deleted.</span>
                   </span>
                   <Button
                     variant="danger"
                     size="sm"
                     onClick={async () => {
-                      if (!orgId || !confirm("Archive this organization? Members will lose access until restored.")) return;
+                      if (!orgId || !confirm("Archive this account? Members lose access until it is restored.")) return;
                       const res = await fetch("/api/org/settings", {
                         method: "PATCH",
                         headers: { "Content-Type": "application/json" },
@@ -328,9 +328,9 @@ export default function SettingsPage() {
                           },
                         }),
                       });
-                      if (!res.ok) void toastResponseError(res, "Failed to archive");
+                      if (!res.ok) void toastResponseError(res, "Couldn't archive the account. Try again.");
                       else {
-                        toast.success("Organization archived");
+                        toast.success("Archived");
                         router.push("/onboarding");
                       }
                     }}

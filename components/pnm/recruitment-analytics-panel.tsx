@@ -29,17 +29,17 @@ export function RecruitmentAnalyticsPanel({ orgId }: { orgId: string | null }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard title="Total PNMs" value={data.total} icon={<BarChart2 size={16} />} />
-        <StatCard title="Profiles enriched" value={data.enriched} icon={<BarChart2 size={16} />} />
-        <StatCard title="SMS consented" value={data.consented} icon={<BarChart2 size={16} />} />
-        <StatCard title="Instagram leads" value={data.instagramLeads ?? 0} icon={<BarChart2 size={16} />} />
+        <StatCard title="Recruits" value={data.total} icon={<BarChart2 size={16} />} />
+        <StatCard title="With interests added" value={data.enriched} icon={<BarChart2 size={16} />} />
+        <StatCard title="Agreed to texts" value={data.consented} icon={<BarChart2 size={16} />} />
+        <StatCard title="From Instagram" value={data.instagramLeads ?? 0} icon={<BarChart2 size={16} />} />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-4">
         <Card>
-          <CardHeader title="Pipeline" />
+          <CardHeader title="By stage" />
           {data.pipeline.length === 0 ? (
-            <EmptyState title="No leads" />
+            <EmptyState title="No recruits yet" />
           ) : (
             <div className="space-y-2">
               {data.pipeline.map((row) => (
@@ -54,7 +54,7 @@ export function RecruitmentAnalyticsPanel({ orgId }: { orgId: string | null }) {
         <Card>
           <CardHeader title="By campaign" />
           {data.campaigns.length === 0 ? (
-            <EmptyState title="No campaign data" />
+            <EmptyState title="Nothing yet" />
           ) : (
             <div className="space-y-2">
               {data.campaigns.map((row) => (
@@ -67,9 +67,9 @@ export function RecruitmentAnalyticsPanel({ orgId }: { orgId: string | null }) {
           )}
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader title="By referral source" />
+          <CardHeader title="How they heard about you" />
           {(data.sources ?? []).length === 0 ? (
-            <EmptyState title="No source data" />
+            <EmptyState title="Nothing yet" />
           ) : (
             <div className="space-y-2">
               {data.sources.map((row) => (

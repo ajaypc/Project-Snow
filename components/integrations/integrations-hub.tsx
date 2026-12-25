@@ -9,7 +9,8 @@ import { ResendIntegrationCard } from "@/components/integrations/resend-integrat
 import { BankConnectCard } from "@/components/finance/bank-connect-card";
 import { IntegrationKeysStatusPanel } from "@/components/integrations/integration-keys-status-panel";
 import { isFinanceOfficerRole } from "@/lib/finance-access";
-import { can, type RoleName } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
+import type { RoleName } from "@/lib/permissions";
 
 interface IntegrationsHubProps {
   orgId: string | null;
@@ -18,6 +19,7 @@ interface IntegrationsHubProps {
 }
 
 export function IntegrationsHub({ orgId, stripeAccountId, role }: IntegrationsHubProps) {
+  const { can } = usePermissions();
   const [loading, setLoading] = useState(true);
   const [stripe, setStripe] = useState<{
     platformConfigured: boolean;
@@ -48,9 +50,9 @@ export function IntegrationsHub({ orgId, stripeAccountId, role }: IntegrationsHu
   const stripeRow = rows.find((r) => r.id === "stripe");
   const twilioRow = rows.find((r) => r.id === "twilio");
   const resendRow = rows.find((r) => r.id === "resend");
-  const isAdmin = can(role, "manage_org_settings");
+  const isAdmin = can("manage_org_settings");
   const isFinanceOfficer = isFinanceOfficerRole(role);
-  const canTestSms = can(role, "send_mass_texts");
+  const canTestSms = can("send_mass_texts");
 
   if (loading) {
     return <p className="text-sm text-muted-foreground">Checking integrations…</p>;
@@ -61,7 +63,7 @@ export function IntegrationsHub({ orgId, stripeAccountId, role }: IntegrationsHu
       <Alert
         type="info"
         title="How integrations work"
-        description="Connect your chapter bank and Stripe from this page. Server keys (Plaid, Stripe, Twilio) are configured by your platform admin."
+        description="Connect your bank and card payments here. TouseOS sets up texting and email."
       />
 
       {orgId && isFinanceOfficer ? (
@@ -69,7 +71,7 @@ export function IntegrationsHub({ orgId, stripeAccountId, role }: IntegrationsHu
       ) : orgId ? (
         <Card padding="sm">
           <p className="text-sm text-muted-foreground">
-            Bank account linking is available to finance officers (treasurer, president, or VP) in Settings → Integrations.
+            The treasurer, president or vice president can connect the bank.
           </p>
         </Card>
       ) : null}
@@ -85,12 +87,12 @@ export function IntegrationsHub({ orgId, stripeAccountId, role }: IntegrationsHu
       ) : (
         <Card padding="sm">
           <p className="text-sm text-muted-foreground">
-            Stripe Connect is available to org admins in Settings → Integrations.
+            Finance officers and advisors can set up card payments.
           </p>
           {stripeRow && (
             <Badge
               className="mt-2"
-              label={stripeRow.live ? "Stripe live" : "Stripe not ready"}
+              label={stripeRow.live ? "Card payments on" : "Card payments off"}
               color={stripeRow.live ? "green" : "yellow"}
             />
           )}
@@ -111,11 +113,11 @@ export function IntegrationsHub({ orgId, stripeAccountId, role }: IntegrationsHu
         live={Boolean(resendRow?.live)}
       />
 
-      <IntegrationKeysStatusPanel role={role} />
+      <IntegrationKeysStatusPanel />
 
       <p className="text-xs text-muted-foreground">
         <Link href="/settings?tab=integrations" className="underline">
-          Settings → Integrations
+          Settings, under Integrations
         </Link>{" "}
         is the home for payment and messaging setup.
       </p>

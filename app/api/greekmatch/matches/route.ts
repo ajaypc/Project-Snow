@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { data, error } = await supabase
     .from("greekmatch_matches")
@@ -21,7 +21,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { matchId, body: messageBody } = await request.json();
   if (!matchId || !messageBody?.trim()) {
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     .eq("id", matchId)
     .single();
 
-  if (!match) return NextResponse.json({ error: "Match not found" }, { status: 404 });
+  if (!match) return NextResponse.json({ error: "We couldn't find that match." }, { status: 404 });
 
   const m = match as Record<string, unknown>;
   if (m.user_a_id !== user.id && m.user_b_id !== user.id) {

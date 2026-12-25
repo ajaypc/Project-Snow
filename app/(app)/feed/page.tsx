@@ -5,7 +5,7 @@ import { loadActiveMembershipServer } from "@/lib/active-org-membership-server";
 import { isDashboardOfficer } from "@/lib/dashboard-roles";
 import { loadFeedTimeline } from "@/lib/feed-timeline";
 
-export const metadata = { title: "Chapter Feed" };
+export const metadata = { title: "Feed" };
 export const dynamic = "force-dynamic";
 
 export default async function FeedPage() {

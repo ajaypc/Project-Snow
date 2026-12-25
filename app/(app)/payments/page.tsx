@@ -11,23 +11,27 @@ import {
   ActionMenu, Badge, Button, EmptyState, ErrorState,
   Input, Modal, PageHeader, ProgressBar, Section, Select,
 } from "@/components/ui";
-import { downloadCsv, formatCurrency } from "@/lib/utils";
+import { downloadCsv, formatCurrency, counted } from "@/lib/utils";
 import { PaymentList, type PaymentWithMember } from "@/components/payments/payment-list";
 import type { MemberProfile } from "@/types";
 import { PaymentDetailModal } from "@/components/payments/payment-detail-modal";
 import { MemberDuesTable, buildMemberDuesRows } from "@/components/payments/member-dues-table";
+import { canReviewHardship } from "@/lib/hardship";
 import { HardshipReviewPanel } from "@/components/payments/hardship-review-panel";
 import { StripeDestinationBanner } from "@/components/payments/stripe-destination-banner";
 import { StripeReconciliationPanel } from "@/components/payments/stripe-reconciliation-panel";
 import { ReminderComposerModal } from "@/components/payments/reminder-composer-modal";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { computeLedger } from "@/lib/finance-ledger";
 import type { FinanceSnapshot } from "@/lib/metrics/finance";
 import { useOrg } from "@/hooks/use-org";
+import { isSupporter } from "@/lib/member-kinds";
+import { ROLE_LABELS } from "@/lib/permissions";
 
 export default function PaymentsPage() {
   const router = useRouter();
-  const { orgId, userId, role: myRole, orgTimeZone } = useOrg();
+  const { orgId, userId, orgTimeZone, role } = useOrg();
+  const { can } = usePermissions();
   const [payments, setPayments] = useState<PaymentWithMember[]>([]);
   const [members, setMembers] = useState<MemberProfile[]>([]);
   const [planCount, setPlanCount] = useState(0);
@@ -41,7 +45,7 @@ export default function PaymentsPage() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [myMemberId, setMyMemberId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [charge, setCharge] = useState({ title: "", amount: "", category: "dues", dueDate: "", lateFee: "", recurring: false, recurringInterval: "semesterly" });
+  const [charge, setCharge] = useState({ title: "", amount: "", category: "dues", dueDate: "", lateFee: "", recurring: false, recurringInterval: "semesterly", includeSupporters: false });
   const [manualOpen, setManualOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<PaymentWithMember | null>(null);
   const [manualForm, setManualForm] = useState({ paymentId: "", amount: "", method: "cash", notes: "" });
@@ -96,8 +100,8 @@ export default function PaymentsPage() {
     setMyMemberId(me?.id ?? null);
   }, [userId, members]);
 
-  const canViewAll = can(myRole, "view_payments") || can(myRole, "manage_payments") || can(myRole, "manage_budget");
-  const canManage = can(myRole, "manage_payments");
+  const canViewAll = can("view_payments") || can("manage_payments") || can("manage_budget") || can("view_team_dues");
+  const canManage = can("manage_payments");
 
   const visiblePayments = canViewAll
     ? payments
@@ -115,6 +119,11 @@ export default function PaymentsPage() {
   const overdueIds = new Set(localLedger.charges.filter((c) => c.overdue).map((c) => c.id));
   const overdue = visiblePayments.filter((p) => overdueIds.has(p.id));
   const nextUnpaid = visiblePayments.find((p) => p.status === "overdue") ?? visiblePayments.find((p) => p.status === "pending" || p.status === "partial");
+
+  // Advisors, alumni, parents and campus staff are in the group but don't owe dues.
+  const chargeable = members.filter((m) => m.membership_status === "active" || m.membership_status === "new_member");
+  const supporters = chargeable.filter((m) => isSupporter(m.role));
+  const chargedCount = chargeable.length - (charge.includeSupporters ? 0 : supporters.length);
 
   async function payWithCard(p: PaymentWithMember) {
     const res = await fetch("/api/stripe/checkout", {
@@ -141,14 +150,16 @@ export default function PaymentsPage() {
         lateFee: charge.lateFee,
         recurring: charge.recurring,
         recurringInterval: charge.recurringInterval,
+        includeSupporters: charge.includeSupporters,
       }),
     });
     if (res.ok) {
-      toast.success("Charge created");
+      const { membersCharged } = (await res.json()) as { membersCharged: number };
+      toast.success(`Charged ${counted(membersCharged, "person", "people")}`);
       setCreateOpen(false);
-      setCharge({ title: "", amount: "", category: "dues", dueDate: "", lateFee: "", recurring: false, recurringInterval: "semesterly" });
+      setCharge({ title: "", amount: "", category: "dues", dueDate: "", lateFee: "", recurring: false, recurringInterval: "semesterly", includeSupporters: false });
       loadPayments(orgId);
-    } else void toastResponseError(res, "Failed to create charge");
+    } else void toastResponseError(res, "Couldn't create the charge. Try again.");
   }
 
 
@@ -166,7 +177,7 @@ export default function PaymentsPage() {
       loadPayments(orgId);
     } else {
       const err = await res.json();
-      toast.error(err.error ?? "Failed");
+      toast.error(err.error ?? "Couldn't log the payment. Try again.");
     }
   }
 
@@ -174,7 +185,7 @@ export default function PaymentsPage() {
     const token = (p as PaymentWithMember & { parent_pay_token?: string }).parent_pay_token;
     const url = `${window.location.origin}/pay/${token ?? p.id}`;
     navigator.clipboard.writeText(url);
-    toast.success("Parent payment link copied");
+    toast.success("Link for a parent copied");
   }
 
   function exportPayments() {
@@ -213,9 +224,9 @@ export default function PaymentsPage() {
               items={[
                 ...(canManage ? [{ label: "Log cash or check", onClick: () => setManualOpen(true) }] : []),
                 { label: "Payment plans", onClick: () => router.push("/payments/plan") },
-                { label: "Request hardship help", onClick: () => router.push("/payments/hardship") },
+                { label: "Ask for help with dues", onClick: () => router.push("/payments/hardship") },
                 { label: "Reimbursements", onClick: () => router.push("/reimbursements") },
-                ...(can(myRole, "manage_budget") || can(myRole, "view_payments")
+                ...(can("manage_budget") || can("view_payments")
                   ? [{ label: "Budget", onClick: () => router.push("/finance") }]
                   : []),
                 { label: "Export (CSV)", onClick: exportPayments },
@@ -259,8 +270,8 @@ export default function PaymentsPage() {
             </div>
           </dl>
 
-          {orgId && <StripeDestinationBanner orgId={orgId} canManage={canManage} />}
-          {canManage && <HardshipReviewPanel orgId={orgId} />}
+          {orgId && canManage && <StripeDestinationBanner orgId={orgId} canManage={canManage} />}
+          {canReviewHardship(role) && <HardshipReviewPanel orgId={orgId} />}
 
           <Section
             title="Members"
@@ -276,6 +287,7 @@ export default function PaymentsPage() {
               <PaymentList payments={[]} loading />
             ) : (
               <MemberDuesTable
+                canCharge={canManage}
                 rows={buildMemberDuesRows(members, visiblePayments, paymentPlans, orgTimeZone)}
                 onSelectMember={(memberId) => {
                   const payment = visiblePayments.find((p) => p.member_id === memberId);
@@ -314,13 +326,13 @@ export default function PaymentsPage() {
             </section>
           )}
 
-          {orgId && <StripeDestinationBanner orgId={orgId} canManage={canManage} />}
+          {orgId && outstanding > 0 && <StripeDestinationBanner orgId={orgId} canManage={canManage} />}
 
           <Section title="Charges">
             {loading ? (
               <PaymentList payments={[]} loading />
             ) : visiblePayments.length === 0 ? (
-              <EmptyState title="You have no charges" description="When your chapter bills you, it shows up here." />
+              <EmptyState title="You have no charges" description="New charges show up here." />
             ) : (
               <PaymentList
                 ownView
@@ -340,11 +352,11 @@ export default function PaymentsPage() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Create charge"
-        description="Adds this charge for every active member."
+        description={`${counted(chargedCount, "person", "people")} will owe this.`}
         footer={
           <>
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button onClick={createCharge} disabled={!charge.title || !charge.amount}>Create</Button>
+            <Button onClick={createCharge} disabled={!charge.title || !charge.amount || chargedCount === 0}>Create</Button>
           </>
         }
       >
@@ -382,15 +394,32 @@ export default function PaymentsPage() {
             />
             Repeat this charge automatically
           </label>
+          {supporters.length > 0 && (
+            <label className="flex min-h-[40px] items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={charge.includeSupporters}
+                onChange={(e) => setCharge({ ...charge, includeSupporters: e.target.checked })}
+                className="mt-1 rounded border-border"
+              />
+              <span>
+                Also charge people who aren&apos;t members
+                <span className="block text-xs text-muted">
+                  {supporters.slice(0, 3).map((m) => `${m.full_name} (${(ROLE_LABELS as Record<string, string>)[m.role] ?? m.role})`).join(", ")}
+                  {supporters.length > 3 ? ` and ${supporters.length - 3} more` : ""}
+                </span>
+              </span>
+            </label>
+          )}
           {charge.recurring && (
             <Select
-              label="Interval"
+              label="How often"
               value={charge.recurringInterval}
               onChange={(e) => setCharge({ ...charge, recurringInterval: e.target.value })}
               options={[
-                { value: "monthly", label: "Monthly" },
-                { value: "semesterly", label: "Each semester" },
-                { value: "annually", label: "Annually" },
+                { value: "monthly", label: "Every month" },
+                { value: "semesterly", label: "Every semester" },
+                { value: "annually", label: "Every year" },
               ]}
             />
           )}
@@ -406,7 +435,7 @@ export default function PaymentsPage() {
             value={charge.category}
             onChange={(e) => setCharge({ ...charge, category: e.target.value })}
             options={[
-              { value: "dues", label: "Chapter dues" },
+              { value: "dues", label: "Dues" },
               { value: "national_dues", label: "National dues" },
               { value: "social_fees", label: "Social fees" },
               { value: "formal_fees", label: "Formal fees" },

@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
+import { requirePermission } from "@/lib/api-org-role";
 import { isAnthropicConfigured } from "@/lib/anthropic";
 import { extractInterestsFromBio } from "@/lib/interest-extractor";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const {
     pnmId,
@@ -23,22 +23,12 @@ export async function POST(request: Request) {
 
   if (!consentConfirmed) {
     return NextResponse.json({
-      error: "Consent required. Confirm the PNM agreed to use their public profile info for rush matching.",
+      error: "Confirm they agreed to this first.",
     }, { status: 400 });
   }
 
-  const { data: membership } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("user_id", user.id)
-    .eq("org_id", orgId)
-    .neq("status", "removed")
-    .single();
-
-  const role = String(membership?.role ?? "general_member") as RoleName;
-  if (!can(role, "manage_recruitment")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requirePermission(supabase, orgId, "manage_recruitment");
+  if (denied) return denied;
 
   const { data: pnm, error: pnmErr } = await supabase
     .from("pnm_leads")
@@ -47,7 +37,7 @@ export async function POST(request: Request) {
     .eq("org_id", orgId)
     .single();
 
-  if (pnmErr || !pnm) return NextResponse.json({ error: "PNM not found" }, { status: 404 });
+  if (pnmErr || !pnm) return NextResponse.json({ error: "We couldn't find that recruit." }, { status: 404 });
 
   const extracted = await extractInterestsFromBio(bioText, {
     fullName: pnm.full_name,

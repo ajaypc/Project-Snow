@@ -54,8 +54,8 @@ export const POST = orgRoute(
       supabase.from("pnm_leads").select("id").eq("id", body.pnmId).eq("org_id", orgId).maybeSingle(),
       supabase.from("events").select("id").eq("id", body.eventId).eq("org_id", orgId).maybeSingle(),
     ]);
-    if (!lead) return jsonError("PNM not found", 404);
-    if (!event) return jsonError("Event not found", 404);
+    if (!lead) return jsonError("We couldn't find that recruit.", 404);
+    if (!event) return jsonError("We couldn't find that event.", 404);
 
     const now = new Date().toISOString();
     const { data: existing } = await supabase

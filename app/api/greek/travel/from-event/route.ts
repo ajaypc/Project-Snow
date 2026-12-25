@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, orgRoute, uuid } from "@/lib/api/org-route";
-import { canManageTrip } from "@/lib/travel-access";
+import { requireAnyPermission } from "@/lib/api-org-role";
+import { TRIP_MANAGERS } from "@/lib/travel-access";
 import { dateKeyInZone } from "@/lib/datetime";
 import { loadOrgTimeZone } from "@/lib/org-time-zone";
 import { starterChecklist } from "@/lib/travel-config";
@@ -14,8 +15,9 @@ import { logActivity } from "@/lib/activity";
  */
 export const POST = orgRoute(
   { body: z.object({ orgId: uuid, eventId: uuid }) },
-  async ({ supabase, user, orgId, role, body }) => {
-    if (!canManageTrip(role)) return jsonError("Only trip organizers can create trips", 403);
+  async ({ supabase, user, orgId, body }) => {
+    const denied = await requireAnyPermission(supabase, orgId, TRIP_MANAGERS, "Only trip organizers can create trips");
+    if (denied) return denied;
 
     const { data: event } = await supabase
       .from("events")
@@ -23,7 +25,7 @@ export const POST = orgRoute(
       .eq("id", body.eventId)
       .eq("org_id", orgId)
       .maybeSingle();
-    if (!event) return jsonError("Event not found", 404);
+    if (!event) return jsonError("We couldn't find that event.", 404);
 
     const { data: existing } = await supabase
       .from("greek_travel_trips")

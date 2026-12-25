@@ -18,6 +18,6 @@ export async function GET(request: Request) {
     .eq("share_token", token)
     .single();
 
-  if (error || !form) return NextResponse.json({ error: "Form not found" }, { status: 404 });
+  if (error || !form) return NextResponse.json({ error: "We couldn't find that form." }, { status: 404 });
   return NextResponse.json({ form });
 }

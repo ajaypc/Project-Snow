@@ -1,20 +1,28 @@
 import { normalizeInjurySeverity } from "@/lib/injury-guidance";
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { requireAnyPermission } from "@/lib/api-org-role";
+import type { Permission } from "@/lib/permissions";
+import { logError } from "@/lib/api/errors";
 
-const INJURY_ROLES: RoleName[] = [
-  "captain", "co_captain", "coach", "safety_officer", "owner", "president", "advisor",
-];
+/** Any of these lets someone file and update injury reports. */
+const INJURY_EDITORS: readonly Permission[] = ["view_injuries", "manage_injuries"];
 
-function canAccessInjuries(role: RoleName): boolean {
-  return INJURY_ROLES.includes(role) || can(role, "view_injuries") || can(role, "manage_injuries");
+/**
+ * The roster shows who is injured. A safety officer records injuries without
+ * being able to edit the roster, so the server sets this one field.
+ */
+async function markInjured(orgId: string, memberId: string, injured: boolean) {
+  const service = await createServiceClient();
+  const { error } = await service
+    .from("member_profiles").update({ is_injured: injured }).eq("id", memberId).eq("org_id", orgId);
+  if (error) logError("injuries: roster flag not updated", error);
 }
 
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
@@ -22,17 +30,8 @@ export async function POST(request: Request) {
     description, actionTaken, trainerReferred, returnToPlayDate,
   } = body;
 
-  const { data: membership } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("user_id", user.id)
-    .eq("org_id", orgId)
-    .single();
-
-  const role = String(membership?.role ?? "general_member") as RoleName;
-  if (!canAccessInjuries(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, INJURY_EDITORS);
+  if (denied) return denied;
 
   const { data, error } = await supabase.from("sports_injuries").insert({
     org_id: orgId,
@@ -52,7 +51,7 @@ export async function POST(request: Request) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  await supabase.from("member_profiles").update({ is_injured: true }).eq("id", memberId);
+  await markInjured(orgId, memberId, true);
 
   return NextResponse.json({ injury: data }, { status: 201 });
 }
@@ -60,7 +59,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, isCleared, returnToPlayDate, actionTaken } = await request.json();
 
@@ -70,19 +69,10 @@ export async function PATCH(request: Request) {
     .eq("id", id)
     .single();
 
-  if (!injury) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!injury) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
 
-  const { data: membership } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("user_id", user.id)
-    .eq("org_id", injury.org_id)
-    .single();
-
-  const role = String(membership?.role ?? "general_member") as RoleName;
-  if (!canAccessInjuries(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, injury.org_id, INJURY_EDITORS);
+  if (denied) return denied;
 
   const updates: Record<string, unknown> = {};
   if (isCleared !== undefined) updates.is_cleared = isCleared;
@@ -106,7 +96,7 @@ export async function PATCH(request: Request) {
       .eq("is_cleared", false);
 
     if ((count ?? 0) === 0) {
-      await supabase.from("member_profiles").update({ is_injured: false }).eq("id", injury.member_id);
+      await markInjured(injury.org_id, injury.member_id, false);
     }
   }
 

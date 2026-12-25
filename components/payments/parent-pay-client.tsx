@@ -53,7 +53,7 @@ export function ParentPayClient({ token }: { token: string }) {
       });
       const json = await res.json();
       if (json.url) window.location.href = json.url;
-      else toast.error(json.error ?? "Could not start checkout");
+      else toast.error(json.error ?? "Couldn't open the payment page. Try again.");
     } finally {
       setPaying(false);
     }
@@ -72,7 +72,7 @@ export function ParentPayClient({ token }: { token: string }) {
       <div className="min-h-screen flex items-center justify-center bg-surface-1 p-6">
         <Card className="w-full max-w-md p-8 text-center">
           <p className="font-semibold text-foreground">This payment link is invalid or expired.</p>
-          <p className="text-sm text-muted-foreground mt-2">Ask your student or chapter treasurer for a new link.</p>
+          <p className="text-sm text-muted-foreground mt-2">Ask your student for a new one.</p>
         </Card>
       </div>
     );
@@ -98,7 +98,7 @@ export function ParentPayClient({ token }: { token: string }) {
     <div className="min-h-screen bg-gradient-to-b from-greek-50 to-background dark:from-greek-950/20 p-6">
       <div className="max-w-md mx-auto space-y-5">
         <div className="text-center">
-          <Badge label="Parent / guardian pay" color="blue" />
+          <Badge label="For parents and guardians" color="blue" />
           <h1 className="text-2xl font-bold mt-3 text-foreground">{data.orgName}</h1>
           <p className="text-muted-foreground text-sm mt-1">{data.title}</p>
         </div>

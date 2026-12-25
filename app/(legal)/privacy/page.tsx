@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy Policy" };
 
 export default function PrivacyPage() {
   return (
-    <LegalDocumentLayout title="Privacy Policy" updated="June 2026">
+    <LegalDocumentLayout title="Privacy Policy" updated="December 2026">
       <section>
         <h2>1. What we collect</h2>
         <p>Depending on how your organization uses TouseOS, we may process:</p>
@@ -15,6 +15,10 @@ export default function PrivacyPage() {
           <li>Operational data (events, attendance, tasks, documents, messages you send through the app)</li>
           <li>Financial data (dues, payments, reimbursements, budget lines — processed in part via Stripe)</li>
           <li>Optional social data (feed posts, GreekMatch profile fields if you opt in)</li>
+          <li>
+            Usage data (which pages you open, and which actions you start and finish, kept for 90 days). It never
+            includes what you type, and leaves out votes, incident reports, GreekMatch and requests for help with dues
+          </li>
         </ul>
       </section>
 

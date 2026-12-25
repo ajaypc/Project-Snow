@@ -67,7 +67,7 @@ export function AccountRequestsOwner({ orgId }: { orgId: string }) {
     <Card>
       <CardHeader title="Member requests" description={`${open.length} waiting`} />
       <p className="mb-3 text-sm text-muted-foreground">
-        Nothing is deleted automatically. Keep the dues, payment and reimbursement records the chapter must retain.
+        Nothing is deleted automatically. Keep the dues, payment and reimbursement records you have to keep.
       </p>
       <ul className="space-y-3">
         {requests.map((r) => (

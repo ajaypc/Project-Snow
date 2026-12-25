@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Plus, Trophy, UserCheck, UserX, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { toastResponseError } from "@/lib/client/mutate";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 import {
   Badge, Button, Card, EmptyState, Modal,
@@ -22,6 +23,8 @@ const EVAL_FIELDS = [
 
 export default function TryoutsPage() {
   const { orgId } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("manage_tryouts");
   const [tryouts, setTryouts] = useState<SportsTryout[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("candidates");
@@ -70,7 +73,7 @@ export default function TryoutsPage() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to add candidate");
+      toast.error((err as { error?: string }).error ?? "Couldn't add this person. Try again.");
       return;
     }
     toast.success("Candidate added");
@@ -94,7 +97,7 @@ export default function TryoutsPage() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to save");
+      toast.error((err as { error?: string }).error ?? "Couldn't save the evaluation. Try again.");
       return;
     }
     toast.success("Evaluation saved");
@@ -110,11 +113,11 @@ export default function TryoutsPage() {
       body: JSON.stringify({ id, orgId, status }),
     });
     if (!res.ok) {
-      void toastResponseError(res, "Failed to update status");
+      void toastResponseError(res, "Couldn't save that. Try again.");
       return;
     }
     setTryouts((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)));
-    toast.success(`Candidate ${status}`);
+    toast.success("Saved");
   }
 
   const byStatus = {
@@ -129,9 +132,9 @@ export default function TryoutsPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Tryout Management"
-        description={`${tryouts.length} candidates · ${byStatus.accepted.length} accepted`}
-        action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add candidate</Button>}
+        title="Tryouts"
+        description={`${tryouts.length} ${tryouts.length === 1 ? "candidate" : "candidates"} · ${byStatus.accepted.length} accepted`}
+        action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add candidate</Button>}
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -144,7 +147,7 @@ export default function TryoutsPage() {
       <Tabs
         tabs={[
           { id: "candidates", label: "All candidates", count: tryouts.length },
-          { id: "pipeline", label: "Pipeline" },
+          { id: "pipeline", label: "By stage" },
           { id: "evaluations", label: "Evaluations" },
         ]}
         active={tab}
@@ -178,13 +181,13 @@ export default function TryoutsPage() {
                       </div>
                     )}
                     <div className="flex gap-1 mt-2">
-                      {status === "attended" && (
+                      {canEdit && status === "attended" && (
                         <>
                           <button onClick={() => updateStatus(c.id, "invited")} className="text-[10px] px-2 py-0.5 rounded bg-green-50 text-green-700 hover:bg-green-100">Invite</button>
                           <button onClick={() => updateStatus(c.id, "cut")} className="text-[10px] px-2 py-0.5 rounded bg-red-50 text-red-700 hover:bg-red-100">Cut</button>
                         </>
                       )}
-                      {status === "invited" && (
+                      {canEdit && status === "invited" && (
                         <button onClick={() => updateStatus(c.id, "accepted")} className="text-[10px] px-2 py-0.5 rounded bg-sports-50 text-sports-700 hover:bg-sports-100">Roster</button>
                       )}
                     </div>
@@ -198,7 +201,7 @@ export default function TryoutsPage() {
           ))}
         </div>
       ) : tryouts.length === 0 ? (
-        <EmptyState icon={<Trophy size={24} />} title="No tryout candidates" description="Add candidates and evaluate them for your team." action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add candidate</Button>} />
+        <EmptyState icon={<Trophy size={24} />} title="No tryout candidates" description={canEdit ? "Add candidates and evaluate them for your team." : "Only the people who run tryouts can see candidates."} action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add candidate</Button>} />
       ) : (
         <div className="space-y-2">
           {tryouts.map((t) => (
@@ -212,21 +215,21 @@ export default function TryoutsPage() {
                     <p className="font-medium text-sm">{t.candidate_name}</p>
                     <Badge label={t.status} color={t.status === "accepted" ? "green" : t.status === "cut" ? "red" : t.status === "invited" ? "blue" : "yellow"} />
                   </div>
-                  <p className="text-xs text-muted-foreground">{t.position ?? "—"} · {t.experience_level}</p>
+                  <p className="text-xs text-muted-foreground">{t.position || "No position given"}</p>
                   {t.overall_score && <p className="text-xs text-muted-foreground">Score: {t.overall_score}/5</p>}
                 </div>
                 <div className="flex gap-2 flex-shrink-0">
-                  {tab === "evaluations" || !t.overall_score ? (
+                  {canEdit && (tab === "evaluations" || !t.overall_score) ? (
                     <Button size="sm" variant="secondary" onClick={() => setEvalOpen(t)}>Evaluate</Button>
                   ) : null}
                   {t.status === "attended" && (
                     <>
-                      <Button size="sm" variant="secondary" onClick={() => updateStatus(t.id, "invited")}>
-                        <UserCheck size={13} />
-                      </Button>
-                      <Button size="sm" variant="danger" onClick={() => updateStatus(t.id, "cut")}>
-                        <UserX size={13} />
-                      </Button>
+                      {canEdit && <Button size="sm" variant="secondary" onClick={() => updateStatus(t.id, "invited")}>
+                        Invite
+                      </Button>}
+                      {canEdit && <Button size="sm" variant="danger" onClick={() => updateStatus(t.id, "cut")}>
+                        Cut
+                      </Button>}
                     </>
                   )}
                 </div>
@@ -250,13 +253,13 @@ export default function TryoutsPage() {
             { label: "Availability", key: "availability", placeholder: "M/W/F 4-6pm" },
           ].map((field) => (
             <div key={field.key} className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">{field.label}</label>
-              <input type={field.type ?? "text"} className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder={field.placeholder} value={String(newCandidate[field.key as keyof typeof newCandidate])} onChange={(e) => setNewCandidate({ ...newCandidate, [field.key]: e.target.value })} />
+              <label htmlFor={`candidate-${field.key}`} className="text-sm font-medium">{field.label}</label>
+              <input id={`candidate-${field.key}`} type={field.type ?? "text"} className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder={field.placeholder} value={String(newCandidate[field.key as keyof typeof newCandidate])} onChange={(e) => setNewCandidate({ ...newCandidate, [field.key]: e.target.value })} />
             </div>
           ))}
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <label className="text-sm font-medium">Prior teams</label>
-            <input className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="HS varsity, club team..." value={newCandidate.priorTeams} onChange={(e) => setNewCandidate({ ...newCandidate, priorTeams: e.target.value })} />
+            <label htmlFor="candidate-prior-teams" className="text-sm font-medium">Prior teams</label>
+            <input id="candidate-prior-teams" className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="HS varsity, club team..." value={newCandidate.priorTeams} onChange={(e) => setNewCandidate({ ...newCandidate, priorTeams: e.target.value })} />
           </div>
         </div>
       </Modal>
@@ -269,10 +272,10 @@ export default function TryoutsPage() {
           {EVAL_FIELDS.map((field) => (
             <div key={field.key}>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-sm font-medium">{field.label}</label>
+                <label htmlFor={`score-${field.key}`} className="text-sm font-medium">{field.label}</label>
                 <span className="text-sm font-bold text-sports-600">{evalScores[field.key]}/5</span>
               </div>
-              <input type="range" min="1" max="5" step="1" className="w-full accent-sports-600" value={evalScores[field.key]} onChange={(e) => setEvalScores({ ...evalScores, [field.key]: parseInt(e.target.value) })} />
+              <input id={`score-${field.key}`} type="range" min="1" max="5" step="1" className="w-full accent-sports-600" value={evalScores[field.key]} onChange={(e) => setEvalScores({ ...evalScores, [field.key]: parseInt(e.target.value) })} />
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>1 – Poor</span><span>5 – Excellent</span>
               </div>
@@ -283,8 +286,8 @@ export default function TryoutsPage() {
             <ProgressBar value={(Object.values(evalScores).reduce((a, b) => a + b, 0) / Object.values(evalScores).length) * 20} color="blue" className="mt-2" />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Notes</label>
-            <textarea className="min-h-[80px] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" placeholder="Captain/coach notes..." value={evalNotes} onChange={(e) => setEvalNotes(e.target.value)} />
+            <label htmlFor="evaluation-notes" className="text-sm font-medium">Notes</label>
+            <textarea id="evaluation-notes" className="min-h-[80px] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" placeholder="Captain/coach notes..." value={evalNotes} onChange={(e) => setEvalNotes(e.target.value)} />
           </div>
         </div>
       </Modal>

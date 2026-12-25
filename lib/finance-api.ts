@@ -13,11 +13,11 @@ export async function requireFinanceOfficer(orgId: string): Promise<FinanceAuth>
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
-    return { ok: false, response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+    return { ok: false, response: NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 }) };
   }
   const role = await getFinanceOfficerRole(supabase, user.id, orgId);
   if (!role) {
-    return { ok: false, response: NextResponse.json({ error: "Finance officer access required (president, VP, or treasurer)" }, { status: 403 }) };
+    return { ok: false, response: NextResponse.json({ error: "Only finance officers can do this." }, { status: 403 }) };
   }
   return { ok: true, supabase, userId: user.id, orgId };
 }
@@ -64,7 +64,7 @@ export async function ensureSemesterBudgetFromFinance(
     .select("id")
     .single();
 
-  if (error || !budget) return { error: error?.message ?? "Budget create failed" };
+  if (error || !budget) return { error: error?.message ?? "Couldn't create the budget. Try again." };
 
   const expenseCats = DEFAULT_BUDGET_CATEGORIES.filter((c) => c.type === "expense");
   const lineRows = [

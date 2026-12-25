@@ -5,9 +5,10 @@ import {
   Download, Mail, MapPin, Plus, Briefcase,
   GraduationCap, Heart, Users,
 } from "lucide-react";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 import {
-  Avatar, Badge, Button, Card, CardHeader, EmptyState,
+  Alert, Avatar, Badge, Button, Card, CardHeader, EmptyState,
   Modal, Input, PageHeader, SearchInput, StatCard, Tabs,
 } from "@/components/ui";
 import Papa from "papaparse";
@@ -19,6 +20,10 @@ import { HometownField } from "@/components/forms/hometown-field";
 
 export default function AlumniPage() {
   const { orgId } = useOrg();
+  const { can, loading: permLoading } = usePermissions();
+  const canEdit = can("manage_alumni") || can("edit_roster");
+  // Same as the API. Alumni have contact details, so parents, for one, don't get the list.
+  const canSee = can("view_roster") || can("view_reports") || can("manage_alumni");
   const [alumni, setAlumni] = useState<AlumniProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -44,8 +49,8 @@ export default function AlumniPage() {
   }, []);
 
   useEffect(() => {
-    if (orgId) load(orgId);
-  }, [orgId, load]);
+    if (orgId && canSee) load(orgId);
+  }, [orgId, canSee, load]);
 
   function handleCsvFile(file: File) {
     Papa.parse<Record<string, string>>(file, {
@@ -55,7 +60,7 @@ export default function AlumniPage() {
         setImportRows(result.data.slice(0, 500));
         setImportOpen(true);
       },
-      error: () => toast.error("Could not parse CSV"),
+      error: () => toast.error("Couldn't read that file. Save it as a CSV and try again."),
     });
   }
 
@@ -70,7 +75,7 @@ export default function AlumniPage() {
     setImporting(false);
     const data = await res.json();
     if (!res.ok) {
-      toast.error((data as { error?: string }).error ?? "Import failed");
+      toast.error((data as { error?: string }).error ?? "Couldn't import those alumni. Try again.");
       return;
     }
     toast.success(`Imported ${(data as { imported?: number }).imported ?? 0} alumni`);
@@ -101,7 +106,7 @@ export default function AlumniPage() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to add alumni");
+      toast.error((err as { error?: string }).error ?? "Couldn't add this person. Try again.");
       return;
     }
     toast.success("Alumni added");
@@ -122,17 +127,26 @@ export default function AlumniPage() {
   const totalGiving = alumni.reduce((s, a) => s + Number(a.giving_history ?? 0), 0);
   const topClasses = [...new Set(alumni.map((a) => a.graduation_year).filter(Boolean))].sort((a, b) => (b ?? 0) - (a ?? 0)).slice(0, 5);
 
+  if (!permLoading && !canSee) {
+    return (
+      <div className="ds-page-stack">
+        <PageHeader title="Alumni" />
+        <Alert type="info" title="For members" description="The alumni list has contact details, so only members and officers can see it." />
+      </div>
+    );
+  }
+
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Alumni / Alumnae CRM"
-        description={`${alumni.length} alumni in database · ${mentors.length} mentorship volunteers`}
+        title="Alumni"
+        description={`${alumni.length} alumni · ${mentors.length} available to mentor`}
         action={
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={() => downloadCsv("alumni.csv", alumni.map((a) => ({ Name: a.full_name, Email: a.email ?? "", "Grad Year": a.graduation_year ?? "", City: a.city ?? "", "Career Field": a.career_field ?? "", Employer: a.employer ?? "" })))}>Export</Button>
             <input ref={csvRef} type="file" accept=".csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) handleCsvFile(f); e.target.value = ""; }} />
-            <Button variant="secondary" size="sm" onClick={() => csvRef.current?.click()}>Import CSV</Button>
-            <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add alumni</Button>
+            {canEdit && <Button variant="secondary" size="sm" onClick={() => csvRef.current?.click()}>Import CSV</Button>}
+            {canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add alumni</Button>}
           </div>
         }
       />
@@ -140,15 +154,15 @@ export default function AlumniPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard title="Total alumni" value={alumni.length} icon={<GraduationCap size={18} />} />
         <StatCard title="Mentors available" value={mentors.length} deltaType="up" icon={<Heart size={18} />} />
-        <StatCard title="Total giving" value={totalGiving > 0 ? `$${totalGiving.toLocaleString()}` : "—"} icon={<Users size={18} />} />
-        <StatCard title="Graduation classes" value={topClasses.length} icon={<GraduationCap size={18} />} />
+        <StatCard title="Total given" value={totalGiving > 0 ? `$${totalGiving.toLocaleString()}` : "—"} icon={<Users size={18} />} />
+        <StatCard title="Class years" value={topClasses.length} icon={<GraduationCap size={18} />} />
       </div>
 
       <Tabs
         tabs={[
           { id: "directory", label: "Directory", count: alumni.length },
           { id: "mentors", label: "Mentors", count: mentors.length },
-          { id: "campaigns", label: "Campaigns" },
+          ...(can("manage_alumni") ? [{ id: "campaigns", label: "Campaigns" }] : []),
           { id: "careers", label: "Careers" },
         ]}
         active={tab}
@@ -164,14 +178,14 @@ export default function AlumniPage() {
       ) : (tab === "mentors" ? filtered.filter((a) => a.mentorship_interest) : filtered).length === 0 ? (
         <EmptyState
           icon={<GraduationCap size={24} />}
-          title={tab === "mentors" ? "No mentors available" : "No alumni found"}
-          description="Add alumni to build your chapter's network."
-          action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add alumni</Button>}
+          title={query ? "Nobody matches your search" : tab === "mentors" ? "No mentors yet" : "No alumni yet"}
+          description={canEdit ? "Add former members to keep in touch." : "Former members show here once an officer adds them."}
+          action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add alumni</Button>}
         />
       ) : (
         tab === "careers" ? (
           <Card>
-            <CardHeader title="Career breakdown" description="Industries where your alumni work" />
+            <CardHeader title="Careers" description="Industries where your alumni work" />
             <div className="space-y-3">
               {Object.entries(
                 (tab === "careers" ? filtered : filtered).reduce<Record<string, number>>((acc, a) => {
@@ -191,7 +205,7 @@ export default function AlumniPage() {
                 if (a.career_field) acc[a.career_field] = (acc[a.career_field] ?? 0) + 1;
                 return acc;
               }, {})).length === 0 && (
-                <p className="text-sm text-muted-foreground">No career data yet. Add alumni with career info.</p>
+                <p className="text-sm text-muted-foreground">No career data yet. Add a career field to alumni and it shows here.</p>
               )}
             </div>
           </Card>
@@ -255,7 +269,7 @@ export default function AlumniPage() {
                 { label: "Location", value: [selected.city, selected.state].filter(Boolean).join(", ") || "—" },
                 { label: "Career field", value: selected.career_field ?? "—" },
                 { label: "Employer", value: selected.employer ?? "—" },
-                { label: "Contact pref.", value: selected.contact_preference ?? "Email" },
+                { label: "Prefers", value: selected.contact_preference ?? "Email" },
               ].map((item) => (
                 <div key={item.label} className="p-3 rounded-lg bg-surface-1">
                   <p className="text-xs text-muted-foreground">{item.label}</p>

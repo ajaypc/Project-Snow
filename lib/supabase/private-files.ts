@@ -13,7 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  *   // Opening
  *   const link = await createPrivateFileLink(supabase, {
  *     bucket: "receipts", stored: row.receipt_url, owner: { orgId: row.org_id },
- *     canView: row.member_id === myMemberId || canViewReimbursementReceipt(role),
+ *     canView: row.member_id === myMemberId || RECEIPT_VIEWERS.some(can),
  *   });
  *   if (!link.ok) return jsonError(link.error, link.status);
  *
@@ -134,4 +134,9 @@ export async function uploadPrivateFile(
     return { ok: false, error: "Couldn't upload that file. Check its type and size, then try again.", status: 400 };
   }
   return { ok: true, path: data.path };
+}
+
+/** A file name that storage accepts: accents, spaces and symbols become "_". */
+export function safeFileName(name: string): string {
+  return name.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-120) || "file";
 }

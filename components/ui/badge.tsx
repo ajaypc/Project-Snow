@@ -38,11 +38,18 @@ interface BadgeProps {
   className?: string;
 }
 
+/** A status is stored as "in_progress"; people read "In progress". Anything already written for people is left alone. */
+export function readable(label: string): string {
+  if (!/^[a-z]+(_[a-z]+)*$/.test(label)) return label;
+  const words = label.replace(/_/g, " ");
+  return words[0].toUpperCase() + words.slice(1);
+}
+
 export function Badge({ label, color = "gray", dot, className }: BadgeProps) {
   return (
     <span className={cn(badgeVariants({ tone: toneOf[color] }), className)}>
       {dot && <span className="size-1.5 rounded-full bg-current" aria-hidden />}
-      {label}
+      {typeof label === "string" ? readable(label) : label}
     </span>
   );
 }

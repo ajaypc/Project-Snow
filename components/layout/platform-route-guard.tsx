@@ -30,7 +30,7 @@ export function PlatformRouteGuard({
 
   useEffect(() => {
     if (!pathname || allowed) return;
-    toast.error("This feature is temporarily disabled");
+    toast.error("This page is turned off for now");
     router.replace(productHomePath(product));
   }, [pathname, allowed, product, router]);
 

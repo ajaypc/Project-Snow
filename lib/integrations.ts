@@ -86,7 +86,7 @@ export function getIntegrationStatuses(): IntegrationStatus[] {
       configured: twilioOk,
       live: twilioOk,
       hint: twilioOk
-        ? "SMS blasts and PNM texting enabled"
+        ? "Texts to members and recruits are on"
         : "Set Twilio keys in Platform Admin → Integration keys",
     },
     {
@@ -102,7 +102,7 @@ export function getIntegrationStatuses(): IntegrationStatus[] {
       configured: anthropicOk,
       live: anthropicOk,
       hint: anthropicOk
-        ? "AI assistant, travel planner, form scan, and PNM enrich enabled"
+        ? "AI assistant, travel planner, form scan and recruit lookup are on"
         : "Set ANTHROPIC_API_KEY",
     },
     {

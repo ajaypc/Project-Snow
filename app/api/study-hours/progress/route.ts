@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { orgRoute, uuid } from "@/lib/api/org-route";
-import { canManageStudyHours } from "@/lib/travel-access";
+import { loadCan } from "@/lib/api-org-role";
 import { loadOrgTimeZone } from "@/lib/org-time-zone";
 import { currentWeekStart, summarizeWeek, weekEndKey, weekStartKey, weeklyProgress } from "@/lib/study-hours";
 
@@ -11,8 +11,8 @@ import { currentWeekStart, summarizeWeek, weekEndKey, weekStartKey, weeklyProgre
  */
 export const GET = orgRoute(
   { query: z.object({ org_id: uuid, week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }) },
-  async ({ supabase, user, orgId, role, query }) => {
-    const officer = canManageStudyHours(role);
+  async ({ supabase, user, orgId, query }) => {
+    const officer = (await loadCan(supabase, orgId))("edit_roster");
     const timeZone = await loadOrgTimeZone(supabase, orgId);
     const weekStart = query.week ? weekStartKey(query.week) : currentWeekStart(timeZone);
     const weekEnd = weekEndKey(weekStart);

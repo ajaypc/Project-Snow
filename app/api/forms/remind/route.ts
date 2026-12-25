@@ -1,21 +1,21 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
+import { requireAnyPermission } from "@/lib/api-org-role";
 import { createNotification } from "@/lib/notifications";
-import { can, type RoleName } from "@/lib/permissions";
-import { getMemberRole } from "@/lib/api-org-role";
+import { FORM_MANAGERS } from "@/lib/travel-access";
+import { logError } from "@/lib/api/errors";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { orgId, formId } = await request.json();
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });
 
-  const role = await getMemberRole(supabase, user.id, orgId) as RoleName;
-  if (!can(role, "manage_org_settings") && !can(role, "manage_documents")) {
-    return NextResponse.json({ error: "Officer access required" }, { status: 403 });
-  }
+  const denied = await requireAnyPermission(supabase, orgId, FORM_MANAGERS, "Officer access required");
+  if (denied) return denied;
 
   let formsQuery = supabase
     .from("forms")
@@ -32,21 +32,26 @@ export async function POST(request: Request) {
 
   const formIds = requiredForms.map((f) => f.id);
 
-  const [{ data: members }, { data: responses }] = await Promise.all([
+  const [{ data: members }, { data: responses, error: responsesError }] = await Promise.all([
     supabase
       .from("member_profiles")
       .select("id, user_id, full_name")
       .eq("org_id", orgId)
       .in("membership_status", ["active", "new_member"])
       .not("user_id", "is", null),
-    supabase
+    fetchAllRows(() => supabase
       .from("form_responses")
-      .select("form_id, member_id")
-      .in("form_id", formIds),
+      .select("id, form_id, member_id")
+      .in("form_id", formIds)),
   ]);
+  // Without every response, people who already signed would be reminded.
+  if (responsesError) {
+    logError("forms: reminder read failed", responsesError);
+    return NextResponse.json({ error: "Could not check who has signed, so nobody was reminded. Try again." }, { status: 500 });
+  }
 
   const submitted = new Set(
-    (responses ?? []).map((r) => `${r.form_id}:${r.member_id}`),
+    responses.map((r) => `${r.form_id}:${r.member_id}`),
   );
 
   const service = await createServiceClient();

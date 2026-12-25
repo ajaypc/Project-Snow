@@ -28,9 +28,9 @@ export function EventChapterQrCard({ eventId }: { eventId: string }) {
   return (
     <Card>
       <CardHeader
-        title="Chapter check-in QR"
+        title="Check-in QR code"
         icon={<QrCode size={16} />}
-        description="Display on a screen or print — members scan to check themselves in"
+        description="Show it on a screen or print it. Members scan it to check in."
       />
       <div className="flex flex-col items-center gap-3 py-2">
         {checkInUrl ? (

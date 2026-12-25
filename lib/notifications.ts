@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isNotificationTypeEnabled, parseNotificationPreferences } from "@/lib/notification-preferences";
 import { isPushConfigured, sendPushToUser } from "@/lib/push-notifications";
-import { can, type Permission, type RoleName } from "@/lib/permissions";
+import type { Permission, RoleName } from "@/lib/permissions";
 import { createServiceClient } from "@/lib/supabase/server";
 
 /**
@@ -49,6 +49,8 @@ export interface NotifyInput {
   channels?: NotifyChannel[];
   dedupeKey?: string;
   excludeUserIds?: string[];
+  /** Suspended members are left out, except for news about their own membership. */
+  includeSuspended?: boolean;
   /** Emergencies only: texts go out during quiet hours. */
   urgent?: boolean;
 }
@@ -133,11 +135,12 @@ export async function officerUserIds(service: SupabaseClient, orgId: string): Pr
   return resolveNotifyRecipients(service, orgId, { officers: true });
 }
 
-/** Everyone the audience names who is an active member (when an org is given). */
+/** Everyone the audience names who is a member and not suspended (when an org is given). */
 export async function resolveNotifyRecipients(
   service: SupabaseClient,
   orgId: string | null | undefined,
   to: NotifyAudience | NotifyAudience[],
+  { includeSuspended = false }: { includeSuspended?: boolean } = {},
 ): Promise<string[]> {
   const audiences = Array.isArray(to) ? to : [to];
   const ids = new Set<string>();
@@ -160,7 +163,9 @@ export async function resolveNotifyRecipients(
         for (const id of data as unknown[]) if (id) ids.add(String(id));
       } else {
         // The shared function is missing (older database): fall back to roles.
-        for (const m of await loadMembers()) if (can(m.role as RoleName, a.permission)) ids.add(m.user_id);
+        const { data: grants } = await service.from("role_permissions").select("role").eq("permission", a.permission);
+        const roles = new Set((grants ?? []).map((g) => g.role));
+        for (const m of await loadMembers()) if (roles.has(m.role)) ids.add(m.user_id);
       }
     } else if ("seat" in a) {
       for (const id of await currentSeatHolders(service, orgId, a.seat)) ids.add(id);
@@ -173,8 +178,8 @@ export async function resolveNotifyRecipients(
   }
 
   if (!orgId) return [...ids];
-  const activeIds = new Set((await loadMembers()).map((m) => m.user_id));
-  return [...ids].filter((id) => activeIds.has(id));
+  const reachable = new Set((await loadMembers()).filter((m) => includeSuspended || m.status !== "suspended").map((m) => m.user_id));
+  return [...ids].filter((id) => reachable.has(id));
 }
 
 interface ProfileRow {
@@ -248,7 +253,7 @@ export async function notify(input: NotifyInput, overrides: NotifyDeps = {}): Pr
 
   let userIds: string[];
   try {
-    userIds = await resolveNotifyRecipients(service, orgId, input.to);
+    userIds = await resolveNotifyRecipients(service, orgId, input.to, { includeSuspended: input.includeSuspended });
   } catch (e) {
     return { ...result, error: e instanceof Error ? e.message : "Could not work out who to tell" };
   }

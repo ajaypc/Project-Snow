@@ -14,10 +14,9 @@ import {
 } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import {
-  RISK_CHECKLIST_ITEMS,
-  riskLabel,
   riskApprovalBlockers,
 } from "@/lib/risk-config";
+import { checklistView, type StoredItem } from "@/lib/risk-checklist-view";
 
 interface RiskChecklist {
   id: string;
@@ -37,11 +36,12 @@ interface RiskChecklist {
   metadata?: Record<string, unknown> | null;
   template_model?: boolean;
   tier?: "low" | "high" | null;
+  risk_checklist_items?: StoredItem[];
   created_at: string;
 }
 
 export default function RiskPage() {
-  const { can, loading: permLoading } = usePermissions();
+  const { can } = usePermissions();
   const [checklists, setChecklists] = useState<RiskChecklist[]>([]);
   const [loading, setLoading] = useState(true);
   const { orgId } = useOrg();
@@ -86,7 +86,7 @@ export default function RiskPage() {
   function exportIncidents() {
     if (!orgId) return;
     window.open(`/api/incidents/export?org_id=${encodeURIComponent(orgId)}`, "_blank");
-    toast.success("Downloading incident report CSV");
+    toast.success("Downloading incident reports");
   }
 
   async function fileIncident() {
@@ -98,13 +98,13 @@ export default function RiskPage() {
         orgId,
         description: incidentForm.description,
         severity: incidentForm.severity,
-        isAnonymous: incidentForm.isAnonymous,
+        isAnonymous: incidentForm.isAnonymous || incidentForm.reportType === "anonymous",
         reportType: incidentForm.reportType,
         involvedParties: incidentForm.involvedParties || null,
       }),
     });
     if (!res.ok) {
-      toast.error((await res.json()).error ?? "Failed to file report");
+      toast.error((await res.json()).error ?? "Your report wasn't sent. Try again.");
       return;
     }
     toast.success("Incident report filed");
@@ -125,7 +125,7 @@ export default function RiskPage() {
     setPlanBusy(true);
     const r = await mutate(`/api/events/${selectedEventId}/hub`, { method: "POST" });
     setPlanBusy(false);
-    if (r.ok) router.push(`/events/${selectedEventId}`);
+    if (r.ok) router.push(`/events/${selectedEventId}?tab=plan`);
   }
 
   // A checklist without an event is approved from the event it belongs to.
@@ -163,7 +163,7 @@ export default function RiskPage() {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      toast.error(body.error ?? "Failed to approve");
+      toast.error(body.error ?? "Couldn't approve the checklist. Try again.");
       return;
     }
     setChecklists((prev) => prev.map((c) => (c.id === id ? { ...c, approved: true } : c)));
@@ -176,12 +176,14 @@ export default function RiskPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Risk Management"
-        description="Event risk checklists, incident reports, and approval workflows"
+        title="Risk management"
+        description="Risk checklists for events, and incident reports"
         action={
-          <Button size="sm" icon={<Plus size={14} />} onClick={() => setPlanOpen(true)} disabled={permLoading || !can("manage_incidents")}>
-            Event checklist
-          </Button>
+          can("manage_incidents") && (
+            <Button size="sm" icon={<Plus size={14} />} onClick={() => setPlanOpen(true)}>
+              Event checklist
+            </Button>
+          )
         }
       />
 
@@ -189,21 +191,20 @@ export default function RiskPage() {
         <StatCard title="Total checklists" value={checklists.length} icon={<Shield size={18} />} />
         <StatCard title="Approved" value={approved} deltaType="up" icon={<CheckCircle2 size={18} />} />
         <StatCard title="Pending approval" value={pending} deltaType={pending > 0 ? "down" : "neutral"} icon={<AlertTriangle size={18} />} />
-        <StatCard title="High risk events" value={checklists.filter((c) => (c.risk_score ?? 0) < 60).length} icon={<AlertTriangle size={18} />} />
+        <StatCard title="High-risk events" value={checklists.filter((c) => checklistView(c).label === "High risk").length} icon={<AlertTriangle size={18} />} />
       </div>
 
       {events.length > 0 && (
         <Card>
           <CardHeader
-            title="Live event dashboard"
-            description="Upcoming events — link checklists before doors open"
+            title="Upcoming events"
+            description="Check that each one has an approved checklist"
             icon={<Calendar size={16} />}
           />
           <div className="space-y-2">
             {events.slice(0, 6).map((ev) => {
               const linked = checklists.find((c) => c.event_id === ev.id);
-              const score = linked?.risk_score ?? 0;
-              const { label, color } = riskLabel(score);
+              const { label, color } = checklistView(linked ?? {});
               return (
                 <div key={ev.id} className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border">
                   <div className="min-w-0">
@@ -240,22 +241,17 @@ export default function RiskPage() {
         <EmptyState
           icon={<Shield size={24} />}
           title="No risk checklists"
-          description="Create a risk checklist before your next social event."
-          action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setPlanOpen(true)} disabled={permLoading || !can("manage_incidents")}>Create checklist</Button>}
+          description={can("manage_incidents") ? "Create a risk checklist before your next social event." : "Checklists for upcoming events show here."}
+          action={can("manage_incidents") && <Button size="sm" icon={<Plus size={14} />} onClick={() => setPlanOpen(true)}>Create checklist</Button>}
         />
       ) : (
         <div className="space-y-3">
           {checklists.map((c) => {
-            const score = c.risk_score ?? 0;
-            const { label, color } = riskLabel(score);
+            const { label, color, percent, items } = checklistView(c);
             const blockers = riskApprovalBlockers(
               c as unknown as Record<string, unknown>,
               events.find((e) => e.id === c.event_id) ?? null,
             );
-            const items = RISK_CHECKLIST_ITEMS.map((item) => ({
-              ...item,
-              checked: Boolean(c[item.key as keyof RiskChecklist]),
-            }));
             return (
               <Card key={c.id}>
                 <div className="flex items-start justify-between gap-3 mb-3">
@@ -268,7 +264,7 @@ export default function RiskPage() {
                     {c.approved
                       ? <Badge label="Approved" color="green" dot />
                       : c.template_model && c.event_id ? (
-                        <Link href={`/events/${c.event_id}`} className="text-xs font-medium text-greek-700 underline">
+                        <Link href={`/events/${c.event_id}?tab=plan`} className="text-xs font-medium text-greek-700 underline">
                           Open checklist & approvals
                         </Link>
                       ) : c.template_model && !c.event_id ? (
@@ -297,7 +293,7 @@ export default function RiskPage() {
                     Can&apos;t approve yet. Still needed: {blockers.join(", ")}.
                   </p>
                 )}
-                <ProgressBar value={score} color={color} size="md" label={`${score}% complete`} />
+                <ProgressBar value={percent} size="md" label="Checklist done" />
                 <div className="mt-3 grid grid-cols-2 gap-1.5">
                   {items.map((item) => (
                     <div key={item.key} className="flex items-center gap-1.5 text-xs">
@@ -318,7 +314,7 @@ export default function RiskPage() {
       <Card>
         <CardHeader
           title="Incident reports"
-          description="File and track risk incidents"
+          description="What happened, and what was done about it"
           icon={<AlertTriangle size={16} />}
           action={
             <div className="flex flex-wrap gap-2">
@@ -334,7 +330,7 @@ export default function RiskPage() {
           }
         />
         {incidents.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No incidents filed yet.</p>
+          <p className="text-sm text-muted-foreground">{can("view_incidents") ? "No incidents filed yet." : "Reports go to your risk officers. Only they can read them."}</p>
         ) : (
           <div className="space-y-2">
             {incidents.slice(0, 8).map((inc) => (
@@ -371,8 +367,8 @@ export default function RiskPage() {
       >
         <div className="space-y-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Report type</label>
-            <select
+            <label htmlFor="report-type" className="text-sm font-medium">Report type</label>
+            <select id="report-type"
               className="h-9 rounded-lg border border-border bg-background px-3 text-sm"
               value={incidentForm.reportType}
               onChange={(e) => setIncidentForm({ ...incidentForm, reportType: e.target.value })}
@@ -392,8 +388,8 @@ export default function RiskPage() {
             <span className="text-sm">Submit anonymously</span>
           </label>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Severity</label>
-            <select
+            <label htmlFor="severity" className="text-sm font-medium">Severity</label>
+            <select id="severity"
               className="h-9 rounded-lg border border-border bg-background px-3 text-sm"
               value={incidentForm.severity}
               onChange={(e) => setIncidentForm({ ...incidentForm, severity: e.target.value })}
@@ -405,8 +401,8 @@ export default function RiskPage() {
             </select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Description *</label>
-            <textarea
+            <label htmlFor="description" className="text-sm font-medium">Description *</label>
+            <textarea id="description"
               className="min-h-[100px] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm resize-none"
               value={incidentForm.description}
               onChange={(e) => setIncidentForm({ ...incidentForm, description: e.target.value })}
@@ -414,8 +410,8 @@ export default function RiskPage() {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Involved parties (optional)</label>
-            <textarea
+            <label htmlFor="involved-parties-optional" className="text-sm font-medium">Involved parties (optional)</label>
+            <textarea id="involved-parties-optional"
               className="min-h-[60px] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm resize-none"
               value={incidentForm.involvedParties}
               onChange={(e) => setIncidentForm({ ...incidentForm, involvedParties: e.target.value })}
@@ -428,7 +424,7 @@ export default function RiskPage() {
         open={planOpen}
         onClose={() => setPlanOpen(false)}
         title="Risk checklist for an event"
-        description="Checklists belong to events: pick one and its checklist is built from what the event involves (alcohol, guests, off campus)."
+        description="Choose an event. We build its checklist from what it involves, such as alcohol, guests or being off campus."
         footer={
           <>
             <Button variant="secondary" onClick={() => setPlanOpen(false)}>Cancel</Button>

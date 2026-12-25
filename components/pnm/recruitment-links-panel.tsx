@@ -11,14 +11,23 @@ interface RecruitmentLinksPanelProps {
   joinSlug: string | null;
 }
 
+/** "spring-rush-2027": the recruitment coming up next. */
+function currentCampaign(): string {
+  const now = new Date();
+  const month = now.getMonth();
+  // Fall recruitment ends by October; after that people plan the spring one.
+  if (month >= 9) return `spring-rush-${now.getFullYear() + 1}`;
+  return `${month >= 4 ? "fall" : "spring"}-rush-${now.getFullYear()}`;
+}
+
 export function RecruitmentLinksPanel({ orgName, joinSlug }: RecruitmentLinksPanelProps) {
-  const [campaign, setCampaign] = useState("spring-rush-2026");
+  const [campaign, setCampaign] = useState(currentCampaign);
   const [refMember, setRefMember] = useState("");
 
   if (!joinSlug) {
     return (
       <Card>
-        <p className="text-sm text-muted-foreground">Recruitment links are not available yet. Reload the page, or ask an admin to check Settings.</p>
+        <p className="text-sm text-muted-foreground">Your links aren&apos;t ready yet. Reload the page to try again.</p>
       </Card>
     );
   }
@@ -37,7 +46,7 @@ export function RecruitmentLinksPanel({ orgName, joinSlug }: RecruitmentLinksPan
     {
       label: "General interest form",
       url: buildUrl({}),
-      description: "Default chapter recruitment form",
+      description: "Your main form",
     },
     {
       label: "Campaign tracking",
@@ -47,12 +56,12 @@ export function RecruitmentLinksPanel({ orgName, joinSlug }: RecruitmentLinksPan
     {
       label: "Member referral link",
       url: buildUrl({ campaign, ref: refMember || "member" }),
-      description: "Tracks which brother shared the link",
+      description: "Shows which member shared it",
     },
     {
       label: "Instagram bio link",
       url: buildUrl({ campaign: "instagram-bio", utm_source: "instagram" }),
-      description: "For link-in-bio during rush",
+      description: "For your Instagram bio",
     },
   ];
 
@@ -67,7 +76,7 @@ export function RecruitmentLinksPanel({ orgName, joinSlug }: RecruitmentLinksPan
     <Card className="space-y-4">
       <CardHeader
         title="Recruitment links"
-        description="Consent-based lead capture — share in bio, stories, or QR flyers"
+        description="Share these so people can sign up"
         icon={<Link2 size={16} />}
       />
 
@@ -76,10 +85,10 @@ export function RecruitmentLinksPanel({ orgName, joinSlug }: RecruitmentLinksPan
           label="Campaign name"
           value={campaign}
           onChange={(e) => setCampaign(e.target.value)}
-          placeholder="spring-rush-2026"
+          placeholder={currentCampaign()}
         />
         <Input
-          label="Referring member (display name)"
+          label="Member sharing it"
           value={refMember}
           onChange={(e) => setRefMember(e.target.value)}
           placeholder="Alex Johnson"
@@ -105,7 +114,7 @@ export function RecruitmentLinksPanel({ orgName, joinSlug }: RecruitmentLinksPan
         </div>
         <div>
           <p className="text-sm font-medium flex items-center gap-1">
-            <QrCode size={16} /> QR for tabling
+            <QrCode size={16} /> QR code for a table
           </p>
           <p className="text-xs text-muted-foreground mt-1">
             Print for {orgName} events. Leads flow into PNM CRM with campaign tracking.

@@ -149,7 +149,7 @@ CREATE TABLE IF NOT EXISTS scheduled_messages (
 
 -- Parent payment links (tokenized checkout for parents)
 ALTER TABLE payments
-  ADD COLUMN IF NOT EXISTS parent_pay_token TEXT UNIQUE DEFAULT encode(gen_random_bytes(16), 'hex'),
+  ADD COLUMN IF NOT EXISTS parent_pay_token TEXT UNIQUE DEFAULT encode(extensions.gen_random_bytes(16), 'hex'),
   ADD COLUMN IF NOT EXISTS parent_email TEXT;
 
 -- RLS for new tables

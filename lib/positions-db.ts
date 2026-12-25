@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { todayInZone } from "@/lib/datetime";
 import { loadOrgTimeZone } from "@/lib/org-time-zone";
-import { getRolePermissions, type Permission, type RoleName } from "@/lib/permissions";
+import type { Permission } from "@/lib/permissions";
 import { isCurrentHolder, isRolePositionKey } from "@/lib/positions";
 
 export interface PositionHolder {
@@ -28,7 +28,7 @@ export interface PositionWithHolders {
 
 /** Positions of an org with their current holders (names attached). */
 export async function loadPositions(supabase: SupabaseClient, orgId: string): Promise<PositionWithHolders[]> {
-  const [{ data: positions, error }, holderResult, grantResult, catalogResult, membershipResult, timeZone] = await Promise.all([
+  const [{ data: positions, error }, holderResult, grantResult, catalogResult, roleGrantResult, membershipResult, timeZone] = await Promise.all([
     supabase
       .from("org_positions")
       .select("id, key, title, description, sort_order")
@@ -42,11 +42,12 @@ export async function loadPositions(supabase: SupabaseClient, orgId: string): Pr
     supabase.from("position_permissions").select("position_id, permission, org_positions!inner(org_id)")
       .eq("org_positions.org_id", orgId),
     supabase.from("permissions").select("key, sensitive"),
+    supabase.from("role_permissions").select("role, permission"),
     supabase.from("org_members").select("user_id").eq("org_id", orgId)
       .not("status", "in", "(removed,pending_invite,inactive,suspended,alumni)"),
     loadOrgTimeZone(supabase, orgId),
   ]);
-  const failed = error ?? holderResult.error ?? grantResult.error ?? catalogResult.error ?? membershipResult.error;
+  const failed = error ?? holderResult.error ?? grantResult.error ?? catalogResult.error ?? roleGrantResult.error ?? membershipResult.error;
   if (failed) throw new Error(failed.message);
   const sensitive = new Set((catalogResult.data ?? []).filter((p) => p.sensitive).map((p) => p.key));
   const today = todayInZone(timeZone);
@@ -68,8 +69,10 @@ export async function loadPositions(supabase: SupabaseClient, orgId: string): Pr
 
   return (positions ?? []).map((p) => {
     const fromRole = isRolePositionKey(String(p.key));
-    const permissions = fromRole ? getRolePermissions(p.key as RoleName) :
-      (grantResult.data ?? []).filter((g) => g.position_id === p.id).map((g) => g.permission as Permission).sort();
+    const grants = fromRole
+      ? (roleGrantResult.data ?? []).filter((g) => g.role === p.key)
+      : (grantResult.data ?? []).filter((g) => g.position_id === p.id);
+    const permissions = grants.map((g) => g.permission as Permission).sort();
     return {
       id: String(p.id),
       key: String(p.key),
@@ -91,6 +94,13 @@ export async function loadPositions(supabase: SupabaseClient, orgId: string): Pr
         })),
     };
   });
+}
+
+/** The permissions a seat may carry (permissions.delegable). The rest come only with a role. */
+export async function loadDelegablePermissions(supabase: SupabaseClient): Promise<Permission[]> {
+  const { data, error } = await supabase.from("permissions").select("key").eq("delegable", true);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((p) => p.key as Permission);
 }
 
 /** Current holder of a position (newest first), or null when vacant. */

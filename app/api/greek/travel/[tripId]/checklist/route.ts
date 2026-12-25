@@ -8,12 +8,12 @@ export async function POST(
 ) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { tripId } = await params;
   const { orgId, label, assignedTo, dueDate, itemId, complete, action } = await request.json();
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });
-  const tripCheck = await tripManagerCheck(supabase, user.id, tripId, orgId);
+  const tripCheck = await tripManagerCheck(supabase, tripId, orgId);
   if (!tripCheck.ok) return NextResponse.json({ error: tripCheck.error }, { status: tripCheck.status });
 
   if (action === "toggle" && itemId) {

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllIn } from "@/lib/supabase/paging";
 import { DEFAULT_TIME_ZONE, resolveTimeZone } from "@/lib/datetime";
 
 /**
@@ -15,7 +16,7 @@ export async function loadOrgTimeZones(supabase: SupabaseClient, orgIds: string[
   const ids = [...new Set(orgIds)].filter(Boolean);
   const map = new Map<string, string>();
   if (ids.length === 0) return map;
-  const { data } = await supabase.from("organizations").select("*").in("id", ids);
+  const { data } = await fetchAllIn(ids, (batch) => supabase.from("organizations").select("*").in("id", batch));
   for (const row of (data ?? []) as Array<{ id: string; timezone?: string | null }>) {
     map.set(String(row.id), resolveTimeZone(row.timezone));
   }

@@ -7,14 +7,16 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useOrg } from "@/hooks/use-org";
+import { usePermissions } from "@/hooks/use-permissions";
 import { Badge, Button, Card, EmptyState, Input, Modal,
   PageHeader, Select, StatCard, Tabs, Textarea,
 } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import { isPastDateKey } from "@/lib/datetime";
+import { TASK_REWARD_SETTERS } from "@/lib/point-access";
 import type { Task, TaskStatus, TaskPriority } from "@/types";
 import { STATUS_ICON, PRIORITY_DOT } from "@/components/tasks/task-card";
-import { TASK_TYPES, taskTypeFromTags, taskTypeLabel, tagsWithType, type TaskTypeValue } from "@/lib/task-config";
+import { TASK_TYPES, shownTags, taskTypeFromTags, taskTypeLabel, tagsWithType, type TaskTypeValue } from "@/lib/task-config";
 import { TaskDetailPanel } from "@/components/tasks/task-detail-panel";
 import { TaskKanbanBoard } from "@/components/tasks/task-kanban-board";
 
@@ -28,6 +30,8 @@ interface PositionOption {
 
 export default function TasksPage() {
   const { orgId, userId, orgTimeZone, loading: orgLoading } = useOrg();
+  const { can } = usePermissions();
+  const canSetReward = TASK_REWARD_SETTERS.some(can);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("board");
@@ -54,7 +58,7 @@ export default function TasksPage() {
     const res = await fetch(`/api/tasks?org_id=${encodeURIComponent(oid)}`);
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error(err.error ?? "Failed to load tasks");
+      toast.error(err.error ?? "Couldn't load tasks. Reload the page to try again.");
       setLoading(false);
       return;
     }
@@ -143,6 +147,11 @@ export default function TasksPage() {
     if (!orgId || !form.title) return;
     const extraTags = form.tags ? form.tags.split(",").map((t) => t.trim()).filter(Boolean) : [];
     const tags = tagsWithType(extraTags, form.taskType);
+    const rewardFields = canSetReward ? {
+      pointReward: parseInt(form.pointReward, 10) || 0,
+      pointRewardRecipient: form.pointRewardRecipient,
+      pointRewardOpen: form.pointRewardOpen,
+    } : {};
 
     if (editTask) {
       const res = await fetch("/api/tasks", {
@@ -160,17 +169,15 @@ export default function TasksPage() {
           status: editTask.status,
           tags,
           is_recurring: form.isRecurring,
-          pointReward: parseInt(form.pointReward, 10) || 0,
-          pointRewardRecipient: form.pointRewardRecipient,
-          pointRewardOpen: form.pointRewardOpen,
+          ...rewardFields,
           customRewardText: form.customRewardText || null,
           notifyViaSms: notifyViaSms && (selectedMemberIds.length > 0 || Boolean(form.position)),
         }),
       });
       const data = await res.json().catch(() => ({})) as { error?: string; sms?: { message?: string; sent?: number } };
-      if (!res.ok) { toast.error(data.error ?? "Update failed"); return; }
+      if (!res.ok) { toast.error(data.error ?? "Couldn't update the task. Try again."); return; }
       toast.success("Task updated");
-      if (data.sms?.sent) toast.success(data.sms.message ?? "Assignees notified by text");
+      if (data.sms?.sent) toast.success(data.sms.message ?? "The people assigned got a text");
       else if (notifyViaSms && data.sms?.message) toast.error(data.sms.message);
     } else {
       const res = await fetch("/api/tasks", {
@@ -185,17 +192,15 @@ export default function TasksPage() {
           ...(form.position ? { assignedPosition: form.position } : { assigneeMemberIds: selectedMemberIds }),
           tags,
           isRecurring: form.isRecurring,
-          pointReward: parseInt(form.pointReward, 10) || 0,
-          pointRewardRecipient: form.pointRewardRecipient,
-          pointRewardOpen: form.pointRewardOpen,
+          ...rewardFields,
           customRewardText: form.customRewardText || null,
           notifyViaSms: notifyViaSms && (selectedMemberIds.length > 0 || Boolean(form.position)),
         }),
       });
       const data = await res.json().catch(() => ({})) as { error?: string; sms?: { message?: string; sent?: number } };
-      if (!res.ok) { toast.error(data.error ?? "Create failed"); return; }
+      if (!res.ok) { toast.error(data.error ?? "Couldn't create the task. Try again."); return; }
       toast.success("Task created");
-      if (data.sms?.sent) toast.success(data.sms.message ?? "Assignees notified by text");
+      if (data.sms?.sent) toast.success(data.sms.message ?? "The people assigned got a text");
       else if (notifyViaSms && data.sms?.message) toast.error(data.sms.message);
     }
 
@@ -226,7 +231,7 @@ export default function TasksPage() {
       body: JSON.stringify({ id, status }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) { toast.error(data.error ?? "Update failed"); return; }
+    if (!res.ok) { toast.error(data.error ?? "Couldn't update the task. Try again."); return; }
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...data } as Task : t)));
     if (status === "done") toast.success("Task completed");
   }
@@ -242,7 +247,7 @@ export default function TasksPage() {
       dueDate: task.due_date ?? "",
       isRecurring: Boolean((task as { is_recurring?: boolean }).is_recurring),
       assigneeName: task.assignee_name ?? "",
-      tags: (task.tags ?? []).filter((t) => !t.startsWith("type:")).join(", "),
+      tags: shownTags(task.tags).join(", "),
       pointReward: String((task as Task & { point_reward?: number }).point_reward ?? 0),
       pointRewardRecipient: ((task as Task & { point_reward_recipient?: string }).point_reward_recipient === "assignees" ? "assignees" : "completer"),
       pointRewardOpen: Boolean((task as Task & { point_reward_open?: boolean }).point_reward_open),
@@ -358,7 +363,7 @@ export default function TasksPage() {
                           {!task.assignee_name && " (vacant)"}
                         </span>
                       )}
-                      {task.tags?.map((tag) => (
+                      {shownTags(task.tags).map((tag) => (
                         <span key={tag} className="text-xs bg-surface-2 rounded-full px-2 text-muted-foreground">{tag}</span>
                       ))}
                     </div>
@@ -465,7 +470,7 @@ export default function TasksPage() {
               <span>
                 <span className="font-medium flex items-center gap-1">
                   <MessageSquare size={14} />
-                  Text assignees (Twilio)
+                  Text the people assigned
                 </span>
                 <span className="block text-xs text-muted-foreground mt-0.5">
                   Sends a task reminder to each assignee&apos;s phone on the roster. Quiet hours 9pm–9am apply.
@@ -475,7 +480,7 @@ export default function TasksPage() {
           )}
           {twilioLive === false && selectedMemberIds.length > 0 && (
             <p className="text-xs text-muted-foreground">
-              Add Twilio keys in Settings → Integrations to text assignees when creating tasks.
+              Texting isn&apos;t set up yet. You can set it up in Settings, under Integrations.
             </p>
           )}
           {!form.position && (
@@ -489,7 +494,7 @@ export default function TasksPage() {
             </div>
             <div className="max-h-40 overflow-y-auto rounded-lg border border-border divide-y divide-border">
               {memberOptions.length === 0 ? (
-                <p className="text-xs text-muted-foreground p-3">Load roster members first</p>
+                <p className="text-xs text-muted-foreground p-3">No members on the roster yet</p>
               ) : memberOptions.map((m) => (
                 <label key={m.id} className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-surface-1">
                   <input
@@ -506,35 +511,41 @@ export default function TasksPage() {
             )}
           </div>
           )}
-          <Input
-            label="Point reward"
-            type="number"
-            min={0}
-            value={form.pointReward}
-            onChange={(e) => setForm({ ...form, pointReward: e.target.value })}
-          />
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={form.pointRewardOpen}
-              onChange={(e) => setForm({ ...form, pointRewardOpen: e.target.checked })}
-            />
-            <span className="text-sm">Open to all members (anyone can complete for reward)</span>
-          </label>
+          {canSetReward ? (
+            <>
+              <Input
+                label="Points for finishing"
+                type="number"
+                min={0}
+                value={form.pointReward}
+                onChange={(e) => setForm({ ...form, pointReward: e.target.value })}
+              />
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.pointRewardOpen}
+                  onChange={(e) => setForm({ ...form, pointRewardOpen: e.target.checked })}
+                />
+                <span className="text-sm">Anyone can do this and earn the reward</span>
+              </label>
+            </>
+          ) : Number(form.pointReward) > 0 && (
+            <p className="text-sm text-muted-foreground">Point reward: {form.pointReward}</p>
+          )}
           <Input
             label="Custom reward (optional)"
-            placeholder="e.g. Free formal ticket, chapter merch..."
+            placeholder="e.g. a free formal ticket"
             value={form.customRewardText}
             onChange={(e) => setForm({ ...form, customRewardText: e.target.value })}
           />
-          {Number(form.pointReward) > 0 && (
+          {canSetReward && Number(form.pointReward) > 0 && (
             <Select
               label="Award points to"
               value={form.pointRewardRecipient}
               onChange={(e) => setForm({ ...form, pointRewardRecipient: e.target.value as "completer" | "assignees" })}
               options={[
-                { value: "completer", label: "Whoever marks the task done (recommended)" },
-                { value: "assignees", label: "Assigned members only when completed" },
+                { value: "completer", label: "Whoever finishes it (recommended)" },
+                { value: "assignees", label: "Only the people assigned" },
               ]}
             />
           )}

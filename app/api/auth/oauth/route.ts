@@ -3,6 +3,7 @@ import { friendlyAuthError } from "@/lib/auth-errors";
 import { isOAuthProviderEnabled, requestOrigin, safeNextPath } from "@/lib/auth-providers";
 import { validateSupabaseServerConfig } from "@/lib/supabase/public-config";
 import { createSupabaseRouteHandlerClient } from "@/lib/supabase/route-handler";
+import { logError } from "@/lib/api/errors";
 
 /** Start social sign-in: redirects to the provider. */
 export async function GET(request: NextRequest) {
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.redirect(data.url);
   } catch (e) {
-    console.error("[api/auth/oauth]", e);
+    logError("api/auth/oauth", e);
     return toLogin("error=oauth");
   }
 }

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
-import { createPrivateFileLink, createPrivateFileLinks, privateFilePath, uploadPrivateFile } from "@/lib/supabase/private-files";
+import { createPrivateFileLink, createPrivateFileLinks, privateFilePath, safeFileName, uploadPrivateFile } from "@/lib/supabase/private-files";
 
 const ORG = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -110,5 +110,14 @@ describe("uploadPrivateFile", () => {
     const r = await uploadPrivateFile(c.supabase, { bucket: "receipts", path: `${ORG}/a.html`, file: new Blob(["x"]), owner: { orgId: ORG } });
     expect(r).toMatchObject({ ok: false });
     expect(JSON.stringify(r)).not.toContain("mime");
+  });
+});
+
+describe("safeFileName", () => {
+  it("keeps plain names and replaces what storage refuses", () => {
+    expect(safeFileName("budget-v2.final.pdf")).toBe("budget-v2.final.pdf");
+    expect(safeFileName("Résumé (1) #2.pdf")).toBe("R_sum_1_2.pdf");
+    expect(safeFileName("../../x.pdf")).not.toContain("/");
+    expect(safeFileName("")).toBe("file");
   });
 });

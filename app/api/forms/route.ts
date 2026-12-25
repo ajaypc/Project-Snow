@@ -5,7 +5,7 @@ import { syncFormsRequiredCount } from "@/lib/forms-required-sync";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId, title, description, type, fields, isRequired, dueDate } = body;
@@ -41,14 +41,14 @@ export async function POST(request: Request) {
   }).select().single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  if (isRequired) await syncFormsRequiredCount(supabase, orgId);
+  if (isRequired) await syncFormsRequiredCount(orgId);
   return NextResponse.json(data, { status: 201 });
 }
 
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { id, title, description, type, fields, isRequired, dueDate } = body;
@@ -66,7 +66,7 @@ export async function PATCH(request: Request) {
   const { data, error } = await supabase.from("forms").update(updates).eq("id", id).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (existing?.org_id && isRequired !== undefined) {
-    await syncFormsRequiredCount(supabase, String(existing.org_id));
+    await syncFormsRequiredCount(String(existing.org_id));
   }
   return NextResponse.json(data);
 }
@@ -74,7 +74,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
@@ -84,7 +84,7 @@ export async function DELETE(request: Request) {
   const { error } = await supabase.from("forms").delete().eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (existing?.org_id && existing.is_required) {
-    await syncFormsRequiredCount(supabase, String(existing.org_id));
+    await syncFormsRequiredCount(String(existing.org_id));
   }
   return NextResponse.json({ success: true });
 }

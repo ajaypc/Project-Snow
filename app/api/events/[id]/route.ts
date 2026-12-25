@@ -1,23 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
+import { requirePermission } from "@/lib/api-org-role";
 import { applyEventBlueprint } from "@/lib/event-hub";
 import { loadOrgTimeZone } from "@/lib/org-time-zone";
-
-async function memberRole(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
-  orgId: string,
-) {
-  const { data } = await supabase
-    .from("org_members")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("org_id", orgId)
-    .neq("status", "removed")
-    .maybeSingle();
-  return String(data?.role ?? "") as RoleName;
-}
 
 export async function PATCH(
   request: Request,
@@ -26,16 +11,14 @@ export async function PATCH(
   const { id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const { orgId } = body;
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });
 
-  const role = await memberRole(supabase, user.id, orgId);
-  if (!can(role, "manage_events")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const denied = await requirePermission(supabase, orgId, "manage_events");
+  if (denied) return denied;
 
   const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
   const fields: Record<string, string> = {
@@ -79,7 +62,7 @@ export async function PATCH(
   if (body.pointGateCategory !== undefined) updates.point_gate_category = body.pointGateCategory;
 
   if (Object.keys(updates).length <= 1) {
-    return NextResponse.json({ error: "No updates" }, { status: 400 });
+    return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
   }
 
   const { data: before } = await supabase

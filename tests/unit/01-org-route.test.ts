@@ -11,10 +11,12 @@ const tables: string[] = [];
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => {
     const chain = { select: () => chain, eq: (column: string, value: unknown) => { filters.push([column, value]); return chain; }, maybeSingle: async () => ({ data: state.member, error: state.memberError }) };
-    return { auth: { getUser: async () => ({ data: { user: state.user } }) }, from: (table: string) => { tables.push(table); return chain; } };
+    return { auth: { getUser: async () => ({ data: { user: state.user } }) }, from: (table: string) => { tables.push(table); return chain; },
+      rpc: async () => ({ data: grantsOf(String(state.member?.role)), error: null }) };
   },
 }));
 
+import { grantsOf } from "./role-grants";
 import { orgRoute, publicRoute, userRoute, uuid } from "@/lib/api/org-route";
 
 const log = vi.spyOn(console, "error");
@@ -27,6 +29,17 @@ beforeEach(() => {
 
 const post = (body: unknown, url = "https://t.test/api/x") => new Request(url, { method: "POST", body: JSON.stringify(body) });
 const ok = async () => NextResponse.json({ ok: true });
+
+describe("uuid", () => {
+  it("takes ids whatever their version digits, and nothing else", () => {
+    for (const id of ["3f2b1c9e-5a7d-4c3b-9f1e-2a6b7c8d9e0f", "cccccccc-0000-0000-0000-000000000000"]) {
+      expect(uuid.safeParse(id).success, id).toBe(true);
+    }
+    for (const id of ["", "nope", "3f2b1c9e", "3f2b1c9e-5a7d-4c3b-9f1e-2a6b7c8d9e0f,x"]) {
+      expect(uuid.safeParse(id).success, id).toBe(false);
+    }
+  });
+});
 
 describe("orgRoute", () => {
   it("refuses signed-out, invited and removed people", async () => {

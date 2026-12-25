@@ -45,7 +45,7 @@ export function PaymentDetailModal({ open, onClose, orgId, payment, onRefresh, c
     const token = (p as PaymentWithMember & { parent_pay_token?: string }).parent_pay_token;
     const url = `${window.location.origin}/pay/${token ?? p.id}`;
     navigator.clipboard.writeText(url);
-    toast.success("Parent payment link copied");
+    toast.success("Link for a parent copied");
   }
 
   async function payWithStripe() {
@@ -58,7 +58,7 @@ export function PaymentDetailModal({ open, onClose, orgId, payment, onRefresh, c
       });
       const data = await res.json();
       if (data.url) window.open(data.url, "_blank");
-      else toast.error(data.error ?? "Failed to start checkout");
+      else toast.error(data.error ?? "Couldn't open the payment page. Try again.");
     } finally {
       setLoading(false);
     }
@@ -86,7 +86,7 @@ export function PaymentDetailModal({ open, onClose, orgId, payment, onRefresh, c
         onRefresh?.();
         onClose();
       } else {
-        toast.error(data.error ?? "Failed");
+        toast.error(data.error ?? "Couldn't log the payment. Try again.");
       }
     } finally {
       setLoading(false);
@@ -198,7 +198,7 @@ export function PaymentDetailModal({ open, onClose, orgId, payment, onRefresh, c
                       if (res.ok) {
                         toast.success("Late fee updated");
                         onRefresh?.();
-                      } else toast.error(data.error ?? "Failed");
+                      } else toast.error(data.error ?? "Couldn't log the payment. Try again.");
                     } finally {
                       setLoading(false);
                     }
@@ -210,7 +210,7 @@ export function PaymentDetailModal({ open, onClose, orgId, payment, onRefresh, c
             )}
             {checkoutTotal > remaining && (
               <p className="text-xs text-muted-foreground mt-1">
-                Checkout total includes late fee: {formatCurrency(checkoutTotal)}
+                The total includes a late fee of {formatCurrency(checkoutTotal)}
               </p>
             )}
           </Card>
@@ -218,7 +218,7 @@ export function PaymentDetailModal({ open, onClose, orgId, payment, onRefresh, c
 
         <div className="flex gap-2 flex-wrap">
           <Button variant="secondary" size="sm" onClick={copyParentLink} icon={<Copy size={14} />}>
-            Copy parent link
+            Copy link for a parent
           </Button>
 
           {canManage && Number(p.paid_amount) > 0 && (
@@ -240,7 +240,7 @@ export function PaymentDetailModal({ open, onClose, orgId, payment, onRefresh, c
                   if (res.ok) {
                     toast.success("Refund recorded");
                     onRefresh?.();
-                  } else toast.error(data.error ?? "Failed");
+                  } else toast.error(data.error ?? "Couldn't log the payment. Try again.");
                 } finally {
                     setLoading(false);
                 }
@@ -260,7 +260,7 @@ export function PaymentDetailModal({ open, onClose, orgId, payment, onRefresh, c
         <Card>
           <div className="flex items-center justify-between mb-2">
             <p className="text-sm font-semibold">Log cash/check/Venmo</p>
-            <p className="text-xs text-muted-foreground">Treasurer use</p>
+            <p className="text-xs text-muted-foreground">For officers. Record money you got in person.</p>
           </div>
           <div className="grid sm:grid-cols-3 gap-3">
             <Input

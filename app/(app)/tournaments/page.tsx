@@ -1,3 +1,4 @@
+import { loadCan } from "@/lib/api-org-role";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -9,7 +10,7 @@ import { Calendar, Plus, Trophy } from "lucide-react";
 import { TournamentTools } from "@/components/tournaments/tournament-tools";
 import { formatDate } from "@/lib/utils";
 
-export const metadata = { title: "Tournament Management" };
+export const metadata = { title: "Games & tournaments" };
 export const dynamic = "force-dynamic";
 
 export default async function TournamentsPage() {
@@ -20,6 +21,7 @@ export default async function TournamentsPage() {
   const membership = await loadActiveMembershipServer(user.id);
   if (!membership) redirect("/onboarding");
 
+  const canAdd = (await loadCan(supabase, membership.orgId))("manage_events");
   const { data: events } = await supabase
     .from("events")
     .select("*")
@@ -35,18 +37,18 @@ export default async function TournamentsPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Tournament & League Management"
-        description="Schedules, results, brackets, and roster submissions"
-        action={
+        title="Games & tournaments"
+        description="Schedule, results and brackets"
+        action={canAdd && (
           <Link href="/events/new">
-            <Button size="sm" icon={<Plus size={14} />}>Add game/tournament</Button>
+            <Button size="sm" icon={<Plus size={14} />}>Add a game</Button>
           </Link>
-        }
+        )}
       />
 
       <div className="grid grid-cols-3 gap-3">
         <StatCard title="Upcoming" value={upcoming.length} icon={<Trophy size={18} />} />
-        <StatCard title="Games/tournaments" value={eventList.length} icon={<Calendar size={18} />} />
+        <StatCard title="Games and tournaments" value={eventList.length} icon={<Calendar size={18} />} />
         <StatCard title="Past results" value={past.length} icon={<Trophy size={18} />} />
       </div>
 
@@ -54,12 +56,12 @@ export default async function TournamentsPage() {
         <EmptyState
           icon={<Trophy size={24} />}
           title="No games or tournaments scheduled"
-          description="Add your upcoming games, tournaments, and tryouts from the Events page."
-          action={
+          description="Your next game or tournament shows here."
+          action={canAdd && (
             <Link href="/events/new">
-              <Button size="sm" icon={<Plus size={14} />}>Add event</Button>
+              <Button size="sm" icon={<Plus size={14} />}>Add a game</Button>
             </Link>
-          }
+          )}
         />
       ) : (
         <div className="ds-page-stack">
@@ -110,7 +112,7 @@ export default async function TournamentsPage() {
       )}
 
       <Card>
-        <CardHeader title="League & roster tools" icon={<Trophy size={16} />} />
+        <CardHeader title="Go to" icon={<Trophy size={16} />} />
         <div className="flex flex-wrap gap-2">
           <Link href="/standings">
             <Button size="sm" variant="secondary">Standings &amp; scores</Button>
@@ -122,9 +124,6 @@ export default async function TournamentsPage() {
             <Button size="sm" variant="secondary">Equipment &amp; uniforms</Button>
           </Link>
         </div>
-        <p className="text-xs text-muted-foreground mt-3">
-          Log game results in Standings, confirm travel eligibility on the roster, and track uniform issue/return under Equipment.
-        </p>
       </Card>
 
       <TournamentTools />

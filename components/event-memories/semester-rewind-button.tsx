@@ -14,7 +14,7 @@ export function SemesterRewindButton({ orgId, orgName, eventCount }: { orgId: st
       const res = await fetch(`/api/reports/semester-rewind?orgId=${orgId}`);
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error ?? "Failed to generate rewind");
+        toast.error(data.error ?? "Couldn't make the recap. Try again.");
         return;
       }
       downloadCsv(`${orgName}-semester-rewind.csv`, [{
@@ -24,9 +24,9 @@ export function SemesterRewindButton({ orgId, orgName, eventCount }: { orgId: st
         "Top Event": data.summary?.topEvent,
         "Member Count": data.summary?.memberCount,
       }]);
-      toast.success("Semester rewind exported");
+      toast.success("Recap downloaded");
     } catch {
-      toast.error("Export failed");
+      toast.error("Couldn't download the recap. Try again.");
     } finally {
       setLoading(false);
     }

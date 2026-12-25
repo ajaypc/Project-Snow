@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadActiveMembershipServer } from "@/lib/active-org-membership-server";
 import { loadDashboardData } from "@/lib/dashboard-data";
 import { isDashboardOfficer } from "@/lib/dashboard-roles";
+import { loadCan } from "@/lib/api-org-role";
 import {
   StatCard, Card, CardHeader, Badge, ProgressBar,
   EmptyState, Alert, Avatar, Button, Section,
@@ -33,6 +34,7 @@ import {
   Heart, Image as ImageIcon, Shield, TrendingUp, Trophy, Users, Zap,
 } from "lucide-react";
 import type { MemberProfile } from "@/types";
+import { isPastDateKey } from "@/lib/datetime";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Dashboard" };
@@ -83,6 +85,8 @@ export default async function DashboardPage() {
   } = data;
 
   const { breakdown, composite } = health;
+  const can = await loadCan(supabase, orgId);
+  const seesRecruits = can("view_recruitment") || can("manage_recruitment");
   const {
     activeCount, alumniCount, totalCollected, collectionRate,
     overdueCount, pendingReimbs, pendingReimbAmount,
@@ -93,7 +97,7 @@ export default async function DashboardPage() {
   // What needs an officer today, most urgent first.
   const outstanding = finance.summary.outstanding;
   const overdueTasks = tasks.filter(
-    (t) => t.status !== "done" && t.status !== "cancelled" && t.due_date && new Date(t.due_date) < new Date(),
+    (t) => t.status !== "done" && t.status !== "cancelled" && isPastDateKey(t.due_date, activeMembership.orgTimeZone),
   ).length;
   const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
   const attention: AttentionItem[] = [];
@@ -125,7 +129,8 @@ export default async function DashboardPage() {
       tone: "normal",
     });
   }
-  const showGettingStarted = isOfficer && setupSteps.some((s) => !s.done);
+  const mySetupSteps = setupSteps.filter((s) => can(s.needs));
+  const showGettingStarted = isOfficer && mySetupSteps.some((s) => !s.done);
 
   const memberById = new Map(members.map((m) => [m.id, m]));
   // Chapter-wide dues only for people who can read every charge.
@@ -157,13 +162,15 @@ export default async function DashboardPage() {
         isOfficer ? (
           <div className="flex flex-wrap items-center gap-2">
             <ViewAsToggle viewingAsMember={false} />
-            <Button asChild variant="primary">
-              {owers.length > 0 ? (
+            {owers.length > 0 && can("manage_payments") ? (
+              <Button asChild variant="primary">
                 <Link href="/payments">Collect from {owers.length} {owers.length === 1 ? "member" : "members"}</Link>
-              ) : (
+              </Button>
+            ) : can("manage_events") ? (
+              <Button asChild variant="primary">
                 <Link href="/events/new">New event</Link>
-              )}
-            </Button>
+              </Button>
+            ) : null}
           </div>
         ) : viewingAsMember ? (
           <ViewAsToggle viewingAsMember />
@@ -174,6 +181,7 @@ export default async function DashboardPage() {
         <MemberHome
           profile={myProfile}
           balance={balance}
+          cardPayments={Boolean(org.stripe_account_id)}
           nextEvent={nextEvent}
           laterEvents={nextEvent ? events.slice(1, 4) : events.slice(0, 3)}
           todos={todos}
@@ -194,6 +202,8 @@ export default async function DashboardPage() {
           announcements={announcements}
           health={composite}
           timeZone={timeZone}
+          canAddEvents={can("manage_events")}
+          canAnnounce={can("send_announcements")}
         />
       )}
 
@@ -201,7 +211,7 @@ export default async function DashboardPage() {
 
       {isOfficer && <MyTodos todos={todos} limit={5} />}
 
-      {showGettingStarted && <GettingStarted steps={setupSteps} />}
+      {showGettingStarted && <GettingStarted steps={mySetupSteps} />}
 
       {isOfficer ? (
         <OfficerDashboardShell
@@ -219,7 +229,7 @@ export default async function DashboardPage() {
                 {!complianceOk && (
                   <Alert
                     type="warning"
-                    title="Compliance attention needed"
+                    title="Needs attention"
                     description={[
                       `${formsIncomplete} members with incomplete forms`,
                       ...(financeComplete ? [`${overdueCount} members overdue on dues`] : []),
@@ -245,14 +255,14 @@ export default async function DashboardPage() {
                     )
                   ))}
                   {composite === null && (
-                    <p className="text-xs text-muted-foreground">Add dues, events, or a budget to calculate health score.</p>
+                    <p className="text-xs text-muted-foreground">Add dues, events, or a budget to see a health score.</p>
                   )}
                 </div>
               </Card>
             ),
             compliance: (
               <Card>
-                <CardHeader title="Compliance status" icon={<Shield size={16} />} action={<Link href="/forms" className="text-xs text-greek-600 hover:underline">Forms</Link>} />
+                <CardHeader title="Forms, dues and budget" icon={<Shield size={16} />} action={<Link href="/forms" className="text-xs text-greek-600 hover:underline">Forms</Link>} />
                 <div className="grid grid-cols-2 gap-3">
                   {[
                     { label: "Forms complete", ok: formsIncomplete === 0, detail: formsIncomplete === 0 ? "All members current" : `${formsIncomplete} incomplete` },
@@ -280,7 +290,7 @@ export default async function DashboardPage() {
                 ) : (
                   <ul className="m-0 list-none p-0">
                     {tasks.map((t) => {
-                      const isOverdue = Boolean(t.due_date && new Date(t.due_date) < new Date());
+                      const isOverdue = isPastDateKey(t.due_date, timeZone);
                       return (
                         <li key={t.id}>
                           <Link href="/tasks" className="flex min-h-11 items-center gap-3 border-b border-border py-2 text-sm no-underline transition-colors duration-fast hover:bg-bg-subtle">
@@ -300,9 +310,9 @@ export default async function DashboardPage() {
             ),
             photos: (
               <Card>
-                <CardHeader title="Recent photo activity" icon={<ImageIcon size={16} aria-hidden />} action={<Link href="/social" className="text-xs text-greek-600 hover:underline">Social hub</Link>} />
+                <CardHeader title="Recent photos" icon={<ImageIcon size={16} aria-hidden />} action={<Link href="/social" className="text-xs text-greek-600 hover:underline">Photos & posts</Link>} />
                 {photos.length === 0 ? (
-                  <EmptyState icon={<ImageIcon size={20} aria-hidden />} title="No recent photos" description="Upload event photos from the Social page." />
+                  <EmptyState icon={<ImageIcon size={20} aria-hidden />} title="No recent photos" description="Add some from Photos & posts." />
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {photos.map((p) => (
@@ -320,21 +330,21 @@ export default async function DashboardPage() {
             ),
             chapter_links: isGreekOrg(orgType) ? (
               <Card>
-                <CardHeader title="Chapter dashboard" icon={<Zap size={16} />} />
+                <CardHeader title="Dashboard" icon={<Zap size={16} />} />
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-                  <StatCard title="PNM pipeline" value={pnmLeads.filter((p) => !["accepted", "declined", "removed"].includes(p.status)).length} icon={<Zap size={16} />} />
-                  <StatCard title="Bids extended" value={pnmLeads.filter((p) => p.status === "bid_extended").length} icon={<Heart size={16} />} />
+                  {seesRecruits && <StatCard title="Recruits" value={pnmLeads.filter((p) => !["accepted", "declined", "removed"].includes(p.status)).length} icon={<Zap size={16} />} />}
+                  {seesRecruits && <StatCard title="Bids extended" value={pnmLeads.filter((p) => p.status === "bid_extended").length} icon={<Heart size={16} />} />}
                   <StatCard title="Engagement" value={`${avgAttendance}%`} icon={<TrendingUp size={16} />} />
                   <StatCard title="Members" value={activeCount} icon={<Users size={16} />} />
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
-                    { href: "/pnm", label: "PNM Recruitment" },
+                    { href: "/pnm", label: "Recruitment" },
                     { href: "/social", label: "Photos & posts" },
                     { href: "/risk", label: "Risk" },
                     { href: "/nme", label: "New Members" },
                     { href: "/standards", label: "Standards" },
-                    { href: "/alumni", label: "Alumni CRM" },
+                    { href: "/alumni", label: "Alumni" },
                     { href: "/philanthropy", label: "Philanthropy" },
                   ].map((link) => (
                     <Link key={link.href} href={link.href} className="text-sm font-medium text-greek-600 hover:underline p-2 rounded-lg hover:bg-surface-1">
@@ -365,7 +375,7 @@ export default async function DashboardPage() {
           <CardHeader title="Club snapshot" icon={<Users size={16} />} action={<Link href="/club" className="text-xs text-club-600 hover:underline">Club home</Link>} />
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
             <StatCard title="Active members" value={members.filter((m) => m.membership_status === "active" || m.membership_status === "new_member").length} icon={<Users size={16} />} />
-            <StatCard title="Membership apps" value={clubApplications.filter((a) => a.status === "applied").length} icon={<Zap size={16} />} />
+            <StatCard title="Applications" value={clubApplications.filter((a) => a.status === "applied").length} icon={<Zap size={16} />} />
             <StatCard title="Service hours" value={totalClubHours.toFixed(1)} icon={<Heart size={16} />} />
             {financeComplete && <StatCard title="Collection rate" value={`${collectionRate}%`} icon={<DollarSign size={16} />} />}
           </div>

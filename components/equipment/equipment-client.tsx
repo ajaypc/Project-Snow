@@ -8,6 +8,7 @@ import {
   Badge, Button, Card, CardHeader, EmptyState, Input, Modal,
   PageHeader, Select, StatCard,
 } from "@/components/ui";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 
 interface EquipmentItem {
@@ -30,13 +31,15 @@ interface Assignment {
 
 export function EquipmentClient() {
   const { orgId } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("manage_equipment") || can("admin");
   const [equipment, setEquipment] = useState<EquipmentItem[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [members, setMembers] = useState<Array<{ id: string; full_name: string }>>([]);
   const [addOpen, setAddOpen] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [itemForm, setItemForm] = useState({ itemName: "", category: "equipment", quantityTotal: "1", storageLocation: "" });
+  const [itemForm, setItemForm] = useState({ itemName: "", category: "Equipment", quantityTotal: "1", storageLocation: "" });
   const [issueForm, setIssueForm] = useState({ equipmentId: "", memberId: "" });
   const [bulkForm, setBulkForm] = useState({ equipmentId: "", jerseyNumber: "", uniformSize: "" });
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
@@ -48,7 +51,7 @@ export function EquipmentClient() {
   const load = useCallback(async (oid: string) => {
     const res = await fetch(`/api/equipment?org_id=${encodeURIComponent(oid)}`);
     if (!res.ok) {
-      void toastResponseError(res, "Failed to load equipment");
+      void toastResponseError(res, "Couldn't load the equipment. Reload the page to try again.");
       return;
     }
     const data = await res.json();
@@ -72,7 +75,7 @@ export function EquipmentClient() {
       toast.success("Equipment added");
       setAddOpen(false);
       load(orgId);
-    } else void toastResponseError(res, "Failed to add");
+    } else void toastResponseError(res, "Couldn't add that. Try again.");
   }
 
   async function issueItem() {
@@ -83,12 +86,12 @@ export function EquipmentClient() {
       body: JSON.stringify({ orgId, action: "issue", ...issueForm }),
     });
     if (res.ok) {
-      toast.success("Issued");
+      toast.success("Given out");
       setIssueOpen(false);
       load(orgId);
     } else {
       const err = await res.json();
-      toast.error(err.error ?? "Failed");
+      toast.error(err.error ?? "Couldn't save that. Try again.");
     }
   }
 
@@ -110,7 +113,7 @@ export function EquipmentClient() {
     setIssuing(false);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error(data.error ?? "Bulk issue failed");
+      toast.error(data.error ?? "Couldn't hand these out. Try again.");
       return;
     }
     toast.success(`Issued ${data.issued} to ${data.itemName ?? "team"}${data.skipped ? ` (${data.skipped} not enough stock)` : ""}`);
@@ -177,27 +180,27 @@ export function EquipmentClient() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Equipment & Uniforms"
-        description="Issue gear to one player or bulk-issue to the whole roster"
+        title="Equipment"
+        description="What the team owns and who has it"
         action={
           <div className="flex gap-2 flex-wrap">
-            <Button size="sm" variant="secondary" onClick={() => { setBulkOpen(true); setSelectedMemberIds([]); }} icon={<Users size={14} />}>
-              Issue to team
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => setIssueOpen(true)}>Issue one</Button>
-            <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add item</Button>
+            {canEdit && <Button size="sm" variant="secondary" onClick={() => { setBulkOpen(true); setSelectedMemberIds([]); }} icon={<Users size={14} />}>
+              Give to several
+            </Button>}
+            {canEdit && <Button size="sm" variant="secondary" onClick={() => setIssueOpen(true)}>Give to one</Button>}
+            {canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setAddOpen(true)}>Add item</Button>}
           </div>
         }
       />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard title="Total" value={totalItems} icon={<Package size={18} />} />
         <StatCard title="Available" value={available} icon={<Package size={18} />} />
-        <StatCard title="Issued" value={totalItems - available} icon={<RotateCcw size={18} />} />
-        <StatCard title="SKUs" value={equipment.length} icon={<Package size={18} />} />
+        <StatCard title="Given out" value={totalItems - available} icon={<RotateCcw size={18} />} />
+        <StatCard title="Kinds of item" value={equipment.length} icon={<Package size={18} />} />
       </div>
 
       {equipment.length === 0 ? (
-        <EmptyState icon={<Package size={24} />} title="No equipment" action={<Button size="sm" onClick={() => setAddOpen(true)}>Add item</Button>} />
+        <EmptyState icon={<Package size={24} />} title="No equipment" action={canEdit && <Button size="sm" onClick={() => setAddOpen(true)}>Add item</Button>} />
       ) : (
         <Card>
           <CardHeader title="Inventory" />
@@ -208,14 +211,14 @@ export function EquipmentClient() {
               <div key={item.id} className="flex items-center justify-between p-3 rounded-lg border border-border flex-wrap gap-2">
                 <div>
                   <p className="font-medium text-sm">{item.item_name}</p>
-                  <p className="text-xs text-muted-foreground">{item.category}</p>
+                  <p className="text-xs text-muted-foreground first-letter:uppercase">{item.category}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge label={`${item.quantity_available}/${item.quantity_total} free`} color={item.quantity_available === 0 ? "red" : "green"} />
-                  {issuedCount > 0 && (
+                  {canEdit && issuedCount > 0 && (
                     <Button size="sm" variant="secondary" onClick={() => returnAllForItem(item.id)}>Return all</Button>
                   )}
-                  <Button
+                  {canEdit && <Button
                     size="sm"
                     variant="secondary"
                     disabled={item.quantity_available === 0}
@@ -225,8 +228,8 @@ export function EquipmentClient() {
                       setBulkOpen(true);
                     }}
                   >
-                    Quick issue
-                  </Button>
+                    Give to
+                  </Button>}
                 </div>
               </div>
             );
@@ -237,7 +240,7 @@ export function EquipmentClient() {
 
       {assignments.length > 0 && (
         <Card>
-          <CardHeader title="Currently issued" />
+          <CardHeader title="Out with players" />
           <div className="space-y-2">
             {assignments.map((a) => (
               <div key={a.id} className="flex items-center justify-between p-3 rounded-lg border border-border flex-wrap gap-2">
@@ -248,23 +251,23 @@ export function EquipmentClient() {
                     {a.condition && a.condition !== "good" ? ` · ${a.condition}` : ""}
                   </p>
                 </div>
-                <Button size="sm" variant="secondary" onClick={() => openReturn(a.id)}>Return</Button>
+                {canEdit && <Button size="sm" variant="secondary" onClick={() => openReturn(a.id)}>Return</Button>}
               </div>
             ))}
           </div>
         </Card>
       )}
 
-      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add equipment" footer={<><Button variant="secondary" onClick={() => setAddOpen(false)}>Cancel</Button><Button onClick={addItem}>Save</Button></>}>
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add equipment" footer={<><Button variant="secondary" onClick={() => setAddOpen(false)}>Cancel</Button><Button onClick={addItem} disabled={!itemForm.itemName.trim()}>Save</Button></>}>
         <div className="space-y-3">
           <Input label="Item name" value={itemForm.itemName} onChange={(e) => setItemForm({ ...itemForm, itemName: e.target.value })} />
           <Input label="Category" value={itemForm.category} onChange={(e) => setItemForm({ ...itemForm, category: e.target.value })} />
           <Input label="Quantity" type="number" value={itemForm.quantityTotal} onChange={(e) => setItemForm({ ...itemForm, quantityTotal: e.target.value })} />
-          <Input label="Storage" value={itemForm.storageLocation} onChange={(e) => setItemForm({ ...itemForm, storageLocation: e.target.value })} />
+          <Input label="Where it's kept (optional)" placeholder="Equipment closet" value={itemForm.storageLocation} onChange={(e) => setItemForm({ ...itemForm, storageLocation: e.target.value })} />
         </div>
       </Modal>
 
-      <Modal open={issueOpen} onClose={() => setIssueOpen(false)} title="Issue to one member" footer={<><Button variant="secondary" onClick={() => setIssueOpen(false)}>Cancel</Button><Button onClick={issueItem}>Issue</Button></>}>
+      <Modal open={issueOpen} onClose={() => setIssueOpen(false)} title="Give to one player" footer={<><Button variant="secondary" onClick={() => setIssueOpen(false)}>Cancel</Button><Button onClick={issueItem} disabled={!issueForm.equipmentId || !issueForm.memberId}>Give</Button></>}>
         <div className="space-y-3">
           <Select label="Item" value={issueForm.equipmentId} onChange={(e) => setIssueForm({ ...issueForm, equipmentId: e.target.value })} options={[{ value: "", label: "Select" }, ...equipment.filter((e) => e.quantity_available > 0).map((e) => ({ value: e.id, label: e.item_name }))]} />
           <Select label="Member" value={issueForm.memberId} onChange={(e) => setIssueForm({ ...issueForm, memberId: e.target.value })} options={[{ value: "", label: "Select" }, ...members.map((m) => ({ value: m.id, label: m.full_name }))]} />
@@ -290,7 +293,7 @@ export function EquipmentClient() {
         />
       </Modal>
 
-      <Modal open={bulkOpen} onClose={() => setBulkOpen(false)} title="Issue to multiple members" footer={
+      <Modal open={bulkOpen} onClose={() => setBulkOpen(false)} title="Give to several players" footer={
         <>
           <Button variant="secondary" onClick={() => setBulkOpen(false)}>Cancel</Button>
           <Button onClick={issueBulk} loading={issuing} disabled={!bulkForm.equipmentId || selectedMemberIds.length === 0}>
@@ -317,12 +320,12 @@ export function EquipmentClient() {
           </div>
           {selectedEquip && (
             <p className="text-xs text-muted-foreground">
-              Will issue to up to {Math.min(selectedMemberIds.length, selectedEquip.quantity_available)} of {selectedMemberIds.length} selected ({selectedEquip.quantity_available} in stock)
+              Goes to up to {Math.min(selectedMemberIds.length, selectedEquip.quantity_available)} of {selectedMemberIds.length} selected ({selectedEquip.quantity_available} in stock)
             </p>
           )}
           <div className="flex gap-2">
-            <button type="button" className="text-xs text-greek-600" onClick={() => setSelectedMemberIds(members.map((m) => m.id))}>Select all roster</button>
-            <button type="button" className="text-xs text-muted-foreground" onClick={() => bulkForm.equipmentId && setSelectedMemberIds(membersWithoutItem(bulkForm.equipmentId).map((m) => m.id))}>Only without item</button>
+            <button type="button" className="text-xs text-greek-600" onClick={() => setSelectedMemberIds(members.map((m) => m.id))}>Select everyone</button>
+            <button type="button" className="text-xs text-muted-foreground" onClick={() => bulkForm.equipmentId && setSelectedMemberIds(membersWithoutItem(bulkForm.equipmentId).map((m) => m.id))}>Only players without one</button>
             <button type="button" className="text-xs text-muted-foreground" onClick={() => setSelectedMemberIds([])}>Clear</button>
           </div>
           <div className="max-h-48 overflow-y-auto rounded-lg border border-border divide-y divide-border">

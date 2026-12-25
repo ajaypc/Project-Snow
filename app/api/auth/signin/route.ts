@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { friendlyAuthError } from "@/lib/auth-errors";
 import { validateSupabaseServerConfig } from "@/lib/supabase/public-config";
 import { createSupabaseRouteHandlerClient } from "@/lib/supabase/route-handler";
+import { logError } from "@/lib/api/errors";
 
 export async function POST(request: Request) {
   const config = validateSupabaseServerConfig();
   if (!config.ok) {
     return NextResponse.json(
       {
-        error: "Supabase is not configured on the server.",
+        error: "TouseOS isn't set up correctly. Contact TouseOS support.",
         issues: config.issues,
       },
       { status: 503 },
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (e) {
-    console.error("[api/auth/signin]", e);
+    logError("api/auth/signin", e);
     return NextResponse.json({ error: "Could not sign in." }, { status: 500 });
   }
 }

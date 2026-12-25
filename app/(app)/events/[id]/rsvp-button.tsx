@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import toast from "react-hot-toast";
 import { Skeleton } from "@/components/ui";
@@ -13,6 +14,7 @@ export default function EventRsvpButton({
   eventId: string;
   orgId: string;
 }) {
+  const router = useRouter();
   const [status, setStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -42,11 +44,13 @@ export default function EventRsvpButton({
     });
     setSaving(false);
     if (!res.ok) {
-      toast.error((await res.json().catch(() => ({}))).error ?? "RSVP failed");
+      toast.error((await res.json().catch(() => ({}))).error ?? "Your answer wasn't saved. Try again.");
       return;
     }
     const data = await res.json();
     setStatus(data.status);
+    // The page around this counts who is going.
+    router.refresh();
     if (data.waitlisted) {
       setPlace(typeof data.place === "number" ? data.place : null);
       toast.success(typeof data.place === "number" ? `The event is full. You're number ${data.place} on the waitlist.` : "The event is full. You're on the waitlist.");
@@ -114,7 +118,7 @@ export default function EventRsvpButton({
           );
         })}
       </div>
-      {!status && <p className="m-0 mt-1.5 text-center text-xs text-muted">Let the chapter know if you are coming.</p>}
+      {!status && <p className="m-0 mt-1.5 text-center text-xs text-muted">Say if you&apos;re coming.</p>}
     </div>
   );
 }

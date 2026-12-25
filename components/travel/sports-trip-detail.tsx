@@ -8,13 +8,13 @@ import { toastResponseError } from "@/lib/client/mutate";
 import {
   Badge, Button, Card, CardHeader, EmptyState, Input, Modal, PageHeader, ProgressBar, Select,
 } from "@/components/ui";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { counted, formatCurrency, formatDate } from "@/lib/utils";
 import { TripLocationPanel } from "@/components/travel/trip-location-panel";
 import { TripLogisticsPanel } from "@/components/travel/trip-logistics-panel";
 import { ItineraryLegsPanel } from "@/components/travel/itinerary-legs-panel";
 import { eligibilityIssueLabel } from "@/lib/sports-eligibility";
 import { legsFromTrip, serializeLegsToText, type ItineraryLeg } from "@/lib/itinerary-legs";
-import { can } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 
 const COST_CATEGORIES = [
@@ -35,7 +35,8 @@ interface SportsTripDetailProps {
 }
 
 export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
-  const { orgId, role, userId } = useOrg();
+  const { orgId, userId } = useOrg();
+  const { can } = usePermissions();
   const [loading, setLoading] = useState(true);
   const [trip, setTrip] = useState<Record<string, unknown> | null>(null);
   const [readiness, setReadiness] = useState<Record<string, unknown> | null>(null);
@@ -53,8 +54,8 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
   const [itineraryLegs, setItineraryLegs] = useState<ItineraryLeg[]>([]);
   const [savingItinerary, setSavingItinerary] = useState(false);
 
-  const canManage = can(role, "manage_travel");
-  const canPushCharges = canManage || can(role, "manage_payments");
+  const canManage = can("manage_travel");
+  const canPushCharges = canManage || can("manage_payments");
 
   const load = useCallback(async (oid: string) => {
     setLoading(true);
@@ -111,7 +112,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
       toast.success("Trip budget saved");
       setCalcOpen(false);
       load(orgId);
-    } else void toastResponseError(res, "Failed to save costs");
+    } else void toastResponseError(res, "Couldn't save the costs. Try again.");
   }
 
   async function saveItinerary() {
@@ -127,7 +128,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
     if (res.ok) {
       toast.success("Itinerary saved");
       load(orgId);
-    } else void toastResponseError(res, "Failed to save itinerary");
+    } else void toastResponseError(res, "Couldn't save the schedule. Try again.");
   }
 
   async function pushCharges() {
@@ -141,11 +142,11 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
     const data = await res.json();
     setPushing(false);
     if (res.ok) {
-      toast.success(data.message ?? "Charges pushed");
+      toast.success(data.message ?? "Players charged");
       setPushOpen(false);
       load(orgId);
     } else {
-      toast.error(data.error ?? "Failed to push charges");
+      toast.error(data.error ?? "Couldn't charge players. Check their dues, then try again.");
     }
   }
 
@@ -202,8 +203,8 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
                 Trip calculator
               </Button>
               {canPushCharges && savedPerPlayer > 0 && (
-                <Button size="sm" className="officer-touch bg-sports-600 hover:bg-sports-700" icon={<CreditCard size={14} />} onClick={() => setPushOpen(true)}>
-                  Push dues
+                <Button size="sm" className="officer-touch" icon={<CreditCard size={14} />} onClick={() => setPushOpen(true)}>
+                  Charge players
                 </Button>
               )}
               <Select
@@ -258,11 +259,11 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
       )}
 
       <Card>
-        <CardHeader title="Travel readiness" icon={<CheckCircle2 size={16} />} />
+        <CardHeader title="Ready to travel" icon={<CheckCircle2 size={16} />} />
         <ProgressBar value={readinessScore} label={`${readinessScore}% ready`} color={readinessScore >= 80 ? "green" : readinessScore >= 50 ? "yellow" : "red"} size="md" />
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
           {checks.map((c) => (
-            <div key={c.label} className={`p-2 rounded-lg text-xs ${c.ok ? "bg-green-50 dark:bg-green-950/20 text-green-700" : "bg-red-50 dark:bg-red-950/20 text-red-600"}`}>
+            <div key={c.label} className={`p-2 rounded-lg text-xs ${c.ok ? "bg-green-50 dark:bg-green-950/20 text-green-800 dark:text-green-200" : "bg-red-50 dark:bg-red-950/20 text-red-800 dark:text-red-200"}`}>
               <p className="font-medium">{c.label}</p>
               {c.detail && <p className="opacity-80">{c.detail}</p>}
             </div>
@@ -272,7 +273,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
 
       <div className="grid lg:grid-cols-2 gap-5">
         <Card>
-          <CardHeader title="Travel roster" icon={<Users size={16} />} />
+          <CardHeader title="Who's going" icon={<Users size={16} />} />
           {canManage && (
             <div className="flex gap-2 mb-3">
               <Select
@@ -289,7 +290,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
             </div>
           )}
           {roster.length === 0 ? (
-            <EmptyState title="No players on travel roster" />
+            <EmptyState title="Nobody added yet" />
           ) : (
             <div className="space-y-2">
               {roster.map((r) => {
@@ -349,10 +350,10 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
         </Card>
 
         <Card>
-          <CardHeader title={canManage ? "Eligibility alerts" : "Trip budget"} />
+          <CardHeader title={canManage ? "Not ready to travel" : "Trip budget"} />
           {canManage ? (
             ineligible.length === 0 ? (
-              <p className="text-sm text-muted-foreground">All active players meet travel requirements.</p>
+              <p className="text-sm text-muted-foreground">Every active player is ready to travel.</p>
             ) : (
               <ul className="space-y-2">
                 {ineligible.map((p) => (
@@ -365,7 +366,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
             )
           ) : (
             <p className="text-sm text-muted-foreground">
-              Trip budget is managed by your travel coordinator. Your share is shown above when charges are posted.
+              Your travel coordinator looks after the budget. Your share shows above once you&apos;re charged.
             </p>
           )}
           {trip.total_cost != null && (
@@ -405,7 +406,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
       )}
 
       <Modal open={calcOpen} onClose={() => setCalcOpen(false)} title="Save trip budget" size="lg"
-        footer={<><Button variant="secondary" onClick={() => setCalcOpen(false)}>Cancel</Button><Button className="bg-sports-600 hover:bg-sports-700" onClick={saveCosts}>Save to trip</Button></>}
+        footer={<><Button variant="secondary" onClick={() => setCalcOpen(false)}>Cancel</Button><Button onClick={saveCosts}>Save to trip</Button></>}
       >
         <div className="space-y-4">
           <Input label="Players on trip" type="number" value={String(playerCount)} onChange={(e) => setPlayerCount(parseInt(e.target.value, 10) || 0)} />
@@ -414,7 +415,9 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
               <span className="text-sm w-40 capitalize flex-shrink-0">{key.replace(/_/g, " ")}</span>
               <input
                 type="number"
-                className="flex-1 h-8 rounded-lg border border-border px-3 text-sm"
+                aria-label={key.replace(/_/g, " ")}
+                className="ds-input flex-1"
+                placeholder="0"
                 value={costs[key] || ""}
                 onChange={(e) => setCosts({ ...costs, [key]: parseFloat(e.target.value) || 0 })}
               />
@@ -431,13 +434,13 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
       <Modal
         open={pushOpen}
         onClose={() => setPushOpen(false)}
-        title="Push travel charges"
-        description={`Create pending payment records for all ${roster.length} roster player(s) at ${formatCurrency(savedPerPlayer)} each.`}
+        title="Charge players for this trip"
+        description={`Adds ${formatCurrency(savedPerPlayer)} to the dues of ${counted(roster.length, "player")}.`}
         footer={
           <>
             <Button variant="secondary" onClick={() => setPushOpen(false)}>Cancel</Button>
-            <Button className="bg-sports-600 hover:bg-sports-700" loading={pushing} onClick={pushCharges}>
-              Push to payments
+            <Button loading={pushing} onClick={pushCharges}>
+              Charge them
             </Button>
           </>
         }
@@ -450,7 +453,7 @@ export function SportsTripDetail({ tripId }: SportsTripDetailProps) {
             onChange={(e) => setChargeDueDate(e.target.value)}
           />
           <p className="text-sm text-muted-foreground">
-            Players who were already charged for this trip will be skipped. Charges appear under Payments with category Travel.
+            Anyone already charged for this trip is skipped. Players see the charge in their dues.
           </p>
         </div>
       </Modal>

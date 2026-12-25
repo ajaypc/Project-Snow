@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/paging";
 import { isPlatformAdminUser } from "@/lib/platform-admin";
 import {
   isMissingPlatformPlanColumn,
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !isPlatformAdminUser(user)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const orgId = new URL(request.url).searchParams.get("org_id");
@@ -23,12 +24,12 @@ export async function GET(request: Request) {
     service.from("member_profiles").select("id, membership_status").eq("org_id", orgId),
     service.from("events").select("id, title, starts_at, status").eq("org_id", orgId).order("starts_at", { ascending: false }).limit(5),
     service.from("incident_reports").select("id, severity, status, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(5),
-    service.from("payments").select("status, amount, paid_amount").eq("org_id", orgId),
+    fetchAllRows(() => service.from("payments").select("id, status, amount, paid_amount").eq("org_id", orgId)),
     service.from("philanthropy_campaigns").select("title, raised_amount, goal_amount, is_active").eq("org_id", orgId),
   ]);
 
   if (orgRes.error || !orgRes.data) {
-    return NextResponse.json({ error: "Organization not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that chapter, team or club." }, { status: 404 });
   }
 
   const members = membersRes.data ?? [];
@@ -60,7 +61,7 @@ export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !isPlatformAdminUser(user)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const body = await request.json();
@@ -69,7 +70,7 @@ export async function PATCH(request: Request) {
 
   const service = await createServiceClient();
   const { data: org } = await service.from("organizations").select("settings").eq("id", orgId).single();
-  if (!org) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!org) return NextResponse.json({ error: "We couldn't find that." }, { status: 404 });
 
   const prev = (org.settings ?? {}) as Record<string, unknown>;
   const updates: Record<string, unknown> = { ...prev };

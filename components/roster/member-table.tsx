@@ -94,7 +94,10 @@ export function MemberTable({
     header: "Dues",
     render: (m: MemberWithDues) => {
       const d = m.dues_summary;
-      if (!d || d.balance <= 0) {
+      if (!d || d.amountDue <= 0) {
+        return <span className="text-[13px] text-tertiary">No charges</span>;
+      }
+      if (d.balance <= 0) {
         return <span className="text-[13px] text-muted">Paid</span>;
       }
       return (

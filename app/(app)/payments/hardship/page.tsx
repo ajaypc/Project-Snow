@@ -42,7 +42,7 @@ export default function HardshipRequestPage() {
     if (res.ok) {
       setSubmitted(true);
     } else {
-      toast.error((await res.json().catch(() => ({}))).error ?? "Failed to submit request");
+      toast.error((await res.json().catch(() => ({}))).error ?? "Your request wasn't sent. Try again.");
     }
   }
 
@@ -54,7 +54,7 @@ export default function HardshipRequestPage() {
         </div>
         <h2 className="text-xl font-bold text-foreground">Request submitted</h2>
         <p className="text-muted-foreground text-sm">
-          Your hardship request has been sent to the treasurer and president. You will be contacted discreetly to discuss options.
+          Your request went to the owner, president and treasurer. They will contact you privately.
         </p>
         <Button onClick={() => router.push("/payments")}>Back to payments</Button>
       </div>
@@ -67,10 +67,10 @@ export default function HardshipRequestPage() {
         <button aria-label="Go back" onClick={() => router.back()} className="p-2 rounded-lg hover:bg-surface-1 text-muted-foreground">
           <ChevronLeft size={18} />
         </button>
-        <PageHeader title="Hardship request" description="Request dues assistance, payment plan, or waiver" />
+        <PageHeader title="Help with dues" description="Ask for more time, a payment plan or lower dues" />
       </div>
 
-      <Alert type="info" title="This request is confidential" description="Only the treasurer, president, and advisor will see your request. Your information is never shared publicly within the chapter." />
+      <Alert type="info" title="This request is confidential" description="Only the owner, president and treasurer can see it. No other member or officer can." />
 
       <Card>
         <div className="space-y-4">
@@ -115,7 +115,7 @@ export default function HardshipRequestPage() {
           <Textarea
             label="Reason for request *"
             required
-            placeholder="Please briefly explain your situation. You do not need to share sensitive personal details — just enough context for the officer team to evaluate your request."
+            placeholder="Please briefly explain your situation. You do not need to share sensitive personal details — just enough for the officers to decide."
             value={form.reason}
             onChange={(e) => setForm({ ...form, reason: e.target.value })}
             className="min-h-[100px]"
@@ -131,9 +131,9 @@ export default function HardshipRequestPage() {
           <div className="bg-surface-1 rounded-xl p-3 text-xs text-muted-foreground">
             <p>By submitting, you understand that:</p>
             <ul className="mt-1 space-y-0.5 list-disc list-inside">
-              <li>This request is handled confidentially by officers</li>
-              <li>Approval is at the discretion of the treasurer and president</li>
-              <li>All chapter members deserve to participate regardless of financial situation</li>
+              <li>Officers keep this request private</li>
+              <li>The treasurer and president decide</li>
+              <li>Everyone should be able to take part, whatever their finances</li>
             </ul>
           </div>
 
@@ -143,7 +143,7 @@ export default function HardshipRequestPage() {
             disabled={!form.reason}
             className="w-full"
           >
-            Submit hardship request
+            Send request
           </Button>
         </div>
       </Card>

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, orgRoute, uuid } from "@/lib/api/org-route";
-import { createNotification } from "@/lib/notifications";
+import { loadCan } from "@/lib/api-org-role";
+import { createNotification, notify } from "@/lib/notifications";
 import { canMoveMaintenance, isActiveOn, isSafePhotoUrl, MAINTENANCE_STATUS_LABEL } from "@/lib/housing-charges";
-import { canManageHousing, canUpdateMaintenance } from "@/lib/housing-access";
+import { canUpdateMaintenance } from "@/lib/housing-access";
 import { loadOrgTimeZone } from "@/lib/org-time-zone";
 import { todayInZone } from "@/lib/datetime";
 
@@ -23,7 +24,7 @@ export const POST = orgRoute(
     if (!isSafePhotoUrl(photoUrl)) return jsonError("The photo link must start with https://", 400);
 
     // Members file for a room they live in (or the common areas); officers for any room.
-    if (body.roomId && !canUpdateMaintenance(role)) {
+    if (body.roomId && !canUpdateMaintenance(role, await loadCan(supabase, orgId))) {
       const today = todayInZone(await loadOrgTimeZone(supabase, orgId));
       const { data: stays } = await supabase
         .from("housing_assignments")
@@ -51,23 +52,15 @@ export const POST = orgRoute(
     if (error) return jsonError(error.code === "23514" ? error.message : "Couldn't file the request", error.code === "23514" ? 400 : 500);
 
     // Tell the people who run the house.
-    const { data: managers } = await supabase
-      .from("org_members")
-      .select("user_id, role")
-      .eq("org_id", orgId)
-      .not("status", "in", "(removed,pending_invite)");
-    for (const m of managers ?? []) {
-      const uid = String(m.user_id ?? "");
-      if (!uid || uid === user.id || !canManageHousing(String(m.role))) continue;
-      await createNotification(supabase, {
-        userId: uid,
-        orgId,
-        type: "maintenance_request",
-        title: body.priority === "urgent" ? "Urgent maintenance request" : "New maintenance request",
-        body: body.description.slice(0, 120),
-        link: "/housing",
-      });
-    }
+    await notify({
+      orgId,
+      to: { permission: "manage_housing" },
+      excludeUserIds: [user.id],
+      type: "maintenance_request",
+      title: body.priority === "urgent" ? "Urgent maintenance request" : "New maintenance request",
+      body: body.description.slice(0, 120),
+      link: "/housing",
+    });
 
     return NextResponse.json(data, { status: 201 });
   },
@@ -85,13 +78,13 @@ export const PATCH = orgRoute(
     }),
   },
   async ({ supabase, orgId, role, body }) => {
-    if (!canUpdateMaintenance(role)) return jsonError("Only officers can update maintenance requests.", 403);
+    if (!canUpdateMaintenance(role, await loadCan(supabase, orgId))) return jsonError("Only officers can update maintenance requests.", 403);
     const { data: row } = await supabase
       .from("maintenance_requests")
       .select("id, org_id, status, submitted_by, description")
       .eq("id", body.id)
       .maybeSingle();
-    if (!row || row.org_id !== orgId) return jsonError("Request not found", 404);
+    if (!row || row.org_id !== orgId) return jsonError("We couldn't find that request.", 404);
 
     const updates: Record<string, unknown> = {};
     if (body.status && body.status !== row.status) {

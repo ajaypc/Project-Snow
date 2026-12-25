@@ -1,24 +1,21 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { can, type RoleName } from "@/lib/permissions";
+import { requirePermission } from "@/lib/api-org-role";
 import { triggerBudgetSyncForOrg } from "@/lib/budget-auto-sync";
 import { createNotification } from "@/lib/notifications";
+import { canReviewHardship, HARDSHIP_REVIEWER_ROLES } from "@/lib/hardship";
 import { buildInstallmentSchedule, clampInstallments } from "@/lib/payment-plan";
-
-/** Who may see and decide hardship requests (besides the requester). Matches the RLS in migration 075. */
-const HARDSHIP_REVIEWER_ROLES = ["owner", "president", "treasurer"];
 
 async function notifyHardshipReviewers(
   supabase: Awaited<ReturnType<typeof createClient>>,
   orgId: string,
-  requestId: string,
 ) {
   const { data: reviewers } = await supabase
     .from("org_members")
     .select("user_id")
     .eq("org_id", orgId)
-    .in("role", HARDSHIP_REVIEWER_ROLES)
-    .neq("status", "removed");
+    .in("role", [...HARDSHIP_REVIEWER_ROLES])
+    .not("status", "in", "(removed,pending_invite,suspended)");
   const userIds = [...new Set((reviewers ?? []).map((r) => r.user_id).filter(Boolean) as string[])];
   await Promise.all(
     userIds.map((userId) =>
@@ -26,9 +23,9 @@ async function notifyHardshipReviewers(
         userId,
         orgId,
         type: "hardship_request",
-        title: "New dues assistance request",
-        body: "Open Payments → Hardship requests to review it.",
-        link: `/payments/hardship?request=${requestId}`,
+        title: "Someone asked for help with dues",
+        body: "Open Dues to read it and decide.",
+        link: "/payments",
       }),
     ),
   );
@@ -37,7 +34,7 @@ async function notifyHardshipReviewers(
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const orgId = searchParams.get("org_id");
@@ -51,8 +48,8 @@ export async function GET(request: Request) {
     .neq("status", "removed")
     .maybeSingle();
 
-  if (!membership || !HARDSHIP_REVIEWER_ROLES.includes(String(membership.role))) {
-    return NextResponse.json({ error: "Treasurer or president access required" }, { status: 403 });
+  if (!canReviewHardship(membership?.role)) {
+    return NextResponse.json({ error: "Only the treasurer or president can do this." }, { status: 403 });
   }
 
   const { data, error } = await supabase
@@ -96,7 +93,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const body = await request.json();
   const {
@@ -141,10 +138,9 @@ export async function POST(request: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   // No task is created: tasks are visible to the whole chapter. The request
-  // shows up for the treasurer and president under Payments → Hardship, and
+  // shows up for the reviewers on the Dues page, and
   // they get a private notification.
-  await notifyHardshipReviewers(supabase, orgId, requestRow.id);
-
+  await notifyHardshipReviewers(supabase, orgId);
 
   await supabase.from("audit_logs").insert({
     org_id: orgId,
@@ -162,7 +158,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401 });
 
   const { id, orgId, status, approvedAmount, paymentId } = await request.json();
   if (!id || !orgId || !["approved", "denied"].includes(status)) {
@@ -176,10 +172,12 @@ export async function PATCH(request: Request) {
     .eq("org_id", orgId)
     .single();
 
-  const role = String(membership?.role ?? "general_member") as RoleName;
-  if (!can(role, "manage_payments") || !HARDSHIP_REVIEWER_ROLES.includes(role)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // Narrower than the permission: only these roles review hardship requests.
+  if (!canReviewHardship(membership?.role)) {
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
+  const denied = await requirePermission(supabase, orgId, "manage_payments");
+  if (denied) return denied;
 
   const { data: existing } = await supabase
     .from("hardship_requests")

@@ -38,3 +38,12 @@ describe("chapter time zone", () => {
     expect(isPastDateKey("2026-12-06", "America/Chicago", evening)).toBe(true);
   });
 });
+
+describe("a due date has no time of day", () => {
+  it("reads as a day", () => {
+    const day = (ahead: number) => new Date(Date.now() + ahead * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+    expect(formatDateTime(day(0))).toBe("Today");
+    expect(formatDateTime(day(1))).toBe("Tomorrow");
+    expect(formatDateTime("2027-01-14")).toBe("Jan 14");
+  });
+});

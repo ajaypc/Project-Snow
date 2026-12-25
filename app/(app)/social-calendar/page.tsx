@@ -13,8 +13,10 @@ import {
   Modal, PageHeader, Tabs, Textarea,
 } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useOrg } from "@/hooks/use-org";
 import { SocialCalendarGrid } from "@/components/social/social-calendar-grid";
+import { todayInZone } from "@/lib/datetime";
 
 interface CalendarPost {
   id: string;
@@ -48,12 +50,14 @@ const CAPTION_TEMPLATES = [
   { label: "Philanthropy", text: "So proud of our chapter for raising $[amount] for [cause] 🙌 Every dollar makes a difference. Thank you to everyone who contributed! 💚" },
   { label: "Senior spotlight", text: "We are so proud to spotlight [Name] 🌟 [Name] has been an incredible member of our chapter and will go on to do amazing things. We love you! 💚" },
   { label: "Bid day", text: "Welcome to the family 🎉 We are SO excited to welcome [names] to our chapter! Your story starts now 💚 #BidDay #NewMembers" },
-  { label: "Recruitment", text: "🌟 Recruitment is OPEN! If you&apos;ve been thinking about Greek life, now is your chance. DM us or visit the link in bio to learn more 💚" },
+  { label: "Recruitment", text: "🌟 Recruitment is OPEN! If you've been thinking about Greek life, now is your chance. DM us or visit the link in bio to learn more 💚" },
   { label: "Event announcement", text: "📣 Mark your calendars! [Event name] is coming up on [date] at [location]. RSVP in the app! 💚" },
 ];
 
 export default function SocialCalendarPage() {
   const { orgId } = useOrg();
+  const { can } = usePermissions();
+  const canEdit = can("manage_events") || can("edit_roster");
   const searchParams = useSearchParams();
   const [posts, setPosts] = useState<CalendarPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,16 +114,17 @@ export default function SocialCalendarPage() {
         caption: form.caption,
         scheduledDate: form.scheduledDate,
         postType: form.postType,
-        status: form.status,
+        // A post with a date is on the calendar; without one it is a draft.
+        status: form.status === "draft" && form.scheduledDate ? "scheduled" : form.status,
         photoIds: form.photoIds,
       }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error((err as { error?: string }).error ?? "Failed to create post");
+      toast.error((err as { error?: string }).error ?? "Couldn't save the post. Try again.");
       return;
     }
-    toast.success("Post scheduled!");
+    toast.success(form.scheduledDate ? "Post added to the calendar" : "Draft saved");
     setCreateOpen(false);
     setForm({ title: "", caption: "", scheduledDate: "", postType: "feed", status: "draft", photoIds: [] });
     load(orgId);
@@ -133,7 +138,7 @@ export default function SocialCalendarPage() {
       body: JSON.stringify({ id: postId, orgId, scheduledDate: newDate, status: "scheduled" }),
     });
     if (!res.ok) {
-      void toastResponseError(res, "Failed to reschedule");
+      void toastResponseError(res, "Couldn't move the post. Try again.");
       return;
     }
     toast.success("Post rescheduled");
@@ -148,14 +153,14 @@ export default function SocialCalendarPage() {
       body: JSON.stringify({ id, orgId, status }),
     });
     if (!res.ok) {
-      void toastResponseError(res, "Failed to update");
+      void toastResponseError(res, "Couldn't save that. Try again.");
       return;
     }
     setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)));
-    toast.success(`Post ${status}`);
+    toast.success(status === "posted" ? "Marked as posted" : status === "approved" ? "Post approved" : "Post updated");
   }
 
-  const upcoming = posts.filter((p) => p.status !== "posted" && p.scheduled_date && new Date(p.scheduled_date) >= new Date());
+  const upcoming = posts.filter((p) => p.status !== "posted" && p.status !== "draft" && p.scheduled_date && p.scheduled_date.slice(0, 10) >= todayInZone());
   const drafts = posts.filter((p) => p.status === "draft");
   const posted = posts.filter((p) => p.status === "posted");
 
@@ -210,10 +215,10 @@ export default function SocialCalendarPage() {
             )}
           </div>
           <div className="flex gap-1 flex-shrink-0">
-            {post.status === "draft" && (
+            {canEdit && post.status === "draft" && (
               <Button size="sm" variant="secondary" icon={<Clock size={12} />} onClick={() => updateStatus(post.id, "scheduled")}>Schedule</Button>
             )}
-            {post.status === "scheduled" && (
+            {canEdit && post.status === "scheduled" && (
               <Button size="sm" icon={<CheckCircle size={12} />} onClick={() => updateStatus(post.id, "posted")}>Posted</Button>
             )}
           </div>
@@ -225,9 +230,9 @@ export default function SocialCalendarPage() {
   return (
     <div className="ds-page-stack">
       <PageHeader
-        title="Social Media Calendar"
-        description="Plan, draft, and schedule Instagram content"
-        action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>}
+        title="Social calendar"
+        description="Plan and write posts, and see when each one goes out"
+        action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>}
       />
 
       <div className="grid grid-cols-3 gap-3">
@@ -280,16 +285,16 @@ export default function SocialCalendarPage() {
         <SocialCalendarGrid
           posts={posts.filter((p) => p.scheduled_date)}
           onReschedule={reschedulePost}
-          onDayClick={(dateStr) => {
+          onDayClick={canEdit ? (dateStr) => {
             setForm((f) => ({ ...f, scheduledDate: dateStr }));
             setCreateOpen(true);
-          }}
+          } : undefined}
         />
       ) : view === "week" && tab === "calendar" ? (
         loading ? (
           <div className="space-y-2">{[1, 2, 3].map((i) => <Card key={i} className="h-16 animate-pulse bg-surface-2 border-0">&nbsp;</Card>)}</div>
         ) : weekPosts.length === 0 ? (
-          <EmptyState icon={<Calendar size={24} />} title="No posts this week" action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>} />
+          <EmptyState icon={<Calendar size={24} />} title="No posts this week" action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>} />
         ) : (
           <div className="space-y-2">{weekPosts.map(renderPostRow)}</div>
         )
@@ -297,7 +302,7 @@ export default function SocialCalendarPage() {
         loading ? (
           <div className="space-y-2">{[1, 2, 3].map((i) => <Card key={i} className="h-16 animate-pulse bg-surface-2 border-0">&nbsp;</Card>)}</div>
         ) : listPosts.length === 0 ? (
-          <EmptyState icon={<List size={24} />} title="No scheduled posts" action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>} />
+          <EmptyState icon={<List size={24} />} title="No scheduled posts" action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>} />
         ) : (
           <div className="space-y-2">{listPosts.map(renderPostRow)}</div>
         )
@@ -311,7 +316,7 @@ export default function SocialCalendarPage() {
                   <p className="text-xs text-muted-foreground mt-1 line-clamp-3">{tpl.text}</p>
                 </div>
               </div>
-              <Button
+              {canEdit && <Button
                 variant="secondary"
                 size="sm"
                 className="mt-3 w-full"
@@ -321,7 +326,7 @@ export default function SocialCalendarPage() {
                 }}
               >
                 Use template
-              </Button>
+              </Button>}
             </Card>
           ))}
         </div>
@@ -331,7 +336,7 @@ export default function SocialCalendarPage() {
         <EmptyState
           icon={<Instagram size={24} />}
           title={tab === "calendar" ? "No scheduled posts" : tab === "drafts" ? "No drafts" : "No posts yet"}
-          action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>}
+          action={canEdit && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Schedule post</Button>}
         />
       ) : (
         <div className="space-y-2">
@@ -372,7 +377,7 @@ export default function SocialCalendarPage() {
           </div>
           <Textarea
             label="Caption"
-            placeholder="Write your caption... Use templates above for inspiration."
+            placeholder="Write your caption, or start from a template above."
             value={form.caption}
             onChange={(e) => setForm({ ...form, caption: e.target.value })}
             className="min-h-[100px]"
@@ -382,7 +387,7 @@ export default function SocialCalendarPage() {
           </p>
           {photos.length > 0 && (
             <div>
-              <p className="text-sm font-medium mb-2">Link photos from chapter library</p>
+              <p className="text-sm font-medium mb-2">Add photos from your albums</p>
               <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-48 overflow-y-auto">
                 {photos.map((photo) => {
                   const selected = form.photoIds.includes(photo.id);

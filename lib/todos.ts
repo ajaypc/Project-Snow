@@ -12,6 +12,7 @@ import { computeLedger, type LedgerCharge } from "@/lib/finance-ledger";
 import { DEFAULT_TIME_ZONE, addDaysToKey, dateKeyInZone, isPastDateKey, todayInZone } from "@/lib/datetime";
 import { TREASURER_APPROVAL_ROLES, stepsAvailableTo, type RoutableReimbursement } from "@/lib/reimbursement-routing";
 import { canUpdateMaintenance } from "@/lib/housing-access";
+import { loadCan } from "@/lib/api-org-role";
 
 export type TodoKind = "dues" | "task" | "form" | "rsvp" | "nme" | "study_hours" | "obligation" | "approval" | "maintenance";
 export type TodoUrgency = "overdue" | "soon" | "normal";
@@ -146,7 +147,7 @@ export function buildMemberTodos(
     todos.push({
       id: "nme",
       kind: "nme",
-      title: left === 1 ? "Finish 1 required NME module" : `Finish ${left} required NME modules`,
+      title: left === 1 ? "Finish 1 required new member lesson" : `Finish ${left} required new member lessons`,
       detail: `${input.nme.done} of ${input.nme.total} done`,
       href: "/nme",
       urgency: "normal",
@@ -231,6 +232,7 @@ export async function getMemberTodos(
   const now = params.now ?? new Date();
   const today = todayInZone(timeZone, now);
   const input: TodoInputs = {};
+  const can = await loadCan(supabase, orgId);
 
   const safe = async <T>(fn: () => Promise<T>): Promise<T | undefined> => {
     try {
@@ -470,7 +472,7 @@ export async function getMemberTodos(
     }),
 
     // Maintenance: open requests, for the officers who handle them.
-    canUpdateMaintenance(role) &&
+    canUpdateMaintenance(role, can) &&
       safe(async () => {
         const { data } = await supabase
           .from("maintenance_requests")

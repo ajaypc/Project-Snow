@@ -6,7 +6,7 @@ export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !isPlatformAdminUser(user)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const service = await createServiceClient();
@@ -56,7 +56,7 @@ export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !isPlatformAdminUser(user)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "You don't have permission to do this." }, { status: 403 });
   }
 
   const { reportId, status } = await request.json();
@@ -72,7 +72,7 @@ export async function PATCH(request: Request) {
     .eq("action", "greekmatch_report")
     .single();
 
-  if (!row) return NextResponse.json({ error: "Report not found" }, { status: 404 });
+  if (!row) return NextResponse.json({ error: "We couldn't find that report." }, { status: 404 });
 
   const metadata = { ...(row.metadata as object ?? {}), status, reviewed_at: new Date().toISOString() };
   const { error } = await service.from("audit_logs").update({ metadata }).eq("id", reportId);

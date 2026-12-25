@@ -196,7 +196,7 @@ export function NmeModuleModal({
             )}
             {contentKind === "video" && !videoEnded && !embedAcknowledged && videoUrl && !videoUrl.includes("youtube.com/embed") && (
               <p className="type-small" style={{ color: "var(--color-text-tertiary)", marginTop: 8 }}>
-                Watch the video to the end to unlock Mark complete.
+                Watch to the end, then you can mark it complete.
               </p>
             )}
           </div>
@@ -204,7 +204,7 @@ export function NmeModuleModal({
 
         {hasQuiz && (
           <div className="space-y-4">
-            <p className="type-small font-medium">Quiz — score 80% or higher to pass</p>
+            <p className="type-small font-medium">Quiz: you need 80% to pass</p>
             {quizQuestions.map((q, qi) => (
               <fieldset key={qi} className="space-y-2">
                 <legend className="type-small font-medium">{q.question}</legend>
