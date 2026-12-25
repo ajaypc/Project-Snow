@@ -32,7 +32,7 @@ export default function UniversityAdminPage() {
     org: Record<string, unknown>;
     stats: { members: number; openIncidents: number; highRiskIncidents: number };
     recentEvents: Array<{ id: string; title: string; starts_at: string }>;
-    recentIncidents: Array<{ id: string; title: string; severity: string; status: string; created_at: string }>;
+    recentIncidents: Array<{ id: string; severity: string; status: string; created_at: string }>;
   } | null>(null);
 
   async function openOrg(orgId: string) {
@@ -200,7 +200,7 @@ export default function UniversityAdminPage() {
                 <ul className="space-y-1 text-sm">
                   {orgDetail.recentIncidents.map((i) => (
                     <li key={i.id} className="flex justify-between gap-2">
-                      <span>{i.title}</span>
+                      <span>{formatDate(i.created_at)} · {i.status}</span>
                       <Badge label={i.severity} color={i.severity === "high" || i.severity === "critical" ? "red" : "yellow"} />
                     </li>
                   ))}

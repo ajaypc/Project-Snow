@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { plannedSpending } from "@/lib/budget-api";
 import type { Permission } from "@/lib/permissions";
 import { fetchAllRows } from "@/lib/supabase/paging";
 import type { computeHealthScore } from "@/lib/health-score";
@@ -51,7 +52,7 @@ export interface DashboardData {
   tasks: Task[];
   myTasks: Task[];
   myProfile: MemberProfile | null;
-  budgets: Array<{ budget_lines?: Array<{ budgeted: number; actual: number; type: string }> }>;
+  budgets: Array<{ total_budget?: number | null; budget_lines?: Array<{ budgeted: number; actual: number; type: string }> }>;
   photos: Array<Record<string, unknown>>;
   pnmLeads: Array<{ status: string }>;
   sportsTrips: Array<{ id: string; title: string; status: string }>;
@@ -187,7 +188,7 @@ function buildSetupSteps(
   announcements: Announcement[],
   budgets: DashboardData["budgets"],
 ): SetupStep[] {
-  const hasBudget = budgets.some((b) => (b.budget_lines?.length ?? 0) > 0);
+  const hasBudget = budgets.some((b) => plannedSpending(b) > 0 || (b.budget_lines?.length ?? 0) > 0);
   return [
     {
       id: "roster",
@@ -437,7 +438,7 @@ export async function loadDashboardData(
   const budgetLines = budgets[0]?.budget_lines ?? [];
   const expenseLines = budgetLines.filter((l) => l.type === "expense");
   const budgetUsed = expenseLines.reduce((s, l) => s + Number(l.actual), 0);
-  const budgetTotal = expenseLines.reduce((s, l) => s + Number(l.budgeted), 0);
+  const budgetTotal = plannedSpending(budgets[0]);
   const budgetPct = budgetTotal > 0 ? Math.round((budgetUsed / budgetTotal) * 100) : 0;
 
   const formsIncomplete = members.filter(

@@ -181,13 +181,13 @@ export default function TryoutsPage() {
                       </div>
                     )}
                     <div className="flex gap-1 mt-2">
-                      {status === "attended" && (
+                      {canEdit && status === "attended" && (
                         <>
                           <button onClick={() => updateStatus(c.id, "invited")} className="text-[10px] px-2 py-0.5 rounded bg-green-50 text-green-700 hover:bg-green-100">Invite</button>
                           <button onClick={() => updateStatus(c.id, "cut")} className="text-[10px] px-2 py-0.5 rounded bg-red-50 text-red-700 hover:bg-red-100">Cut</button>
                         </>
                       )}
-                      {status === "invited" && (
+                      {canEdit && status === "invited" && (
                         <button onClick={() => updateStatus(c.id, "accepted")} className="text-[10px] px-2 py-0.5 rounded bg-sports-50 text-sports-700 hover:bg-sports-100">Roster</button>
                       )}
                     </div>
@@ -225,10 +225,10 @@ export default function TryoutsPage() {
                   {t.status === "attended" && (
                     <>
                       {canEdit && <Button size="sm" variant="secondary" onClick={() => updateStatus(t.id, "invited")}>
-                        <UserCheck size={13} />
+                        Invite
                       </Button>}
                       {canEdit && <Button size="sm" variant="danger" onClick={() => updateStatus(t.id, "cut")}>
-                        <UserX size={13} />
+                        Cut
                       </Button>}
                     </>
                   )}

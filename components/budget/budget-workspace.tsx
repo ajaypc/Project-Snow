@@ -40,6 +40,7 @@ import {
   normalizeBudgetList,
   normalizeBudgetRecord,
   type BudgetRecord,
+  plannedSpending,
 } from "@/lib/budget-api";
 import type { PaymentForCost, ReimbForCost } from "@/lib/per-member-cost";
 import { Alert } from "@/components/ui";
@@ -50,6 +51,7 @@ type BudgetLine = BudgetRecord["budget_lines"][number];
 
 const INCOME_CATEGORIES = DEFAULT_INCOME_LINES;
 const EXPENSE_CATEGORIES = DEFAULT_EXPENSE_LINES;
+const firstCategory = (type: "income" | "expense") => (type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES)[0];
 
 interface BudgetWorkspaceProps {
   /** Hide duplicate page header when embedded in unified finance page */
@@ -429,12 +431,13 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
   const totalBudgetedIncome = incomeLines.reduce((s, l) => s + Number(l.budgeted), 0);
   const totalActualIncome = incomeLines.reduce((s, l) => s + Number(l.actual), 0);
   const totalBudgetedExpense = expenseLines.reduce((s, l) => s + Number(l.budgeted), 0);
+  const spendingPlan = plannedSpending(selectedBudget);
   const totalActualExpense = expenseLines.reduce((s, l) => s + Number(l.actual), 0);
   const netActual = totalActualIncome - totalActualExpense;
-  const budgetUsedPct = totalBudgetedExpense > 0 ? Math.round((totalActualExpense / totalBudgetedExpense) * 100) : 0;
+  const budgetUsedPct = spendingPlan > 0 ? Math.round((totalActualExpense / spendingPlan) * 100) : 0;
   const showHousingLink = getProductId(orgType) === "greek";
   const reimbAgingAlerts = computeReimbursementAgingAlerts(reimbs);
-  const alerts = [...computeBudgetAlerts(lines), ...reimbAgingAlerts.map((a) => ({
+  const alerts = [...computeBudgetAlerts(lines, spendingPlan), ...reimbAgingAlerts.map((a) => ({
     id: a.id,
     severity: a.severity,
     title: a.title,
@@ -602,13 +605,14 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
         </Card>
       ) : (
         <>
+          {embedded && <h2 className="text-lg font-semibold text-foreground">{selectedBudget.label}</h2>}
           <BudgetAlerts alerts={alerts} />
           <FinanceLedgerPanel ledger={ledger} loading={ledgerLoading} showHousing={showHousingLink} />
           <BudgetOverview
             totalActualIncome={totalActualIncome}
             totalBudgetedIncome={totalBudgetedIncome}
             totalActualExpense={totalActualExpense}
-            totalBudgetedExpense={totalBudgetedExpense}
+            totalBudgetedExpense={spendingPlan}
             netActual={netActual}
             budgetUsedPct={budgetUsedPct}
           />
@@ -642,7 +646,7 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
           <>
           {canEditBudget && (
             <div className="flex justify-end">
-              <Button size="sm" icon={<Plus size={14} />} onClick={() => { setLineForm({ ...lineForm, type: tab === "income" ? "income" : "expense" }); setAddLineOpen(true); }}>
+              <Button size="sm" icon={<Plus size={14} />} onClick={() => { const type = tab === "income" ? "income" : "expense"; setLineForm({ ...lineForm, type, category: firstCategory(type) }); setAddLineOpen(true); }}>
                 Add line
               </Button>
             </div>
@@ -696,7 +700,7 @@ export function BudgetWorkspace({ embedded = false }: BudgetWorkspaceProps) {
         <div className="space-y-4">
           <div className="flex gap-2">
             {(["income","expense"] as const).map((t) => (
-              <button key={t} onClick={() => { setLineForm({ ...lineForm, type: t, category: t === "income" ? "Chapter dues" : "Reimbursements (paid)" }); }}
+              <button key={t} onClick={() => { setLineForm({ ...lineForm, type: t, category: firstCategory(t) }); }}
                 className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors ${lineForm.type === t ? (t === "income" ? "bg-green-600 text-white border-green-600" : "bg-red-600 text-white border-red-600") : "border-border text-muted-foreground"}`}
               >
                 {t.charAt(0).toUpperCase() + t.slice(1)}

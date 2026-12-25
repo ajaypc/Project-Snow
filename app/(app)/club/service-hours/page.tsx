@@ -5,7 +5,7 @@ import { HandHeart } from "lucide-react";
 import toast from "react-hot-toast";
 import { useOrg } from "@/hooks/use-org";
 import {
-  ActionMenu, Badge, Button, Card, EmptyState, Input, Modal,
+  Badge, Button, Card, EmptyState, Input, Modal,
   PageHeader, ProgressBar, Select, Skeleton, Textarea,
 } from "@/components/ui";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -164,15 +164,7 @@ export default function ClubServiceHoursPage() {
         title="Service hours"
         description="Log your volunteer work. An officer verifies it."
         action={
-          <ActionMenu
-            label="Service hours"
-            items={[
-              { label: "Log service hours", onClick: () => setOpen(true) },
-              ...(canVerify
-                ? [{ label: "Edit semester goal", onClick: () => setGoalEdit(true) }]
-                : []),
-            ]}
-          />
+          <Button size="sm" onClick={() => setOpen(true)}>Log service hours</Button>
         }
       />
 

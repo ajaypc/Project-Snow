@@ -100,6 +100,7 @@ export function MemberRolesPanel({
               <div className="flex items-center gap-2 flex-shrink-0">
                 {isAdmin ? (
                   <select
+                    aria-label={`Role for ${String(m.profiles?.full_name ?? m.member_profiles?.full_name ?? "this member")}`}
                     className="h-8 rounded-lg border border-border bg-background px-2 text-xs focus:outline-none"
                     value={m.role}
                     onChange={(e) => onChangeRole(m.id, e.target.value)}
