@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>TouseOS workflow player</title>
+<meta name="claude:search" content="A player for short recordings of TouseOS, an app for student groups. Pick a role and a job, then watch it at quarter to double speed or go one step at a time with Back and Next step. It has a list of steps, a time slider, keyboard keys and a searchable list of all the jobs. White page with a maroon band behind the recording. Like a video player for product walkthroughs or a click-through demo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;750&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140b0c);--ink:light-dark(#1d1012,#f6eeee);--soft:light-dark(#6a5759,#b9a5a7);--line:light-dark(#e4dada,#3a2628);--band:light-dark(#500000,#3a0206);--mark:#ffd9a0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Helvetica,Arial,sans-serif;overflow-x:clip}
+header,.band,main{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+header{padding-block:18px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.05;font-weight:750}
+.pick{display:flex;flex-wrap:wrap;gap:10px}
+label{font-size:14px;color:var(--soft);display:grid;gap:3px}
+select,input[type=search]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;height:44px;padding-inline:10px;max-width:100%}
+button{font:inherit;font-weight:600;height:44px;border-radius:8px;border:1px solid #ffffff55;background:none;color:#fff;padding-inline:16px;cursor:pointer;white-space:nowrap}
+button:hover{background:#ffffff1f}button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true],#play,#next{background:#fff;color:#500000;border-color:#fff}
+:focus-visible{outline:3px solid light-dark(#a3141f,#ffd9a0);outline-offset:2px}.band :focus-visible{outline-color:var(--mark)}
+.band{background:var(--band);color:#fff;padding-block:20px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+/* Never taller than leaves room for the buttons. */
+.band{--fit:max(300px,calc((100svh - 290px)*1.463))}.band>div:first-child{max-width:var(--fit)}
+@media(min-width:980px){.band{--fit:max(300px,calc((100svh - 235px)*1.463));grid-template-columns:minmax(0,var(--fit)) minmax(290px,1fr)}}
+canvas{display:block;width:100%;height:auto;border-radius:8px;background:#0f172a;aspect-ratio:960/656}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.speed{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:auto}.speed button{padding-inline:7px}
+#play{min-width:118px}
+input[type=range]{width:100%;height:32px;margin:6px 0 0;accent-color:var(--mark);display:block;cursor:pointer}
+.once{display:flex;gap:8px;align-items:center;color:#fff;min-height:44px;font-size:15px;cursor:pointer}.once input{width:20px;height:20px;accent-color:var(--mark)}
+h2{font-size:18px;margin:0 0 8px;line-height:1.2}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+ol button{width:100%;height:auto;min-height:44px;padding:8px 10px;border-color:transparent;text-align:left;white-space:normal;font-weight:400;line-height:1.35;display:grid;grid-template-columns:22px minmax(0,1fr)}
+ol button[aria-current]{background:var(--mark);color:#2a0a0a;font-weight:600}
+ol small{display:block;font-size:13px;opacity:.8}
+.keys{color:#ffffffc4;font-size:14px;margin:14px 0 0}
+main{padding-block:28px 56px}
+.find{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end;margin-bottom:14px}.find h2{font-size:24px;margin:0}
+#all{columns:300px;column-gap:36px}
+section{break-inside:avoid;padding-bottom:20px}h3{margin:0;font-size:16px;font-weight:750;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.job{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-block:6px;font-size:15px}
+.job span:last-child{flex:none;display:flex;gap:4px}
+.job a{color:light-dark(#8a0f1a,#ffb3b3);padding:4px 5px;border-radius:5px}.job a[aria-current]{background:var(--band);color:#fff;text-decoration:none}
+</style></head><body>
+<header><h1>TouseOS workflows</h1>
+<div class="pick"><label for="role">Role<select id="role"></select></label><label for="job">Job<select id="job"></select></label><label for="kind">Group<select id="kind"></select></label></div></header>
+<div class="band"><div>
+<canvas id="screen" width="960" height="656" role="img" aria-label="Recording"></canvas>
+<input type="range" id="time" min="0" max="1" value="0" step="10" aria-label="Time in the recording">
+<div class="bar"><button id="back">Back</button><button id="play">Play</button><button id="next">Next step</button>
+<div class="speed" role="group" aria-label="Speed"></div></div>
+<label class="once" for="once"><input type="checkbox" id="once"> Stop after each step</label>
+</div><div><h2 id="title" aria-live="polite">Loading</h2><ol id="steps"></ol>
+<p class="keys">Keys: space plays or pauses, left and right arrows change step, minus and plus change speed.</p></div></div>
+<main><div class="find"><h2>All the jobs</h2><label for="search">Find a job or role<input type="search" id="search" placeholder="dues, trip, secretary"></label></div><div id="all"></div>
+<p id="none" hidden>No job matches. Try another word.</p></main>
+<script type="module">
+import { readGif } from "./gif.js";
+const $ = (id) => document.getElementById(id);
+const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const SPEEDS = [0.25, 0.5, 1, 1.5, 2], KINDS = { chapter: "Chapter", club: "Club", team: "Team" };
+const kept = (key, value) => { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch { /* works without it */ } return null; };
+const pen = $("screen").getContext("2d");
+let list = [], now = null, gif = null, steps = [], time = 0, shown = -1, playing = false, stopAt = Infinity, last = 0, asked = 0;
+let speed = SPEEDS.includes(Number(kept("speed"))) ? Number(kept("speed")) : 1;
+$("once").checked = kept("once") === "yes";
+
+const stepAt = (ms) => Math.max(0, steps.findLastIndex((step) => step.from <= ms));
+const endOf = (i) => (i + 1 < steps.length ? steps[i + 1].from : gif.length) - 1;
+
+function show() {
+  const frame = Math.max(0, gif.frames.findLastIndex((f) => f.at <= time));
+  if (frame !== shown) { pen.putImageData(new ImageData(gif.draw(frame), gif.width, gif.height), 0, 0); shown = frame; }
+  $("time").value = time;
+  const step = stepAt(time), over = time >= gif.length - 1;
+  $("play").textContent = playing ? "Pause" : over ? "Play again" : "Play";
+  $("back").disabled = step === 0 && time < 100;
+  $("next").disabled = step === steps.length - 1 && over;
+  if ($("steps").dataset.step !== String(step)) {
+    $("steps").dataset.step = step;
+    [...$("steps").querySelectorAll("button")].forEach((b, i) => (i === step ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
+    $("time").setAttribute("aria-valuetext", `Step ${step + 1} of ${steps.length}: ${steps[step].says}`);
+  }
+}
+function tick(at) {
+  if (!playing) return;
+  time += Math.min(200, at - last) * speed;
+  last = at;
+  if (time >= stopAt || time >= gif.length - 1) { time = Math.min(stopAt, gif.length - 1); playing = false; }
+  show();
+  if (playing) requestAnimationFrame(tick);
+}
+function play(until = $("once").checked ? endOf(stepAt(time)) : Infinity) {
+  stopAt = until;
+  if (!playing) { playing = true; last = performance.now(); requestAnimationFrame(tick); }
+  show();
+}
+/** Plays one step, then waits. */
+function goTo(i) { time = steps[i].from; play(endOf(i)); }
+function next() {
+  const i = stepAt(time);
+  if (i + 1 < steps.length) goTo(i + 1); else { time = gif.length - 1; playing = false; show(); }
+}
+function back() { goTo(Math.max(0, stepAt(time) - 1)); }
+function toggle() {
+  if (playing) { playing = false; return show(); }
+  if (time >= gif.length - 1) time = 0;
+  // Stopped at the end of a step: carry on with the next one.
+  else if (time === endOf(stepAt(time))) time++;
+  play();
+}
+function setSpeed(value) {
+  speed = value; kept("speed", value);
+  document.querySelectorAll(".speed button").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.speed) === value));
+}
+
+const options = (rows, picked) => rows.map(([value, text]) => `<option value="${esc(value)}"${value === picked ? " selected" : ""}>${esc(text)}</option>`).join("");
+const unique = (rows) => [...new Map(rows)];
+async function open(item, start = true) {
+  const mine = ++asked;
+  playing = false; gif = null; now = item;
+  const same = list.filter((w) => w.role === item.role), kinds = same.filter((w) => w.task === item.task);
+  $("role").innerHTML = options(unique(list.map((w) => [w.role, w.who])), item.role);
+  $("job").innerHTML = options(unique(same.map((w) => [w.task, w.job])), item.task);
+  $("kind").innerHTML = options(kinds.map((w) => [w.kind, KINDS[w.kind]]), item.kind);
+  document.querySelectorAll(".job a").forEach((a) => (a.hash === `#${item.id}` ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
+  $("title").textContent = "Loading"; $("steps").innerHTML = "";
+  document.querySelectorAll(".bar>button").forEach((b) => (b.disabled = true));
+  let got;
+  try {
+    const answer = await fetch(item.file);
+    if (!answer.ok) throw new Error(answer.status);
+    got = readGif(new Uint8Array(await answer.arrayBuffer()));
+  } catch { if (mine === asked) $("title").textContent = "This recording didn't load. Pick it again to retry."; return; }
+  if (mine !== asked) return;
+  gif = got; shown = -1; time = 0;
+  steps = item.steps.map(([frame, who, says]) => ({ from: gif.frames[frame].at, who, says }));
+  $("screen").width = gif.width; $("screen").height = gif.height;
+  $("screen").setAttribute("aria-label", `Recording: ${item.who}, ${item.job}`);
+  $("title").textContent = item.job; $("time").max = gif.length - 1; $("play").disabled = false;
+  const many = new Set(steps.map((s) => s.who)).size > 1;
+  $("steps").innerHTML = steps.map((s, i) => `<li><button data-step="${i}"><span>${i + 1}</span><span>${many && s.who !== steps[i - 1]?.who ? `<small>${esc(s.who)}</small>` : ""}${esc(s.says)}</span></button></li>`).join("");
+  delete $("steps").dataset.step;
+  if (start && !matchMedia("(prefers-reduced-motion: reduce)").matches) play(); else show();
+}
+const go = (item) => { if (location.hash === `#${item.id}`) open(item); else location.hash = item.id; };
+const fromHash = () => open(list.find((w) => `#${w.id}` === location.hash) ?? list.find((w) => w.id === "treasurer-make-a-budget-club") ?? list[0]);
+function drawList() {
+  const words = $("search").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = list.filter((w) => words.every((word) => `${w.who} ${w.job} ${w.kind}`.toLowerCase().includes(word)));
+  $("none").hidden = found.length > 0;
+  $("all").innerHTML = unique(found.map((w) => [w.role, w.who])).map(([role, who]) => {
+    const mine = found.filter((w) => w.role === role);
+    return `<section><h3>${esc(who)}</h3>${unique(mine.map((w) => [w.task, w.job])).map(([task, job]) => `<div class="job"><span>${esc(job)}</span><span>${mine.filter((w) => w.task === task)
+      .map((w) => `<a href="#${esc(w.id)}"${w === now ? ' aria-current="true"' : ""} aria-label="${esc(`${who}: ${job}, ${KINDS[w.kind]}`)}">${KINDS[w.kind]}</a>`).join("")}</span></div>`).join("")}</section>`;
+  }).join("");
+}
+
+document.querySelector(".speed").innerHTML = SPEEDS.map((s) => `<button data-speed="${s}">${s}×</button>`).join("");
+setSpeed(speed);
+document.querySelector(".speed").onclick = (e) => { const b = e.target.closest("button"); if (b) setSpeed(Number(b.dataset.speed)); };
+$("play").onclick = toggle; $("next").onclick = next; $("back").onclick = back;
+$("steps").onclick = (e) => { const b = e.target.closest("button"); if (b) goTo(Number(b.dataset.step)); };
+$("time").oninput = (e) => { if (!gif) return; playing = false; time = Number(e.target.value); show(); };
+$("once").onchange = (e) => { kept("once", e.target.checked ? "yes" : "no"); if (gif && playing) stopAt = e.target.checked ? endOf(stepAt(time)) : Infinity; };
+$("role").onchange = (e) => go(list.find((w) => w.role === e.target.value));
+$("job").onchange = (e) => go(list.find((w) => w.role === now.role && w.task === e.target.value));
+$("kind").onchange = (e) => go(list.find((w) => w.role === now.role && w.task === now.task && w.kind === e.target.value));
+$("search").oninput = drawList;
+$("all").onclick = (e) => { const a = e.target.closest("a"); if (!a) return; scrollTo({ top: 0 }); if (a.hash === location.hash) { e.preventDefault(); open(now); } };
+addEventListener("hashchange", fromHash);
+addEventListener("keydown", (e) => {
+  if (!gif || e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input:not([type=checkbox]),select")) return;
+  const key = { ArrowRight: next, ArrowLeft: back, "-": () => setSpeed(SPEEDS[Math.max(0, SPEEDS.indexOf(speed) - 1)]) }[e.key]
+    ?? (/^[+=]$/.test(e.key) ? () => setSpeed(SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(speed) + 1)]) : e.key === " " && !e.target.closest("button,a,input") ? toggle : null);
+  if (key) { e.preventDefault(); key(); }
+});
+try {
+  const answer = await fetch("workflows.json");
+  if (!answer.ok) throw new Error(answer.status);
+  list = await answer.json();
+  drawList(); fromHash();
+} catch { $("title").textContent = "The list of recordings didn't load. Reload the page to try again."; }
+</script></body></html>

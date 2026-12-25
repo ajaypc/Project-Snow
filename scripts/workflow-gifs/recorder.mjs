@@ -21,6 +21,8 @@ const clamp = (value, max) => Math.round(Math.max(0, Math.min(max, value)));
 export class Recorder {
   frames = [];
   delays = [];
+  /** Where each caption starts: [frame, whose screen, caption]. The player page uses them. */
+  steps = [];
   at = [WIDTH / 2, HEIGHT / 2];
   who = { name: "", color: "#334155" };
   caption = "";
@@ -71,6 +73,8 @@ export class Recorder {
   async picture() { return sharp(await this.page.screenshot()).resize(WIDTH, HEIGHT).png().toBuffer(); }
 
   async add(picture, ms, pressed = false) {
+    const last = this.steps.at(-1);
+    if (last?.[1] !== this.who.name || last?.[2] !== this.caption) this.steps.push([this.frames.length, this.who.name, this.caption]);
     const badge = this.who.name.length * 9 + 28;
     const bar = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${BAR}">
       <rect width="${WIDTH}" height="${BAR}" fill="#0f172a"/><rect x="14" y="13" rx="15" width="${badge}" height="30" fill="${this.who.color}"/>

@@ -19,6 +19,7 @@ const dashed = (role) => role.replaceAll("_", "-");
 const nameOf = (job) => `${dashed(job.role)}/${job.task}/${job.kind}`;
 const waiting = JOBS.filter((job) => !asked.length || asked.some((part) => nameOf(job).includes(part)));
 const byName = (name, kind) => JOBS.find((job) => job.run && `${job.role}/${job.task}` === name && job.kind === kind) ?? JOBS.find((job) => job.run && `${job.role}/${job.task}` === name);
+const steps = {};
 let failed = 0;
 
 async function worker(number) {
@@ -53,6 +54,7 @@ async function worker(number) {
         const folder = `workflows/${dashed(job.role)}/${job.task}`;
         mkdirSync(folder, { recursive: true });
         const seconds = await person.save(`${folder}/${job.kind}.gif`);
+        steps[`${nameOf(job)}.gif`] = person.steps;
         console.log(`saved   ${nameOf(job)}: ${seconds}s, ${Math.round(statSync(`${folder}/${job.kind}.gif`).size / 1000)} KB`);
       }
     } catch (error) {
@@ -67,6 +69,6 @@ async function worker(number) {
 }
 const total = waiting.length;
 await Promise.all(Array.from({ length: Number(process.env.BROWSER_WORKERS ?? 2) }, (_, i) => worker(i + 1)));
-if (!check) writeIndex();
+if (!check) writeIndex(steps);
 console.log(`${total - failed} of ${total} jobs work`);
 process.exitCode = failed ? 1 : 0;
