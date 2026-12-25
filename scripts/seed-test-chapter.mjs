@@ -8,7 +8,13 @@
  *
  *   SEED_TEST_PASSWORD=<at least 12 characters> node scripts/seed-test-chapter.mjs --local
  *
- * Config comes from SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) and
+ * Or, against the one hosted test copy named in STAGE_PROJECT_REF:
+ *
+ *   SUPABASE_SERVICE_ROLE_KEY=<its secret key> SEED_TEST_PASSWORD=<...> node scripts/seed-test-chapter.mjs --stage
+ *
+ * --stage ignores every address setting and only ever talks to that project.
+ *
+ * Without --stage, config comes from SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) and
  * SUPABASE_SERVICE_ROLE_KEY when set, otherwise from `supabase status -o json`.
  * This script never reads .env files.
  *
@@ -37,6 +43,10 @@ import { pathToFileURL } from "node:url";
 
 export const PRODUCTION_PROJECT_REF = "giwnjysprfizhspzfakz";
 export const LOCAL_FLAG = "--local";
+/** The only hosted project this script may touch: a test copy with made-up people. */
+export const STAGE_PROJECT_REF = "whvidvxjwxkixyopmfko";
+export const STAGE_ORIGIN = `https://${STAGE_PROJECT_REF}.supabase.co`;
+export const STAGE_FLAG = "--stage";
 export const SEED_EMAIL_DOMAIN = "example.test";
 /** Stored in app_metadata, which only a service key can write. */
 export const SEED_OWNER_MARK = "touseos-seed-test-chapter";
@@ -189,8 +199,12 @@ export function parseLoopbackOrigin(url) {
  */
 export function findSeedTargetProblems({ argv, env, url, key }) {
   const problems = [];
+  const stage = argv.includes(STAGE_FLAG);
 
-  if (!argv.includes(LOCAL_FLAG)) {
+  if (stage && argv.includes(LOCAL_FLAG)) {
+    problems.push(`Use ${LOCAL_FLAG} or ${STAGE_FLAG}, not both.`);
+  }
+  if (!stage && !argv.includes(LOCAL_FLAG)) {
     problems.push(`Add ${LOCAL_FLAG} to confirm this is meant for a local test database.`);
   }
 
@@ -212,16 +226,24 @@ export function findSeedTargetProblems({ argv, env, url, key }) {
   if (url && mentionsProduction(url)) {
     problems.push("The database address is the live project.");
   }
-  problems.push(...parseLoopbackOrigin(url).problems);
+  if (!stage) problems.push(...parseLoopbackOrigin(url).problems);
+  else if (url !== STAGE_ORIGIN) problems.push("The database address is not the stage project.");
 
   if (!key) {
-    problems.push("No local service key was found. Start Supabase locally or set SUPABASE_SERVICE_ROLE_KEY.");
+    problems.push(stage
+      ? "Set SUPABASE_SERVICE_ROLE_KEY to the stage project's secret key."
+      : "No local service key was found. Start Supabase locally or set SUPABASE_SERVICE_ROLE_KEY.");
   } else {
     if (mentionsProduction(key)) {
       problems.push("The service key belongs to the live project.");
     }
     const payload = decodeJwtPayload(key);
-    if (payload && typeof payload.ref === "string" && payload.ref) {
+    if (stage) {
+      // New-style secret keys name no project, but only work at their own address.
+      if (payload ? payload.ref !== STAGE_PROJECT_REF : !key.startsWith("sb_secret_")) {
+        problems.push("The key is not the stage project's secret key.");
+      }
+    } else if (payload && typeof payload.ref === "string" && payload.ref) {
       // Hosted projects stamp their project ref into the key; local keys have none.
       problems.push("The service key belongs to a hosted project, not a local one.");
     }
@@ -369,7 +391,11 @@ function readLocalSupabaseStatus() {
   }
 }
 
-export function resolveTarget(env) {
+export function resolveTarget(env, argv = []) {
+  // The address is fixed, so a stray setting can't send this anywhere else.
+  if (argv.includes(STAGE_FLAG)) {
+    return { url: STAGE_ORIGIN, key: env.SUPABASE_SERVICE_ROLE_KEY || null, source: STAGE_FLAG };
+  }
   const url = env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || null;
   const key = env.SUPABASE_SERVICE_ROLE_KEY || null;
   if (url && key) return { url, key, source: "environment" };
@@ -495,12 +521,13 @@ async function ensureMembership(db, orgId, userId, login) {
  * @param {{ fetch?: typeof fetch }} [deps]
  */
 export async function main(argv = process.argv.slice(2), env = process.env, deps = {}) {
-  const target = resolveTarget(env);
+  const stage = argv.includes(STAGE_FLAG);
+  const target = resolveTarget(env, argv);
   const problems = findSeedTargetProblems({ argv, env, url: target.url, key: target.key });
   if (problems.length > 0) {
-    fail(`this does not look like a local test database.\n  - ${problems.join("\n  - ")}`);
+    fail(`this does not look like ${stage ? "the stage project" : "a local test database"}.\n  - ${problems.join("\n  - ")}`);
   }
-  const { origin } = parseLoopbackOrigin(target.url);
+  const origin = stage ? STAGE_ORIGIN : parseLoopbackOrigin(target.url).origin;
   if (!origin) fail("the database address is not a bare local address.");
 
   const password = env.SEED_TEST_PASSWORD ?? "";
@@ -518,14 +545,14 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
   const admin = db.auth.admin;
 
   try {
-    console.log(`\nSeeding local test data at ${origin} (settings from ${target.source}).\n`);
+    console.log(`\nSeeding ${stage ? "stage" : "local"} test data at ${origin} (settings from ${target.source}).\n`);
 
     // Preflight: read everything first, write nothing until it all checks out.
     const logins = plannedLogins();
     const allUsers = await listAllUsers(admin);
     const ownershipProblems = findAccountOwnershipProblems(allUsers, logins.map((l) => l.email));
     if (ownershipProblems.length > 0) {
-      fail(`nothing was changed.\n  - ${ownershipProblems.join("\n  - ")}\n  Reset the local database (supabase db reset) to start clean.`);
+      fail(`nothing was changed.\n  - ${ownershipProblems.join("\n  - ")}${stage ? "" : "\n  Reset the local database (supabase db reset) to start clean."}`);
     }
     const existingByEmail = new Map(
       allUsers

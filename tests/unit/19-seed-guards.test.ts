@@ -8,10 +8,14 @@ import {
   SEED_EMAIL_DOMAIN,
   SEED_ORGS,
   SPORTS_ROLE_KEYS,
+  STAGE_FLAG,
+  STAGE_ORIGIN,
+  STAGE_PROJECT_REF,
   SeedStopped,
   findSeedTargetProblems,
   main,
   plannedLogins,
+  resolveTarget,
 } from "@/scripts/seed-test-chapter.mjs";
 
 function jwt(payload: Record<string, unknown>): string {
@@ -143,5 +147,53 @@ describe("seed-test-chapter plan", () => {
       expect(roles).toContain("owner");
     }
     expect(SEED_ORGS.map((o) => o.type).sort()).toEqual(["club_sports", "fraternity", "general_org"]);
+  });
+});
+
+describe("seed-test-chapter --stage", () => {
+  const stage = { argv: [STAGE_FLAG], url: STAGE_ORIGIN, key: "sb_secret_stageexample" };
+
+  it("allows the stage project with its secret key", () => {
+    expect(check(stage)).toEqual([]);
+    expect(check({ ...stage, key: jwt({ role: "service_role", ref: STAGE_PROJECT_REF }) })).toEqual([]);
+  });
+
+  it("always uses the stage address, whatever the settings say", () => {
+    const target = resolveTarget({ SUPABASE_URL: `https://${PRODUCTION_PROJECT_REF}.supabase.co`, SUPABASE_SERVICE_ROLE_KEY: "k" }, [STAGE_FLAG]);
+    expect(target.url).toBe(STAGE_ORIGIN);
+    expect(STAGE_PROJECT_REF).not.toBe(PRODUCTION_PROJECT_REF);
+  });
+
+  it("refuses any other address, hosted or local", () => {
+    for (const url of [`https://${PRODUCTION_PROJECT_REF}.supabase.co`, "https://someotherproject.supabase.co", `${STAGE_ORIGIN}.evil.example`, LOCAL_URL]) {
+      expect(check({ ...stage, url }).join(" ")).toMatch(/not the stage project/);
+    }
+  });
+
+  it("refuses another project's key, a public key and a missing key", () => {
+    expect(check({ ...stage, key: jwt({ role: "service_role", ref: PRODUCTION_PROJECT_REF }) }).join(" ")).toMatch(/live project/);
+    expect(check({ ...stage, key: LOCAL_KEY }).join(" ")).toMatch(/not the stage project's secret key/);
+    expect(check({ ...stage, key: "sb_publishable_example" }).join(" ")).toMatch(/not the stage project's secret key/);
+    expect(check({ ...stage, key: jwt({ role: "anon", ref: STAGE_PROJECT_REF }) }).join(" ")).toMatch(/not a service key/);
+    expect(check({ ...stage, key: null }).join(" ")).toMatch(/secret key/);
+  });
+
+  it("refuses when live project settings are around, or both flags are given", () => {
+    expect(check({ ...stage, env: { DATABASE_URL: `postgres://x@db.${PRODUCTION_PROJECT_REF}.supabase.co` } }).join(" ")).toMatch(/live project/);
+    expect(check({ ...stage, argv: [STAGE_FLAG, LOCAL_FLAG] }).join(" ")).toMatch(/not both/);
+  });
+
+  it("does not let --local reach the stage project", () => {
+    expect(check({ url: STAGE_ORIGIN }).join(" ")).toMatch(/not on this computer/);
+  });
+
+  it("sends requests only to the stage project", async () => {
+    const asked: string[] = [];
+    const fake = (async (input: RequestInfo | URL) => {
+      asked.push(new URL(String(input instanceof Request ? input.url : input)).origin);
+      return new Response("{}", { status: 500, headers: { "content-type": "application/json" } });
+    }) as typeof fetch;
+    await expect(main([STAGE_FLAG], { SUPABASE_URL: LOCAL_URL, SUPABASE_SERVICE_ROLE_KEY: "sb_secret_stageexample", SEED_TEST_PASSWORD: "twelve-chars-or-more" }, { fetch: fake })).rejects.toThrow(SeedStopped);
+    expect(new Set(asked)).toEqual(new Set([STAGE_ORIGIN]));
   });
 });
