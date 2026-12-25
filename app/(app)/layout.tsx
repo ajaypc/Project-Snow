@@ -9,7 +9,7 @@ import {
   IMPERSONATE_ORG_COOKIE,
   isPlatformImpersonationEnabled,
 } from "@/lib/platform-impersonate";
-import { ACTIVE_ORG_COOKIE } from "@/lib/active-org-cookie";
+import { activeOrgFirst } from "@/lib/active-org-client";
 import { loadActiveMembershipServer } from "@/lib/active-org-membership-server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getStoredFeatureFlags, isOrgSuspended, resolveOrgFeatureFlags } from "@/lib/platform-feature-flags";
@@ -46,17 +46,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
 
   const profile = profileRes.data as Profile | null;
-  let orgs = (orgsRes.data ?? []) as Organization[];
+  // The sidebar must show the group the page is about, so ask the same helper
+  // the pages ask. Choosing it here separately sent people round in circles.
+  const activeMembership = await loadActiveMembershipServer(user.id);
+  let orgs = activeOrgFirst((orgsRes.data ?? []) as Organization[], activeMembership?.orgId);
 
   const cookieStore = await cookies();
-  const activeOrgId = cookieStore.get(ACTIVE_ORG_COOKIE)?.value;
-  if (activeOrgId && orgs.length > 1) {
-    const idx = orgs.findIndex((o) => o.id === activeOrgId);
-    if (idx > 0) {
-      const [active] = orgs.splice(idx, 1);
-      orgs = [active, ...orgs];
-    }
-  }
 
   const impersonateOrgId = cookieStore.get(IMPERSONATE_ORG_COOKIE)?.value;
   const impersonating =
@@ -81,7 +76,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const org = orgs[0] ?? null;
 
-  const activeMembership = await loadActiveMembershipServer(user.id);
   const activeOrgRecord = orgs.find((o) => o.id === activeMembership?.orgId) ?? org;
   const orgSuspended = Boolean(
     activeOrgRecord

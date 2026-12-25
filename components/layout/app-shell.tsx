@@ -53,6 +53,9 @@ export function AppShell({
     return () => mq.removeEventListener("change", onChange);
   }, []);
   const hasGreekMembership = userHasGreekOrg(orgs);
+  // The guards judge a page by the group it was loaded for. That differs from the
+  // sidebar's group while a platform admin is viewing someone else's group.
+  const pageOrgType = activeOrg?.orgType ?? org?.type ?? "general_org";
 
   return (
     <div className="ds-app">
@@ -92,11 +95,11 @@ export function AppShell({
           )}
           <OrgSuspensionGuard suspended={orgSuspended}>
             <PlatformRouteGuard
-              orgType={org?.type ?? "general_org"}
+              orgType={pageOrgType}
               featureFlags={featureFlags}
             >
               <ProductRouteGuard
-                orgType={org?.type ?? "general_org"}
+                orgType={pageOrgType}
                 hasGreekMembership={hasGreekMembership}
               >
                 <ActiveOrgProvider initial={activeOrg ?? null}>

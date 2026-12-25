@@ -15,3 +15,9 @@ export function resolveActiveOrgId(
   if (cookieId && memberships.some((m) => m.org_id === cookieId)) return cookieId;
   return memberships[0].org_id;
 }
+
+/** The group list with the active one first, which is the one the sidebar shows. */
+export function activeOrgFirst<T extends { id: string }>(orgs: T[], activeOrgId: string | null | undefined): T[] {
+  const active = orgs.find((o) => o.id === activeOrgId);
+  return active ? [active, ...orgs.filter((o) => o !== active)] : orgs;
+}
