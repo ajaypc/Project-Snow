@@ -6,10 +6,12 @@ type Headers = Record<string, string | string[] | undefined>;
 
 /** Who and where, for one line of the log. Ids only: no names, emails or addresses. */
 export function requestFacts(url: string, headers: Headers) {
+  const path = pathForLog(url);
   return {
-    user: idOrNull(headers[LOG_USER_HEADER]),
+    // Incident reports can be anonymous, so nothing may say who sent one, or who was on that page at the time.
+    user: /^\/(risk|api\/incidents)(\/|$)/.test(path) ? null : idOrNull(headers[LOG_USER_HEADER]),
     org: idOrNull(headers[LOG_ORG_HEADER]),
-    path: pathForLog(url),
+    path,
   };
 }
 

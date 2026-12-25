@@ -19,6 +19,7 @@ function isPublicPath(pathname: string): boolean {
     pathname.startsWith("/api/auth/") ||
     pathname.startsWith("/api/ready") ||
     pathname === "/api/page-speed" ||
+    pathname === "/api/journey" ||
     pathname.startsWith("/api/cron") ||
     pathname.startsWith("/api/stripe/webhook") ||
     pathname.startsWith("/api/webhooks/") ||

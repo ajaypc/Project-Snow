@@ -1,4 +1,5 @@
 import * as React from "react";
+import { noteStep } from "@/lib/client/journey";
 import { MoreHorizontal } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -17,6 +18,7 @@ interface ModalProps {
 const modalMax: Record<string, string> = { sm: "400px", md: "520px", lg: "640px", xl: "960px" };
 
 export function Modal({ open, onClose, title, description, children, footer, size = "md" }: ModalProps) {
+  React.useEffect(() => { if (open) noteStep({ kind: "form" }); }, [open]);
   return (
     <Dialog
       open={open}
