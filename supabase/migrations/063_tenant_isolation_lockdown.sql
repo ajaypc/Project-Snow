@@ -145,8 +145,8 @@ CREATE TRIGGER trg_protect_organization_fields
 -- must not use invite_code, which is the credential for becoming a member.
 -- join_slug is a separate, non-secret identifier for that page.
 ALTER TABLE organizations
-  ADD COLUMN IF NOT EXISTS join_slug TEXT DEFAULT lower(encode(gen_random_bytes(6), 'hex'));
-UPDATE organizations SET join_slug = lower(encode(gen_random_bytes(6), 'hex')) WHERE join_slug IS NULL;
+  ADD COLUMN IF NOT EXISTS join_slug TEXT DEFAULT lower(encode(extensions.gen_random_bytes(6), 'hex'));
+UPDATE organizations SET join_slug = lower(encode(extensions.gen_random_bytes(6), 'hex')) WHERE join_slug IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS organizations_join_slug_key ON organizations (join_slug);
 
 -- Public lookup returns display columns only.
