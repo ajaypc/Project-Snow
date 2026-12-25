@@ -22,7 +22,11 @@ export async function loadActiveMembership(
     .from("org_members")
     .select("org_id, role, organizations(*)")
     .eq("user_id", userId)
-    .not("status", "in", "(removed,pending_invite,suspended)");
+    .not("status", "in", "(removed,pending_invite,suspended)")
+    // Someone in several groups who hasn't picked one gets the first they
+    // joined, the same one on every page.
+    .order("joined_at", { ascending: true })
+    .order("org_id", { ascending: true });
 
   if (!memberships?.length) return null;
 
