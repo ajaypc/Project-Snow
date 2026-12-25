@@ -98,7 +98,7 @@ export default function RiskPage() {
         orgId,
         description: incidentForm.description,
         severity: incidentForm.severity,
-        isAnonymous: incidentForm.isAnonymous,
+        isAnonymous: incidentForm.isAnonymous || incidentForm.reportType === "anonymous",
         reportType: incidentForm.reportType,
         involvedParties: incidentForm.involvedParties || null,
       }),
@@ -330,7 +330,7 @@ export default function RiskPage() {
           }
         />
         {incidents.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No incidents filed yet.</p>
+          <p className="text-sm text-muted-foreground">{can("view_incidents") ? "No incidents filed yet." : "Reports go to your risk officers. Only they can read them."}</p>
         ) : (
           <div className="space-y-2">
             {incidents.slice(0, 8).map((inc) => (

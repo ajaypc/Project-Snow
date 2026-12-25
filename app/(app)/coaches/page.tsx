@@ -41,6 +41,7 @@ export default function CoachesPage() {
   const [goalInput, setGoalInput] = useState("");
   const [saving, setSaving] = useState(false);
   const [availability, setAvailability] = useState<Record<string, string>>({});
+  const [savedNotes, setSavedNotes] = useState({ practice: "", game: "" });
   const [lineup, setLineup] = useState<Record<string, string>>({});
 
   const load = useCallback(async (oid: string) => {
@@ -75,6 +76,7 @@ export default function CoachesPage() {
     const lineupNote = notes.find((n) => n.note_type === "lineup");
     if (practice) setPracticeNotes(practice.content);
     if (game) setGameNotes(game.content);
+    setSavedNotes({ practice: practice?.content ?? "", game: game?.content ?? "" });
     if (lineupNote?.content) {
       try {
         setLineup(JSON.parse(lineupNote.content) as Record<string, string>);
@@ -236,6 +238,13 @@ export default function CoachesPage() {
           {canEdit && <Button size="sm" className="mt-3" loading={saving} onClick={saveLineup}>Save lineup</Button>}
         </Card>
       )}
+
+      {([["Practice plan", savedNotes.practice], ["Game notes", savedNotes.game]] as const).map(([title, text]) => text && (
+        <Card key={title}>
+          <CardHeader title={title} />
+          <p className="whitespace-pre-wrap text-sm text-foreground">{text}</p>
+        </Card>
+      ))}
 
       {/* Depth chart by position */}
       {positions.length > 0 ? (

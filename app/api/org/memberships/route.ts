@@ -90,7 +90,7 @@ export async function PATCH(request: Request) {
     .update(updates)
     .eq("id", memberId)
     .eq("org_id", orgId)
-    .select("*, profiles(full_name, avatar_url), member_profiles(id, full_name, email)")
+    .select("id, org_id, user_id, role, status")
     .maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

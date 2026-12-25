@@ -1,5 +1,6 @@
 "use client";
 
+import { plannedSpending } from "@/lib/budget-api";
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
@@ -160,7 +161,7 @@ export default function ReimbursementsPage() {
         if (!active) return;
         const lines = (active.budget_lines ?? []) as Array<{ type: string; budgeted: number; actual: number }>;
         const expenseLines = lines.filter((l) => l.type === "expense");
-        const budgeted = expenseLines.reduce((s, l) => s + Number(l.budgeted ?? 0), 0);
+        const budgeted = plannedSpending(active);
         const spent = expenseLines.reduce((s, l) => s + Number(l.actual ?? 0), 0);
         setBudgetSummary({ budgeted, spent, remaining: Math.max(0, budgeted - spent) });
       });

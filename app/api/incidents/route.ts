@@ -57,6 +57,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid severity" }, { status: 400 });
   }
 
+  // "Anonymous report" is also a kind of report. Either way of asking hides who wrote it.
+  const anonymous = Boolean(isAnonymous) || reportType === "anonymous";
   const status = reportType === "standards_referral" ? "referred" : "open";
 
   // Written by the server: the reporter usually cannot read incident reports,
@@ -67,10 +69,10 @@ export async function POST(request: Request) {
     .insert({
       org_id: orgId,
       event_id: eventId || null,
-      reported_by: isAnonymous ? null : user.id,
-      is_anonymous: Boolean(isAnonymous),
+      reported_by: anonymous ? null : user.id,
+      is_anonymous: anonymous,
       incident_date: incidentDate || new Date().toISOString(),
-      description: `[${reportType}] ${description.trim()}`,
+      description: String(description).trim(),
       involved_parties: involvedParties || null,
       severity,
       status,

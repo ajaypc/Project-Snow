@@ -57,6 +57,13 @@ export function normalizeBudgetRecord(raw: Record<string, unknown>): BudgetRecor
   };
 }
 
+/** What the group plans to spend: the total typed on the budget, or the sum of its expense lines when there is none. */
+export function plannedSpending(budget: { total_budget?: number | string | null; budget_lines?: Array<{ type: string; budgeted: number }> } | null | undefined): number {
+  const total = Number(budget?.total_budget ?? 0);
+  if (total > 0) return total;
+  return (budget?.budget_lines ?? []).filter((l) => l.type === "expense").reduce((sum, l) => sum + Number(l.budgeted ?? 0), 0);
+}
+
 export function activeBudgets(list: BudgetRecord[]): BudgetRecord[] {
   return list.filter((b) => !b.archived_at);
 }

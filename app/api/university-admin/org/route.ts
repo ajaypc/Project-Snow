@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   const [membersRes, eventsRes, incidentsRes] = await Promise.all([
     service.from("member_profiles").select("id", { count: "exact", head: true }).eq("org_id", orgId),
     service.from("events").select("id, title, starts_at, status").eq("org_id", orgId).order("starts_at", { ascending: false }).limit(5),
-    service.from("incident_reports").select("id, severity, status, title, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(5),
+    service.from("incident_reports").select("id, severity, status, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(5),
   ]);
 
   return NextResponse.json({

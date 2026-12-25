@@ -373,6 +373,7 @@ function SocialPageContent() {
           >
             ← Back to albums
           </button>
+          <h2 className="text-lg font-semibold text-foreground">{selectedAlbum.title}</h2>
 
           <Tabs
             tabs={[
