@@ -38,7 +38,7 @@ describe("post-login destination", () => {
   });
 
   it("falls back for anything that could leave the site", () => {
-    for (const bad of [null, "", "https://evil.example", "//evil.example", "/\\evil.example", "payments"]) {
+    for (const bad of [null, "", "https://evil.example", "//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "payments"]) {
       expect(safeNextPath(bad, "/home")).toBe("/home");
     }
   });

@@ -2,6 +2,7 @@
 
 export const dynamic = "force-dynamic";
 import React, { useEffect, useState } from "react";
+import { safeNextPath } from "@/lib/auth-providers";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -22,7 +23,7 @@ type FormData = z.infer<typeof schema>;
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/home";
+  const next = safeNextPath(searchParams.get("next"), "/home");
   const [loading, setLoading] = useState(false);
   const [canSignIn, setCanSignIn] = useState(true);
 
@@ -66,7 +67,7 @@ function LoginForm() {
         return;
       }
 
-      router.push(next.startsWith("/") ? next : "/home");
+      router.push(next);
       router.refresh();
     } catch {
       toast.error("Could not reach the server. Try again.");

@@ -20,9 +20,13 @@ export function isOAuthProviderEnabled(provider: string | null | undefined): pro
   return enabledOAuthProviders().includes(String(provider ?? "").toLowerCase() as OAuthProvider);
 }
 
-/** Only same-site paths are accepted as a post-login destination. */
+/**
+ * Only same-site paths are accepted as a post-login destination. Browsers drop
+ * tabs and line breaks from an address, so "/<tab>/evil.test" is refused too.
+ */
 export function safeNextPath(next: string | null | undefined, fallback: string): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return fallback;
+  // eslint-disable-next-line no-control-regex
+  if (!next || !next.startsWith("/") || next.startsWith("//") || /[\\\u0000-\u001f]/.test(next)) return fallback;
   return next;
 }
 
