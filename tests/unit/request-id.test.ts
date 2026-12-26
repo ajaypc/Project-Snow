@@ -9,7 +9,10 @@ const ORG = "22222222-2222-4222-8222-222222222222";
 const OTHER = "33333333-3333-4333-8333-333333333333";
 
 let user: { id: string } | null;
-vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }) }));
+let pass: string | undefined;
+vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth: {
+  getUser: async () => ({ data: { user } }), getSession: async () => ({ data: { session: pass ? { access_token: pass } : null } }),
+} }) }));
 vi.mock("@/lib/supabase/public-config", () => ({
   getSupabaseUrlForServer: () => "http://db.test", getSupabaseAnonKeyForServer: () => "key", isSupabaseConfigured: () => true,
 }));
@@ -48,12 +51,19 @@ describe("the address in the log", () => {
 });
 
 describe("middleware", () => {
-  beforeEach(() => { user = { id: USER }; });
+  beforeEach(() => { user = { id: USER }; pass = undefined; });
   const run = async (path: string, headers: Record<string, string> = {}) =>
     (await import("@/middleware")).default(new NextRequest(`http://app.test${path}`, { headers }));
   /** What the page or route will receive. */
   const passedOn = (res: Response, name: string) =>
     res.headers.get("x-middleware-override-headers")?.split(",").includes(name) ? res.headers.get(`x-middleware-request-${name}`) : null;
+
+  it("does not let a connected AI app's pass in as a sign-in, on private or public pages", async () => {
+    pass = `x.${btoa(JSON.stringify({ sub: USER, client_id: "app" }))}.y`;
+    for (const path of ["/tasks", "/api/tasks", "/onboarding"]) expect((await run(path)).status).toBe(401);
+    pass = `x.${btoa(JSON.stringify({ sub: USER }))}.y`;
+    expect((await run("/tasks")).status).toBe(200);
+  });
 
   it("gives the response and the route the same code, with the person and chapter", async () => {
     const res = await run("/tasks", { cookie: `touse_active_org_id=${ORG}` });

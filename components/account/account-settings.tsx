@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { ConnectedAppsCard } from "@/components/account/connected-apps-card";
 import { LeaveRequestsCard } from "@/components/account/leave-requests-card";
 import { KeyRound, Mail, Shield, X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -187,6 +188,8 @@ export function AccountSettings({ section }: { section: AccountSection }) {
             </div>
             <Button onClick={changePassword} loading={saving} disabled={!passwordForm.password} className="mt-3">Change password</Button>
           </Card>
+
+          <ConnectedAppsCard />
 
           <LeaveRequestsCard />
 

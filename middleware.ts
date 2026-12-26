@@ -48,6 +48,11 @@ function isPublicPath(pathname: string): boolean {
   );
 }
 
+/** Called by AI apps, which send a pass in a header and no cookie. These check it themselves. */
+function isForConnectedApps(pathname: string): boolean {
+  return pathname === "/api/mcp" || pathname.startsWith("/.well-known/oauth-protected-resource");
+}
+
 /** Gives the request its code, for the log and the response. Replaces anything the browser sent under these names. */
 export default async function middleware(request: NextRequest) {
   const id = newRequestId();
@@ -66,8 +71,16 @@ export default async function middleware(request: NextRequest) {
 async function decide(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
-  const { response: supabaseResponse, latestCookies, user } =
+  if (isForConnectedApps(pathname)) return NextResponse.next({ request });
+
+  const { response: supabaseResponse, latestCookies, user, connectedApp } =
     await updateSupabaseSession(request);
+
+  // The database makes such a pass read-only, but some routes here save with
+  // the service key after checking who is signed in. So it opens nothing here.
+  if (connectedApp) {
+    return NextResponse.json({ error: "A connected app can't use TouseOS itself. Sign in with your own account." }, { status: 401 });
+  }
 
   const isAuthRoute =
     pathname.startsWith("/login") ||

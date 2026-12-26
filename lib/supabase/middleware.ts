@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import type { User } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { connectedAppId } from "@/lib/mcp/app-pass";
 import {
   getSupabaseAnonKeyForServer,
   getSupabaseUrlForServer,
@@ -24,6 +25,8 @@ export async function updateSupabaseSession(request: NextRequest): Promise<{
   response: NextResponse;
   latestCookies: CookieToSet[];
   user: User | null;
+  /** The cookie holds a connected AI app's pass, not a sign-in to TouseOS. */
+  connectedApp: boolean;
 }> {
   const url = getSupabaseUrlForServer();
   const anonKey = getSupabaseAnonKeyForServer();
@@ -33,12 +36,14 @@ export async function updateSupabaseSession(request: NextRequest): Promise<{
       response: NextResponse.next({ request }),
       latestCookies: [],
       user: null,
+      connectedApp: false,
     };
   }
 
   let supabaseResponse = NextResponse.next({ request });
   let latestCookies: CookieToSet[] = [];
   let user: User | null = null;
+  let connectedApp = false;
 
   const supabase = createServerClient(url, anonKey, {
     cookies: {
@@ -57,6 +62,7 @@ export async function updateSupabaseSession(request: NextRequest): Promise<{
     const { data } = await supabase.auth.getUser();
     user = data.user;
     if (user) {
+      connectedApp = Boolean(connectedAppId((await supabase.auth.getSession()).data.session?.access_token));
       // For the request log. Headers are copied when the response is made, so make it again.
       request.headers.set(LOG_USER_HEADER, user.id);
       supabaseResponse = NextResponse.next({ request });
@@ -66,7 +72,7 @@ export async function updateSupabaseSession(request: NextRequest): Promise<{
     console.error("[middleware] supabase.auth.getUser failed:", error);
   }
 
-  return { response: supabaseResponse, latestCookies, user };
+  return { response: supabaseResponse, latestCookies, user, connectedApp };
 }
 
 export function withSessionCookies(
